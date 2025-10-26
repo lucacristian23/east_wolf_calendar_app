@@ -1,0 +1,80 @@
+
+import 'package:flutter/material.dart';
+import '../models.dart/holidays.dart'; // Your Holiday model
+import 'holiday_card.dart'; // The individual HolidayCard widget
+import 'package:go_router/go_router.dart';
+class HolidaysBox extends StatelessWidget {
+  final String title; // e.g., 'Future Days Off' or 'Past Holidays'
+  final List<Holiday> data;
+  final String urlRoute; // new parameter
+
+  const HolidaysBox({
+    super.key,
+    required this.title,
+    required this.data,
+    required this.urlRoute,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Take the last 3 holidays (most recent)
+    final displayedHolidays = data.length > 3
+        ? data.sublist(data.length - 3)
+        : data;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              // See all button
+              TextButton(
+                onPressed: () => GoRouter.of(context).go(urlRoute),
+                child: const Text(
+                  'See all',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.blue,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Holiday cards list (most recent 3)
+          ...displayedHolidays.map(
+            (h) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: HolidayCard(holiday: h),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
