@@ -20,13 +20,81 @@ final void Function(Holiday) onDelete;
         motion: const DrawerMotion(),
         extentRatio: 0.4,
         children: [
-          SlidableAction(
-            onPressed: (context) => print('Edit holiday ${startStr} - ${endStr}'),
-            backgroundColor: Colors.orange,
-            foregroundColor: Colors.white,
-            icon: Icons.edit,
-            label: 'Edit',
+         SlidableAction(
+  onPressed: (_) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Title
+              const Text(
+                'Delete Time',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Message
+              const Text(
+                'Are you sure you want to delete those days off?',
+                style: TextStyle(fontSize: 16),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+
+              // Buttons
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  // Go Back button
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(false),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.grey[800],
+                      side: BorderSide(color: Colors.grey[400]!),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 24, vertical: 12),
+                    ),
+                    child: const Text('Go Back'),
+                  ),
+
+                  // Yes button
+                  ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 32, vertical: 12),
+                    ),
+                    child: const Text('Yes'),
+                  ),
+                ],
+              ),
+            ],
           ),
+        ),
+      ),
+    );
+
+    if (confirmed == true) {
+      onDelete(holiday);
+    }
+  },
+  backgroundColor: Colors.red,
+  foregroundColor: Colors.white,
+  icon: Icons.delete,
+  label: 'Delete',
+),
+
           SlidableAction(
               onPressed: (_) => onDelete(holiday),
             backgroundColor: Colors.red,
