@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../models.dart/holidays.dart'; // Your Holiday model
 import 'holiday_card.dart'; // The individual HolidayCard widget
 import 'package:go_router/go_router.dart';
-class HolidaysBox extends StatelessWidget {
+
+class HolidaysBox extends StatefulWidget {
   final String title; // e.g., 'Future Days Off' or 'Past Holidays'
   final List<Holiday> data;
   final String urlRoute; // new parameter
@@ -16,11 +17,24 @@ class HolidaysBox extends StatelessWidget {
   });
 
   @override
+  State<HolidaysBox> createState() => _HolidaysBoxState();
+}
+
+class _HolidaysBoxState extends State<HolidaysBox> {
+ void deleteHoliday(Holiday holiday) {
+    setState(() {
+      print('test');
+      widget.data.removeWhere((h) =>
+          h.startDate == holiday.startDate && h.endDate == holiday.endDate);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Take the last 3 holidays (most recent)
-    final displayedHolidays = data.length > 3
-        ? data.sublist(data.length - 3)
-        : data;
+    // Take the last 2 holidays (most recent)
+    final displayedHolidays = widget.data.length > 2
+        ? widget.data.sublist(widget.data.length - 2)
+        : widget.data;
 
     return Container(
       width: double.infinity,
@@ -44,7 +58,7 @@ class HolidaysBox extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                title,
+                widget.title,
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -53,7 +67,7 @@ class HolidaysBox extends StatelessWidget {
 
               // See all button
               TextButton(
-                onPressed: () => GoRouter.of(context).go(urlRoute),
+                onPressed: () => GoRouter.of(context).go(widget.urlRoute),
                 child: const Text(
                   'See all',
                   style: TextStyle(
@@ -66,11 +80,11 @@ class HolidaysBox extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Holiday cards list (most recent 3)
+          // Holiday cards list (most recent 2)
           ...displayedHolidays.map(
             (h) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: HolidayCard(holiday: h),
+              child: HolidayCard(holiday: h, onDelete: deleteHoliday,),
             ),
           ),
         ],

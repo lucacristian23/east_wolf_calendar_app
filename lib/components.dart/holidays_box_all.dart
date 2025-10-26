@@ -2,13 +2,28 @@ import 'package:east_wolf_calendar_app/components.dart/holiday_card.dart';
 import 'package:east_wolf_calendar_app/models.dart/holidays.dart';
 import 'package:flutter/material.dart';
 
-class AllHolidaysBox extends StatelessWidget {
+class AllHolidaysBox extends StatefulWidget {
   final List<Holiday> data;
 
   const AllHolidaysBox({
     super.key,
     required this.data,
   });
+
+  @override
+  State<AllHolidaysBox> createState() => _AllHolidaysBoxState();
+}
+
+class _AllHolidaysBoxState extends State<AllHolidaysBox> {
+
+void deleteHoliday(Holiday holiday) {
+    setState(() {
+      widget.data.removeWhere((h) =>
+          h.startDate == holiday.startDate && h.endDate == holiday.endDate);
+    });
+  }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -30,10 +45,10 @@ class AllHolidaysBox extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Holiday cards list (all holidays)
-          ...data.map(
+          ...widget.data.map(
             (h) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: HolidayCard(holiday: h),
+              child: HolidayCard(holiday: h, onDelete: deleteHoliday,),
             ),
           ),
         ],

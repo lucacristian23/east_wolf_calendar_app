@@ -83,7 +83,7 @@ class ProfilePage extends StatelessWidget {
               HolidaysBox(
   title: 'Future Days Off',
   data: holidays,
-  urlRoute: '/futuresDaysOffAll'
+  urlRoute: '/allFutureDaysPage'
 ),
 HolidaysBox(
   title: 'Past Holidays',

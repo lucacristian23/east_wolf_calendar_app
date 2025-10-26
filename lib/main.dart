@@ -330,6 +330,8 @@
 
 
 
+import 'package:east_wolf_calendar_app/data.dart/holidays_data.dart';
+import 'package:east_wolf_calendar_app/models.dart/holidays.dart';
 import 'package:east_wolf_calendar_app/pages/all_future_days_page.dart';
 import 'package:east_wolf_calendar_app/pages/all_past_days_page.dart';
 import 'package:east_wolf_calendar_app/pages/profile_page.dart';
@@ -487,6 +489,12 @@ class CalendarPage extends StatefulWidget {
 class _CalendarPageState extends State<CalendarPage> {
   late DateTime _currentMonth;
   late CleanCalendarController _calendarController;
+DateTime? firstSelectedDate;
+DateTime? secondSelectedDate;
+
+TextEditingController reasonController = TextEditingController();
+
+
 
   final List<int> _years =
       List.generate(20, (index) => DateTime.now().year - 10 + index);
@@ -499,15 +507,38 @@ class _CalendarPageState extends State<CalendarPage> {
     _calendarController = _createControllerForMonth(_currentMonth);
   }
 
+@override
+void dispose() {
+  reasonController.dispose();
+  super.dispose();
+}
+
+
+
   CleanCalendarController _createControllerForMonth(DateTime month) {
-    return CleanCalendarController(
-      minDate: DateTime(month.year, month.month, 1),
-      maxDate: getLastDayOfMonth(month),
-      onRangeSelected: (firstDate, secondDate) {},
-      onDayTapped: (date) {},
-      weekdayStart: DateTime.monday,
-    );
-  }
+  return CleanCalendarController(
+    minDate: DateTime(month.year, month.month, 1),
+    maxDate: getLastDayOfMonth(month),
+    onDayTapped: (date) {
+      setState(() {
+        if (firstSelectedDate == null) {
+          firstSelectedDate = date;
+        } else if (secondSelectedDate == null) {
+          secondSelectedDate = date;
+        } else {
+          // Replace oldest selection if both already exist
+          firstSelectedDate = secondSelectedDate;
+          secondSelectedDate = date;
+        }
+      });
+    },
+    onRangeSelected: (firstDate, secondDate) {
+      // optional if you want range selection
+    },
+    weekdayStart: DateTime.monday,
+  );
+}
+
 
   void _updateCalendar(int year, int month) {
     setState(() {
@@ -541,30 +572,29 @@ class _CalendarPageState extends State<CalendarPage> {
 Widget build(BuildContext context) {
   return Scaffold(
     appBar: AppBar(
-  title: Stack(
-    alignment: Alignment.center,
-    children: [
-      const Center(
-        child: Text(
-          "Calendar",
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-        ),
+      title: Stack(
+        alignment: Alignment.center,
+        children: [
+          const Center(
+            child: Text(
+              "Calendar",
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ),
+          Positioned(
+            right: 0,
+            child: ElevatedButton(
+              onPressed: () {
+                GoRouter.of(context).go('/profilePage');
+              },
+              child: const Text("Profile"),
+            ),
+          ),
+        ],
       ),
-      Positioned(
-        right: 0,
-        child: ElevatedButton(
-          onPressed: () {
-             GoRouter.of(context).go('/profilePage');
-          },
-          child: const Text("Profile"),
-        ),
-      ),
-    ],
-  ),
-  backgroundColor: Theme.of(context).primaryColor,
-  automaticallyImplyLeading: false,
-),
-
+      backgroundColor: Theme.of(context).primaryColor,
+      automaticallyImplyLeading: false,
+    ),
     body: Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -622,33 +652,31 @@ Widget build(BuildContext context) {
 
             // === Calendar with capped height ===
             Expanded(
-              child: // Calendar with capped height
-LayoutBuilder(
-  builder: (context, constraints) {
-    // Limit height between 350 and 450 pixels or 55% of available height
-    final maxCalendarHeight = (constraints.maxHeight * 0.55).clamp(350.0, 450.0);
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final maxCalendarHeight =
+                      (constraints.maxHeight * 0.55).clamp(350.0, 450.0);
 
-    return SizedBox(
-      width: double.infinity,
-      height: maxCalendarHeight,
-      child: Card(
-        elevation: 3,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: ScrollableCleanCalendar(
-            calendarController: _calendarController,
-            layout: Layout.BEAUTY,
-          ),
-        ),
-      ),
-    );
-  },
-),
-
+                  return SizedBox(
+                    width: double.infinity,
+                    height: maxCalendarHeight,
+                    child: Card(
+                      elevation: 3,
+                      margin: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: ScrollableCleanCalendar(
+                          calendarController: _calendarController,
+                          layout: Layout.BEAUTY,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
 
             const SizedBox(height: 20),
@@ -667,12 +695,71 @@ LayoutBuilder(
                 ),
               ],
             ),
+
+            // === Confirm Button (conditional) ===
+           if (firstSelectedDate != null && secondSelectedDate != null) ...[
+  // --- Reason input ---
+  Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Reason for days off',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.grey[200],
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: TextField(
+            controller: reasonController,
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              hintText: 'Enter reason...',
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+
+  // --- Confirm button ---
+  Padding(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: ElevatedButton(
+      onPressed: () {
+        final newHoliday = Holiday(
+          startDate: firstSelectedDate!,
+          endDate: secondSelectedDate!,
+          reason: reasonController.text,
+        );
+
+        setState(() {
+          holidays.add(newHoliday);
+          firstSelectedDate = null;
+          secondSelectedDate = null;
+          reasonController.clear();
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Holiday added!')),
+        );
+      },
+      child: const Text("Confirm"),
+    ),
+  ),
+]
           ],
         ),
       ),
     ),
   );
 }
+
 
 
 }

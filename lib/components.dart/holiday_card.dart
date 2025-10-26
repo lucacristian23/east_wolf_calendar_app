@@ -5,8 +5,8 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 
 class HolidayCard extends StatelessWidget {
   final Holiday holiday;
-
-  const HolidayCard({super.key, required this.holiday});
+final void Function(Holiday) onDelete;
+  const HolidayCard({super.key, required this.holiday, required this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +28,7 @@ class HolidayCard extends StatelessWidget {
             label: 'Edit',
           ),
           SlidableAction(
-            onPressed: (context) => print('Delete holiday ${startStr} - ${endStr}'),
+              onPressed: (_) => onDelete(holiday),
             backgroundColor: Colors.red,
             foregroundColor: Colors.white,
             icon: Icons.delete,
