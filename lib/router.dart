@@ -1,6 +1,7 @@
-import 'package:east_wolf_calendar_app/main.dart';
+
 import 'package:east_wolf_calendar_app/pages/all_future_days_page.dart';
 import 'package:east_wolf_calendar_app/pages/all_past_days_page.dart';
+import 'package:east_wolf_calendar_app/pages/calendar_page.dart';
 import 'package:east_wolf_calendar_app/pages/login_page.dart';
 import 'package:east_wolf_calendar_app/pages/profile_page.dart';
 import 'package:go_router/go_router.dart';
