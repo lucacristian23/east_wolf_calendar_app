@@ -1,10 +1,10 @@
 
 import 'package:east_wolf_calendar_app/components.dart/custom_button.dart';
+import 'package:east_wolf_calendar_app/cubits/data_cubit.dart';
+import 'package:east_wolf_calendar_app/cubits/login_cubit.dart';
+import 'package:east_wolf_calendar_app/cubits/past_data_cubit.dart';
 import 'package:east_wolf_calendar_app/models.dart/holidays.dart';
-import 'package:east_wolf_calendar_app/pages/all_future_days_page.dart';
-import 'package:east_wolf_calendar_app/pages/all_past_days_page.dart';
-import 'package:east_wolf_calendar_app/pages/login_page.dart';
-import 'package:east_wolf_calendar_app/pages/profile_page.dart';
+import 'package:east_wolf_calendar_app/router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -34,7 +34,7 @@ Widget build(BuildContext context) {
       ),
     ],
     child: MaterialApp.router(
-      routerConfig: _router,
+      routerConfig: router,
       debugShowCheckedModeBanner: false,
     ),
   );
@@ -42,57 +42,8 @@ Widget build(BuildContext context) {
 
 }
 
-class LoginCubit extends Cubit<String> {
-  LoginCubit() : super('');
-
-  void emailChanged(String emailData) => emit(emailData);
-}
 
 
-class DataCubit extends Cubit<List<Holiday>> {
-  DataCubit()
-      : super([
-         
-          Holiday(startDate: DateTime(2025, 11, 5), endDate: DateTime(2025, 11, 7)),
-         
-        ]);
-
-  // Update the whole list
-  void updateData(List<Holiday> data) => emit(data);
-
-  // Add a new holiday
-  void addHoliday(Holiday holiday) => emit([...state, holiday]);
-
-  // Remove a holiday
-  void removeHoliday(Holiday holiday) => emit(
-        state.where((h) => h.startDate != holiday.startDate || h.endDate != holiday.endDate).toList(),
-      );
-}
-
-class PastDataCubit extends Cubit<List<Holiday>> {
-  PastDataCubit() : super([ Holiday(startDate: DateTime(2025, 8, 7), endDate: DateTime(2025, 8, 20)),
-      Holiday(startDate: DateTime(2025, 7, 2), endDate: DateTime(2025, 7, 9)),
-      Holiday(startDate: DateTime(2025, 5, 29), endDate: DateTime(2025, 6, 3)),]);
-
-  void addHoliday(Holiday holiday) => emit([...state, holiday]);
-
-  void removeHoliday(Holiday holiday) => emit(
-        state.where((h) => h.startDate != holiday.startDate || h.endDate != holiday.endDate).toList(),
-      );
-}
-
-
-
-final GoRouter _router = GoRouter(
-  initialLocation: '/',
-  routes: [
-    GoRoute(path: '/', builder: (context, state) =>  LoginPage()),
-    GoRoute(path: '/calendarPage', builder: (context, state) => const CalendarPage()),
-    GoRoute(path: '/profilePage', builder: (context, state) => const ProfilePage()),
-     GoRoute(path: '/allFutureDaysPage', builder: (context, state) => const AllFutureDaysPage()),
-      GoRoute(path: '/allPastDaysPage', builder: (context, state) => const AllPastDaysPage()),
-  ],
-);
 
 
 
@@ -109,10 +60,10 @@ class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key});
 
   @override
-  _CalendarPageState createState() => _CalendarPageState();
+  CalendarPageState createState() => CalendarPageState();
 }
 
-class _CalendarPageState extends State<CalendarPage> {
+class CalendarPageState extends State<CalendarPage> {
   late DateTime _currentMonth;
   late CleanCalendarController _calendarController;
 DateTime? firstSelectedDate;

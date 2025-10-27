@@ -6,6 +6,7 @@ class StatBubble extends StatelessWidget {
   final String label;
 
   const StatBubble({
+    super.key,
     required this.color,
     required this.number,
     required this.label,

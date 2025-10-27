@@ -1,4 +1,4 @@
-import 'package:east_wolf_calendar_app/main.dart';
+import 'package:east_wolf_calendar_app/cubits/login_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

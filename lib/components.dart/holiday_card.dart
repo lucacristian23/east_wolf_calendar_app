@@ -29,7 +29,7 @@ class HolidayCard extends StatelessWidget {
         children: [
           // 🟠 Edit button
           SlidableAction(
-            onPressed: (_) => print('Edit pressed for ${holiday.reason}'),
+           onPressed: (_) {},
             backgroundColor: const Color(0xFFE9881F),
             foregroundColor: Colors.white,
             icon: Icons.edit,
