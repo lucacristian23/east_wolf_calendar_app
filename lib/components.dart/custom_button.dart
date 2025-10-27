@@ -4,6 +4,12 @@ import 'package:flutter/material.dart';
 class CustomButton extends StatelessWidget {
   final String text;
   final double? width;
+  final double? height;
+  final double? borderRadius;
+  final double? fontSize;
+  final FontWeight? fontWeight;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
   final VoidCallback onPressed;
 
   const CustomButton({
@@ -11,6 +17,12 @@ class CustomButton extends StatelessWidget {
     required this.text,
     required this.onPressed,
     this.width,
+    this.height,
+    this.borderRadius,
+    this.fontSize,
+    this.fontWeight,
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
   @override
@@ -19,28 +31,28 @@ class CustomButton extends StatelessWidget {
 
     return SizedBox(
       width: width ?? 160,
-      height: 48,
+      height: height ?? 48,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.red,
-          foregroundColor: colorScheme.onPrimary,
-          side: const BorderSide(color: Colors.black, width: 1.5), // black border
+          backgroundColor: backgroundColor ?? const Color.fromARGB(255, 116, 159, 224),
+          foregroundColor: foregroundColor ?? colorScheme.onPrimary,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(borderRadius ?? 11),
           ),
           elevation: 2,
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+          textStyle: TextStyle(
+            fontSize: fontSize ?? 16,
+            fontWeight: fontWeight ?? FontWeight.w600,
           ),
         ),
         onPressed: onPressed,
         child: Center(
           child: Text(
             text,
-            textAlign: TextAlign.center, // ensure horizontal alignment
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: fontSize ?? 16,
+              fontWeight: fontWeight ?? FontWeight.w600,
             ),
           ),
         ),

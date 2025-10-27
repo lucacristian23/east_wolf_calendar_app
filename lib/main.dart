@@ -294,6 +294,7 @@
 // }
 // }
 
+import 'package:east_wolf_calendar_app/components.dart/custom_button.dart';
 import 'package:east_wolf_calendar_app/data.dart/holidays_data.dart';
 import 'package:east_wolf_calendar_app/models.dart/holidays.dart';
 import 'package:east_wolf_calendar_app/pages/all_future_days_page.dart';
@@ -547,16 +548,19 @@ Widget build(BuildContext context) {
           ),
           Positioned(
             right: 0,
-            child: ElevatedButton(
+            child: CustomButton(
               onPressed: () {
                 GoRouter.of(context).go('/profilePage');
               },
-              child: const Text("Profile"),
+             text: "Profile",
+             width: 80,
+             fontSize: 11,
+             borderRadius: 22
             ),
           ),
         ],
       ),
-      backgroundColor: Theme.of(context).primaryColor,
+      //  backgroundColor: Colors.grey,
       automaticallyImplyLeading: false,
     ),
     body: Center(
@@ -649,13 +653,13 @@ Widget build(BuildContext context) {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                ElevatedButton(
+                CustomButton(
                   onPressed: _previousMonth,
-                  child: const Text("Previous Month"),
+                text: 'Previous Month'
                 ),
-                ElevatedButton(
-                  onPressed: _nextMonth,
-                  child: const Text("Next Month"),
+                CustomButton(
+                  onPressed: _previousMonth,
+                text: 'Next Month'
                 ),
               ],
             ),
@@ -694,7 +698,7 @@ Widget build(BuildContext context) {
   // --- Confirm button ---
   Padding(
     padding: const EdgeInsets.symmetric(vertical: 16),
-    child: ElevatedButton(
+    child: CustomButton(
       onPressed: () {
         final newHoliday = Holiday(
           startDate: firstSelectedDate!,
@@ -713,7 +717,7 @@ Widget build(BuildContext context) {
           const SnackBar(content: Text('Holiday added!')),
         );
       },
-      child: const Text("Confirm"),
+    text: 'Confirm'
     ),
   ),
 ]
