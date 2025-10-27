@@ -3,6 +3,7 @@ import 'package:east_wolf_calendar_app/components.dart/holidays_box.dart';
 import 'package:east_wolf_calendar_app/components.dart/stat_bubble.dart';
 import 'package:east_wolf_calendar_app/data.dart/holidays_data.dart';
 import 'package:east_wolf_calendar_app/main.dart';
+import 'package:east_wolf_calendar_app/models.dart/holidays.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -14,7 +15,12 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     // Hardcoded holidays
     
-
+int getTotalDays(List<Holiday> list) {
+  return list.fold(
+    0,
+    (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1,
+  );
+}
 
     return Scaffold(
       appBar: AppBar(
@@ -62,35 +68,50 @@ class ProfilePage extends StatelessWidget {
               const SizedBox(height: 30),
 
               // --- Buline Row ---
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: const [
-                  StatBubble(
-                    color: Colors.red,
-                    number: 5,
-                    label: 'Days Took',
-                  ),
-                  StatBubble(
-                    color: Colors.blue,
-                    number: 10,
-                    label: 'Days Left',
-                  ),
-                ],
-              ),
+             BlocBuilder<DataCubit, List<Holiday>>(
+  builder: (context, holidays) {
+    final daysTook = getTotalDays(holidays);
+    final daysLeft = 21 - daysTook; // assuming 21 total days allowed
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        StatBubble(
+          color: Colors.red,
+          number: daysTook,
+          label: 'Days Took',
+        ),
+        StatBubble(
+          color: Colors.blue,
+          number: daysLeft,
+          label: 'Days Left',
+        ),
+      ],
+    );
+  },
+),
               const SizedBox(height: 30),
 
               // --- Future Days Off Box ---
-              HolidaysBox(
-  title: 'Future Days Off',
-  data: holidays,
-  urlRoute: '/allFutureDaysPage',
-  backgroundColorCard: Colors.blue,
+              BlocBuilder<DataCubit, List<Holiday>>(
+  builder: (context, holidaysFromCubit) {
+    return HolidaysBox(
+      title: 'Future Days Off',
+      data: holidaysFromCubit, // ✅ now coming from the cubit
+      urlRoute: '/allFutureDaysPage',
+      backgroundColorCard: Colors.blue,
+    );
+  },
 ),
-HolidaysBox(
-  title: 'Past Holidays',
-  data: pastHolidays,
-  urlRoute: '/allPastDaysPage',
-   backgroundColorCard: Colors.red,
+BlocBuilder<PastDataCubit, List<Holiday>>(
+  builder: (context, holidaysFromCubit) {
+    return HolidaysBox(
+      title: 'Past Days Off',
+      data: holidaysFromCubit, // ✅ now coming from the cubit
+      urlRoute: '/allPastDaysPage',
+      backgroundColorCard: Colors.red,
+    );
+  },
 ),
 
             ],
