@@ -8,12 +8,14 @@ class HolidaysBox extends StatefulWidget {
   final String title; // e.g., 'Future Days Off' or 'Past Holidays'
   final List<Holiday> data;
   final String urlRoute; // new parameter
+final Color backgroundColorCard;
 
   const HolidaysBox({
     super.key,
     required this.title,
     required this.data,
     required this.urlRoute,
+    required this.backgroundColorCard,
   });
 
   @override
@@ -23,7 +25,9 @@ class HolidaysBox extends StatefulWidget {
 class _HolidaysBoxState extends State<HolidaysBox> {
  void deleteHoliday(Holiday holiday) {
     setState(() {
-      print('test');
+       ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Holiday deleted!')),
+        );
       widget.data.removeWhere((h) =>
           h.startDate == holiday.startDate && h.endDate == holiday.endDate);
     });
@@ -84,7 +88,7 @@ class _HolidaysBoxState extends State<HolidaysBox> {
           ...displayedHolidays.map(
             (h) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: HolidayCard(holiday: h, onDelete: deleteHoliday,),
+              child: HolidayCard(holiday: h, onDelete: deleteHoliday, backgroundColor: widget.backgroundColorCard   ),
             ),
           ),
         ],

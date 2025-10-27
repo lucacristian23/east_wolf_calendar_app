@@ -4,10 +4,11 @@ import 'package:flutter/material.dart';
 
 class AllHolidaysBox extends StatefulWidget {
   final List<Holiday> data;
-
+final Color backgroundColorCard;
   const AllHolidaysBox({
     super.key,
     required this.data,
+    required this.backgroundColorCard,
   });
 
   @override
@@ -18,6 +19,9 @@ class _AllHolidaysBoxState extends State<AllHolidaysBox> {
 
 void deleteHoliday(Holiday holiday) {
     setState(() {
+       ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Holiday deleted!')),
+        );
       widget.data.removeWhere((h) =>
           h.startDate == holiday.startDate && h.endDate == holiday.endDate);
     });
@@ -48,7 +52,7 @@ void deleteHoliday(Holiday holiday) {
           ...widget.data.map(
             (h) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: HolidayCard(holiday: h, onDelete: deleteHoliday,),
+              child: HolidayCard(holiday: h, onDelete: deleteHoliday, backgroundColor: widget.backgroundColorCard),
             ),
           ),
         ],

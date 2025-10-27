@@ -22,7 +22,7 @@ class CustomButton extends StatelessWidget {
       height: 48,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
-          backgroundColor: colorScheme.primary,
+          backgroundColor: Colors.red,
           foregroundColor: colorScheme.onPrimary,
           side: const BorderSide(color: Colors.black, width: 1.5), // black border
           shape: RoundedRectangleBorder(

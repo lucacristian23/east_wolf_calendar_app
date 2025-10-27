@@ -10,7 +10,7 @@ final holidays = [
     ];
 
 final pastHolidays = [
-      Holiday(startDate: DateTime(2069, 8, 7), endDate: DateTime(2025, 8, 20)),
+      Holiday(startDate: DateTime(2025, 8, 7), endDate: DateTime(2025, 8, 20)),
       Holiday(startDate: DateTime(2025, 7, 2), endDate: DateTime(2025, 7, 9)),
       Holiday(startDate: DateTime(2025, 5, 29), endDate: DateTime(2025, 6, 3)),
     ];

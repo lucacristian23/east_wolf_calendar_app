@@ -2,105 +2,110 @@ import 'package:east_wolf_calendar_app/models.dart/holidays.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
-
 class HolidayCard extends StatelessWidget {
   final Holiday holiday;
-final void Function(Holiday) onDelete;
-  const HolidayCard({super.key, required this.holiday, required this.onDelete});
+  final void Function(Holiday) onDelete;
+  final Color backgroundColor; // ✅ use Color type, not int
+
+  const HolidayCard({
+    super.key,
+    required this.holiday,
+    required this.onDelete,
+    required this.backgroundColor,
+  });
 
   @override
   Widget build(BuildContext context) {
-    // Format dates as needed (e.g., 2025-10-26)
-    final startStr = '${holiday.startDate.day}/${holiday.startDate.month}/${holiday.startDate.year}';
-    final endStr = '${holiday.endDate.day}/${holiday.endDate.month}/${holiday.endDate.year}';
+    final startStr =
+        '${holiday.startDate.day}/${holiday.startDate.month}/${holiday.startDate.year}';
+    final endStr =
+        '${holiday.endDate.day}/${holiday.endDate.month}/${holiday.endDate.year}';
 
     return Slidable(
-      key: ValueKey(holiday.startDate.toString() + holiday.endDate.toString()),
+      key: ValueKey('${holiday.startDate}_${holiday.endDate}'),
       endActionPane: ActionPane(
         motion: const DrawerMotion(),
         extentRatio: 0.4,
         children: [
-         SlidableAction(
-  onPressed: (_) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Title
-              const Text(
-                'Delete Time',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Message
-              const Text(
-                'Are you sure you want to delete those days off?',
-                style: TextStyle(fontSize: 16),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-
-              // Buttons
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  // Go Back button
-                  OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.grey[800],
-                      side: BorderSide(color: Colors.grey[400]!),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 12),
-                    ),
-                    child: const Text('Go Back'),
-                  ),
-
-                  // Yes button
-                  ElevatedButton(
-                    onPressed: () => Navigator.of(context).pop(true),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 32, vertical: 12),
-                    ),
-                    child: const Text('Yes'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (confirmed == true) {
-      onDelete(holiday);
-    }
-  },
-  backgroundColor: Colors.red,
-  foregroundColor: Colors.white,
-  icon: Icons.delete,
-  label: 'Delete',
-),
-
+          // 🟠 Edit button
           SlidableAction(
-              onPressed: (_) => onDelete(holiday),
-            backgroundColor: Colors.red,
+            onPressed: (_) => print('Edit pressed for ${holiday.reason}'),
+            backgroundColor: const Color(0xFFE9881F),
+            foregroundColor: Colors.white,
+            icon: Icons.edit,
+            // label: 'Edit',
+          ),
+
+          // 🔴 Delete button
+          SlidableAction(
+            onPressed: (_) async {
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (context) => Dialog(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Delete Time',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Are you sure you want to delete those days off?',
+                          style: TextStyle(fontSize: 16),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            OutlinedButton(
+                              onPressed: () => Navigator.of(context).pop(false),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.grey[800],
+                                side: BorderSide(color: Colors.grey[400]!),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 12,
+                                ),
+                              ),
+                              child: const Text('Go Back'),
+                            ),
+                            ElevatedButton(
+                              onPressed: () => Navigator.of(context).pop(true),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.red,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 32,
+                                  vertical: 12,
+                                ),
+                              ),
+                              child: const Text('Yes'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+
+              if (confirmed == true) {
+                onDelete(holiday);
+              }
+            },
+            backgroundColor: const Color.fromARGB(255, 189, 32, 21),
             foregroundColor: Colors.white,
             icon: Icons.delete,
-            label: 'Delete',
+            // label: 'Delete',
           ),
         ],
       ),
@@ -108,18 +113,16 @@ final void Function(Holiday) onDelete;
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(8),
           bottomLeft: Radius.circular(8),
-          topRight: Radius.circular(0),
-          bottomRight: Radius.circular(0),
         ),
         child: Container(
           width: double.infinity,
           height: 60,
-          color: Colors.grey[300],
+          color: backgroundColor, // ✅ now takes the color you pass in
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Start date column
+              // Start date
               Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,12 +133,13 @@ final void Function(Holiday) onDelete;
                   ),
                   Text(
                     startStr,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
 
-              // Off date column
+              // End date
               Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -146,7 +150,8 @@ final void Function(Holiday) onDelete;
                   ),
                   Text(
                     endStr,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),

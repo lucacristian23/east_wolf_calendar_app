@@ -13,35 +13,7 @@
 // }
 
 // // ------------------- Theme -------------------
-// final appTheme = ThemeData(
-//   colorScheme: const ColorScheme(
-//     brightness: Brightness.light,
-//     primary: Color.fromARGB(255, 0, 0, 0),
-//     onPrimary: Colors.white,
-//     secondary: Color(0xFF10B981),
-//     onSecondary: Colors.white,
-//     error: Color(0xFFEF4444),
-//     onError: Colors.white,
-//     surface: Colors.white,
-//     onSurface: Color(0xFF1F2937),
-//     outline: Color(0xFFE5E7EB),
-//   ),
-//   scaffoldBackgroundColor: const Color(0xFFF9FAFB),
-//   textTheme: const TextTheme(
-//     bodyLarge: TextStyle(color: Color(0xFF1F2937)),
-//     bodyMedium: TextStyle(color: Color(0xFF6B7280)),
-//   ),
-//   elevatedButtonTheme: ElevatedButtonThemeData(
-//     style: ElevatedButton.styleFrom(
-//       backgroundColor: const Color(0xFF3B82F6),
-//       foregroundColor: Colors.white,
-//       shape: RoundedRectangleBorder(
-//         borderRadius: BorderRadius.all(Radius.circular(12)),
-//       ),
-//       elevation: 2,
-//     ),
-//   ),
-// );
+
 
 // // ------------------- Main App -------------------
 // class MainApp extends StatelessWidget {
@@ -321,14 +293,6 @@
 //   );
 // }
 // }
-
-
-
-
-
-
-
-
 
 import 'package:east_wolf_calendar_app/data.dart/holidays_data.dart';
 import 'package:east_wolf_calendar_app/models.dart/holidays.dart';
@@ -763,3 +727,10 @@ Widget build(BuildContext context) {
 
 
 }
+
+
+
+
+
+
+
