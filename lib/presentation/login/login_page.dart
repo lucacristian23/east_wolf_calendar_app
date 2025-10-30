@@ -1,4 +1,5 @@
-import 'package:east_wolf_calendar_app/cubits/login_cubit.dart';
+import 'package:east_wolf_calendar_app/app/routing/routing.dart';
+import 'package:east_wolf_calendar_app/bloc/login_cubit/login_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,7 +12,54 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-final TextEditingController _controller = TextEditingController();
+  late TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onSubmit() {
+    context.read<LoginCubit>().emailChanged(_controller.text);
+    context.read<LoginCubit>().register();
+    final email = context.read<LoginCubit>().state.email;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text(
+            'Succes!',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          content: Text('Email-ul introdus este:\n$email'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                context
+                  ..pop()
+                  ..goNamed(calendarRouteName);
+                // context.goNamed(calendarRouteName);
+                // Navigator.of(context).pop();
+                // GoRouter.of(context).go('/calendarPage');
+              },
+              child: const Text('Continuă'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,35 +111,7 @@ final TextEditingController _controller = TextEditingController();
             const SizedBox(height: 30),
             Center(
               child: ElevatedButton(
-                onPressed: () {
-                  context.read<LoginCubit>().emailChanged(_controller.text);
-                  final email = context.read<LoginCubit>().state;
-
-                  showDialog(
-                    context: context,
-                    builder: (context) {
-                      return AlertDialog(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        title: const Text(
-                          'Succes!',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        content: Text('Email-ul introdus este:\n$email'),
-                        actions: [
-                          TextButton(
-                            onPressed: () {
-                              Navigator.of(context).pop();
-                              GoRouter.of(context).go('/calendarPage');
-                            },
-                            child: const Text('Continuă'),
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                },
+                onPressed: _onSubmit,
                 child: const Text('Submit'),
               ),
             ),

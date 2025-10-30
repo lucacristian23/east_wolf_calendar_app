@@ -1,20 +1,20 @@
 
 import 'package:flutter/material.dart';
-import '../models.dart/holidays.dart'; // Your Holiday model
+import '../domain/models/holidays.dart'; // Your Holiday model
 import 'holiday_card.dart'; // The individual HolidayCard widget
 import 'package:go_router/go_router.dart';
 
 class HolidaysBox extends StatefulWidget {
   final String title; // e.g., 'Future Days Off' or 'Past Holidays'
   final List<Holiday> data;
-  final String urlRoute; // new parameter
+  final String routeName; // new parameter
 final Color backgroundColorCard;
 
   const HolidaysBox({
     super.key,
     required this.title,
     required this.data,
-    required this.urlRoute,
+    required this.routeName,
     required this.backgroundColorCard,
   });
 
@@ -71,7 +71,11 @@ class _HolidaysBoxState extends State<HolidaysBox> {
 
               // See all button
               TextButton(
-                onPressed: () => GoRouter.of(context).go(widget.urlRoute),
+               onPressed: () {
+                context
+                 .pushNamed(widget.routeName);
+               
+              },
                 child: const Text(
                   'See all',
                   style: TextStyle(

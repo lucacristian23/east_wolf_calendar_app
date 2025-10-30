@@ -1,11 +1,11 @@
-import 'package:east_wolf_calendar_app/models.dart/holidays.dart';
+import 'package:east_wolf_calendar_app/domain/models/holidays.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
 class HolidayCard extends StatelessWidget {
   final Holiday holiday;
   final void Function(Holiday) onDelete;
-  final Color backgroundColor; // ✅ use Color type, not int
+  final Color backgroundColor; 
 
   const HolidayCard({
     super.key,
@@ -27,7 +27,7 @@ class HolidayCard extends StatelessWidget {
         motion: const DrawerMotion(),
         extentRatio: 0.4,
         children: [
-          // 🟠 Edit button
+          //  Edit button
           SlidableAction(
            onPressed: (_) {},
             backgroundColor: const Color(0xFFE9881F),
@@ -36,7 +36,7 @@ class HolidayCard extends StatelessWidget {
             // label: 'Edit',
           ),
 
-          // 🔴 Delete button
+          //  Delete button
           SlidableAction(
             onPressed: (_) async {
               final confirmed = await showDialog<bool>(
@@ -117,7 +117,7 @@ class HolidayCard extends StatelessWidget {
         child: Container(
           width: double.infinity,
           height: 60,
-          color: backgroundColor, // ✅ now takes the color you pass in
+          color: backgroundColor, // 
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

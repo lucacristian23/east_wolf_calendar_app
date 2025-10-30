@@ -1,5 +1,5 @@
 import 'package:east_wolf_calendar_app/components.dart/holiday_card.dart';
-import 'package:east_wolf_calendar_app/models.dart/holidays.dart';
+import 'package:east_wolf_calendar_app/domain/models/holidays.dart';
 import 'package:flutter/material.dart';
 
 class AllHolidaysBox extends StatefulWidget {

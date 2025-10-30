@@ -1,0 +1,32 @@
+import 'package:east_wolf_calendar_app/app/routing/routes.dart';
+import 'package:east_wolf_calendar_app/presentation/presentation.dart';
+import 'package:flutter/foundation.dart';
+import 'package:go_router/go_router.dart';
+
+final GoRouter router = GoRouter(
+  debugLogDiagnostics: kDebugMode,
+  initialLocation: '/',
+  routes: [
+    GoRoute(path: '/', builder: (context, state) => LoginPage()),
+    GoRoute(
+      path: calendarRoutePath,
+      name: calendarRouteName,
+      builder: (context, state) => const CalendarPage(),
+    ),
+    GoRoute(
+      path: profileRoutePath,
+      name: profileRouteName,
+      builder: (context, state) => const ProfilePage(),
+    ),
+    GoRoute(
+      path: allFutureDaysRoutePath,
+      name: allFutureDaysRouteName,
+      builder: (context, state) => const AllFutureDaysPage(),
+    ),
+    GoRoute(
+      path: allPastDaysRoutePath,
+      name: allPastDaysRouteName,
+      builder: (context, state) => const AllPastDaysPage(),
+    ),
+  ],
+);

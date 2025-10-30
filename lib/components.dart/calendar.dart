@@ -3,18 +3,10 @@ import 'package:scrollable_clean_calendar/controllers/clean_calendar_controller.
 import 'package:scrollable_clean_calendar/scrollable_clean_calendar.dart';
 import 'package:scrollable_clean_calendar/utils/enums.dart';
 
-
-
-
-
-
 class Calendar extends StatelessWidget {
   final CleanCalendarController calendarController;
 
-  const Calendar({
-    super.key,
-    required this.calendarController,
-  });
+  const Calendar({super.key, required this.calendarController});
 
   @override
   Widget build(BuildContext context) {
@@ -26,9 +18,7 @@ class Calendar extends StatelessWidget {
       child: Card(
         elevation: 3,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.all(8.0),
           child: ScrollableCleanCalendar(

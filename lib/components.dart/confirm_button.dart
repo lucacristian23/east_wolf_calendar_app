@@ -1,6 +1,6 @@
 import 'package:east_wolf_calendar_app/components.dart/custom_button.dart';
-import 'package:east_wolf_calendar_app/cubits/data_cubit.dart';
-import 'package:east_wolf_calendar_app/models.dart/holidays.dart';
+import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
+import 'package:east_wolf_calendar_app/domain/models/holidays.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 
@@ -50,7 +50,7 @@ class ConfirmButton extends StatelessWidget {
           final dataCubit = context.read<DataCubit>();
           dataCubit.updateData([...dataCubit.state, newHoliday]);
 
-          // Clear fields via parent references
+        
           reasonController.clear();
 
           ScaffoldMessenger.of(context).showSnackBar(

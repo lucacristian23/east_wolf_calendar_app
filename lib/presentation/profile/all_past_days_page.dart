@@ -1,26 +1,25 @@
 import 'package:east_wolf_calendar_app/components.dart/holidays_box_all.dart';
-import 'package:east_wolf_calendar_app/cubits/past_data_cubit.dart';
-import 'package:east_wolf_calendar_app/models.dart/holidays.dart';
+import 'package:east_wolf_calendar_app/bloc/past_data_cubit/past_data_cubit.dart';
+import 'package:east_wolf_calendar_app/domain/models/holidays.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
+
 
 class AllPastDaysPage extends StatelessWidget {
   const AllPastDaysPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Hardcoded holidays (for preview)
-    
-
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () {
-            GoRouter.of(context).go('/profilePage');
-          },
+           onPressed: () {
+               
+                 Navigator.pop(context);
+
+                },
         ),
         title: const Text(
           "All Past Holidays",
@@ -34,14 +33,13 @@ class AllPastDaysPage extends StatelessWidget {
         padding: const EdgeInsets.all(16.0),
         child: SingleChildScrollView(
           child: BlocBuilder<PastDataCubit, List<Holiday>>(
-  builder: (context, pastHolidays) {
-    return AllHolidaysBox(
-      data: pastHolidays, // comes from the cubit
-      backgroundColorCard: Colors.red,
-    );
-  },
-),
-
+            builder: (context, pastHolidays) {
+              return AllHolidaysBox(
+                data: pastHolidays,
+                backgroundColorCard: Colors.red,
+              );
+            },
+          ),
         ),
       ),
     );
