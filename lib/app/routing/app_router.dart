@@ -1,13 +1,25 @@
+import 'package:appwrite/appwrite.dart';
 import 'package:east_wolf_calendar_app/app/routing/routes.dart';
 import 'package:east_wolf_calendar_app/presentation/presentation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
+// Inițializează clientul Appwrite
+final Client client = Client()
+  ..setEndpoint('6900c257003507eea0ab')
+  ..setProject('[YOUR_PROJECT_ID]');
+
+// Creează Account
+final Account account = Account(client);
+
 final GoRouter router = GoRouter(
   debugLogDiagnostics: kDebugMode,
   initialLocation: '/',
   routes: [
-    GoRoute(path: '/', builder: (context, state) => LoginPage()),
+    GoRoute(
+      path: '/',
+      builder: (context, state) => LoginPage(account: account), // <--- trimite account
+    ),
     GoRoute(
       path: calendarRoutePath,
       name: calendarRouteName,
