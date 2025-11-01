@@ -51,10 +51,14 @@ class ProfilePage extends StatelessWidget {
               const SizedBox(height: 4),
               BlocBuilder<LoginCubit, LoginState>(
                 builder: (context, loginState) {
-                  return Text(
-                    loginState.email ?? 'No email set',
-                    style: const TextStyle(fontSize: 14, color: Colors.black87),
-                  );
+                  return BlocBuilder<LoginCubit, LoginState>(
+  builder: (context, state) {
+    return Text(
+      state.email ?? 'No email set',
+      style: const TextStyle(fontSize: 14, color: Colors.black87),
+    );
+  },
+);
                 },
               ),
               const SizedBox(height: 30),

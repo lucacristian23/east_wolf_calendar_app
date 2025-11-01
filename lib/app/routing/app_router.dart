@@ -6,8 +6,8 @@ import 'package:go_router/go_router.dart';
 
 // Inițializează clientul Appwrite
 final Client client = Client()
-  ..setEndpoint('6900c257003507eea0ab')
-  ..setProject('[YOUR_PROJECT_ID]');
+  ..setEndpoint('https://fra.cloud.appwrite.io/v1')
+  ..setProject('6900c257003507eea0ab');
 
 // Creează Account
 final Account account = Account(client);

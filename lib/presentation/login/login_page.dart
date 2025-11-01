@@ -1,6 +1,8 @@
 import 'package:east_wolf_calendar_app/app/routing/routing.dart';
+import 'package:east_wolf_calendar_app/bloc/login_cubit/login_cubit.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:appwrite/appwrite.dart';
@@ -44,9 +46,11 @@ class _LoginPageState extends State<LoginPage> {
 
     // Obține datele userului
     final user = await widget.account.get();
+    print(user.toMap());
     setState(() {
       loggedInUser = user;
     });
+context.read<LoginCubit>().setUser(user.email);
 
     _showSuccessDialog(email);
   } catch (e) {
