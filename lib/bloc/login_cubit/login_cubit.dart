@@ -1,16 +1,13 @@
 
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc/bloc.dart';
 
 part 'login_state.dart';
-
-
-
 
 class LoginCubit extends Cubit<LoginState> {
   LoginCubit() : super(const LoginState());
 
-  void setUser(String email) {
-    emit(state.copyWith(email: email));
+  void setUser(Object user) {
+    emit(state.copyWith(userData: user));
   }
 
   void logout() {

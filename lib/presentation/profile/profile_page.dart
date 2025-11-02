@@ -1,5 +1,9 @@
 
+import 'package:appwrite/appwrite.dart';
+import 'package:appwrite/models.dart';
+import 'package:east_wolf_calendar_app/app/config/environment.dart';
 import 'package:east_wolf_calendar_app/app/routing/routes.dart';
+import 'package:east_wolf_calendar_app/app/routing/routing.dart';
 import 'package:east_wolf_calendar_app/components.dart/holidays_box.dart';
 import 'package:east_wolf_calendar_app/components.dart/stat_bubble.dart';
 import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
@@ -10,9 +14,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+
+   
+
+class _ProfilePageState extends State<ProfilePage> {
   int getTotalDays(List<Holiday> list) {
     return list.fold(
       0,
@@ -20,15 +32,48 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
+Future<List<Holiday>> getUserHolidays(String userId) async {
+  try {
+     final databases = Databases(client);
+   // 3️⃣ List documents for the current user
+    final result = await databases.listDocuments(
+      databaseId: Environment.databaseId,
+      collectionId: Environment.collectionId,
+      queries: [
+        Query.equal('userId', userId), // only this user's holidays
+      ],
+    );
+
+    // 4️⃣ Convert Appwrite documents to Holiday objects
+    return result.documents.map((doc) {
+      return Holiday(
+        startDate: DateTime.parse(doc.data['startDate']),
+        endDate: DateTime.parse(doc.data['endDate']),
+        reason: doc.data['reason'],
+      );
+    }).toList();
+  } catch (e) {
+    print('Error fetching holidays: $e');
+    return [];
+  }
+}
+
   @override
   Widget build(BuildContext context) {
+
+// final userState = context.watch<LoginCubit>().state;
+//     final userData = userState.userData;
+// final userId = (userData is Map<String, dynamic>)
+//     ? userData['\$id'] as String?
+//     : null;
+
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new),
           onPressed: () {
-               
+              
                  Navigator.pop(context);
 
                 },
@@ -54,7 +99,7 @@ class ProfilePage extends StatelessWidget {
                   return BlocBuilder<LoginCubit, LoginState>(
   builder: (context, state) {
     return Text(
-      state.email ?? 'No email set',
+     (context.watch<LoginCubit>().state.userData as User?)?.email ?? 'No email set',
       style: const TextStyle(fontSize: 14, color: Colors.black87),
     );
   },
@@ -85,16 +130,35 @@ class ProfilePage extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 30),
-              BlocBuilder<DataCubit, List<Holiday>>(
-                builder: (context, holidaysFromCubit) {
-                  return HolidaysBox(
-                    title: 'Future Days Off',
-                    data: holidaysFromCubit,
-                    routeName: allFutureDaysRouteName,
-                    backgroundColorCard: Colors.blue,
-                  );
-                },
-              ),
+            BlocBuilder<LoginCubit, LoginState>(
+  builder: (context, loginState) {
+    final user = loginState.userData as User?;
+    final userId = user?.$id;
+
+    return FutureBuilder<List<Holiday>>(
+      future: userId != null
+          ? getUserHolidays(userId)
+          : Future.value([]),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        } else if (snapshot.hasError) {
+          return Text('Error: ${snapshot.error}');
+        } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          return const Text('No holidays found.');
+        } else {
+          return HolidaysBox(
+            title: 'Future Days Off',
+            data: snapshot.data!, // ✅ List<Holiday>
+            routeName: allFutureDaysRouteName,
+            backgroundColorCard: Colors.blue,
+          );
+        }
+      },
+    );
+  },
+),
+
               const SizedBox(height: 20),
               BlocBuilder<PastDataCubit, List<Holiday>>(
                 builder: (context, holidaysFromCubit) {

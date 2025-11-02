@@ -1,3 +1,4 @@
+import 'package:east_wolf_calendar_app/app/config/environment.dart';
 import 'package:east_wolf_calendar_app/app/view/app_bloc_providers.dart';
 import 'package:east_wolf_calendar_app/app/view/app_repository_providers.dart';
 import 'package:flutter/material.dart';
@@ -13,10 +14,11 @@ void main() async {
 
   // ✅ Initialize Appwrite client
   final client = Client()
-    ..setEndpoint('https://cloud.appwrite.io/v1') // or your region-specific endpoint
-    ..setProject('6900c257003507eea0ab'); // ✅ your project ID
+    ..setEndpoint(Environment.appwritePublicEndpoint) // or your region-specific endpoint
+    ..setProject(Environment.appwriteProjectId); // ✅ your project ID
 
   final account = Account(client);
+// final oriceAltceva = Databases(client);
 
   runApp(
     MainApp(

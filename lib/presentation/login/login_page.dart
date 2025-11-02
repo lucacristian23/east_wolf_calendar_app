@@ -50,7 +50,7 @@ class _LoginPageState extends State<LoginPage> {
     setState(() {
       loggedInUser = user;
     });
-context.read<LoginCubit>().setUser(user.email);
+context.read<LoginCubit>().setUser(user);
 
     _showSuccessDialog(email);
   } catch (e) {
