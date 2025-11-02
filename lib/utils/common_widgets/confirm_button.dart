@@ -1,3 +1,8 @@
+import 'package:appwrite/appwrite.dart';
+import 'package:appwrite/models.dart';
+import 'package:east_wolf_calendar_app/app/config/environment.dart';
+import 'package:east_wolf_calendar_app/app/routing/routing.dart';
+import 'package:east_wolf_calendar_app/bloc/login_cubit/login_cubit.dart';
 import 'package:east_wolf_calendar_app/components.dart/custom_button.dart';
 import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
 import 'package:east_wolf_calendar_app/domain/models/holidays.dart';
@@ -22,7 +27,8 @@ class ConfirmButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: CustomButton(
         text: 'Confirm',
-        onPressed: () {
+        onPressed: () async {
+          // 1️⃣ Validation
           if (firstSelectedDate == null || secondSelectedDate == null) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -41,21 +47,51 @@ class ConfirmButton extends StatelessWidget {
             return;
           }
 
-          final newHoliday = Holiday(
-            startDate: firstSelectedDate!,
-            endDate: secondSelectedDate!,
-            reason: reasonController.text.trim(),
-          );
+          try {
+            // 2️⃣ Send data to Appwrite
+            final user = context.read<LoginCubit>().state.userData as User?;
+            if (user == null) return;
 
-          final dataCubit = context.read<DataCubit>();
-          dataCubit.updateData([...dataCubit.state, newHoliday]);
+            final databases = Databases(client);
+            final document = await databases.createDocument(
+              databaseId: Environment.databaseId,
+              collectionId: Environment.collectionId,
+         
+              documentId: ID.unique(), // let Appwrite generate unique ID
+              data: {
+                'userId': user.$id,
+                'email': user.name,
+                'startDate': firstSelectedDate!.toIso8601String(),
+                'endDate': secondSelectedDate!.toIso8601String(),
+                'reason': reasonController.text.trim(),
+                'isReviewed': false,
+                'isApproved': false,
+              },
+            );
 
-        
-          reasonController.clear();
+            // 3️⃣ Create local Holiday object with Appwrite ID
+            final newHoliday = Holiday(
+              id: document.$id,
+              startDate: firstSelectedDate!,
+              endDate: secondSelectedDate!,
+              reason: reasonController.text.trim(),
+            );
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Holiday added!')),
-          );
+            // Update local Cubit state
+            final dataCubit = context.read<DataCubit>();
+            dataCubit.updateData([...dataCubit.state, newHoliday]);
+
+            // Clear input and show confirmation
+            reasonController.clear();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Holiday added!')),
+            );
+          } catch (e) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Error adding holiday: $e')),
+            );
+            print('Error adding document: $e');
+          }
         },
       ),
     );

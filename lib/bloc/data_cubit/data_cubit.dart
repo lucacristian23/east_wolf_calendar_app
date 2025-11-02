@@ -3,11 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 class DataCubit extends Cubit<List<Holiday>> {
   DataCubit()
-      : super([
-         
-          Holiday(startDate: DateTime(2025, 11, 5), endDate: DateTime(2025, 11, 7)),
-         
-        ]);
+      : super([]);
 
   // Update the whole list
   void updateData(List<Holiday> data) => emit(data);

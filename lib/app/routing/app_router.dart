@@ -1,5 +1,6 @@
 import 'package:appwrite/appwrite.dart';
 import 'package:east_wolf_calendar_app/app/routing/routes.dart';
+import 'package:east_wolf_calendar_app/presentation/admin/admin_dashboard_page.dart';
 import 'package:east_wolf_calendar_app/presentation/presentation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +21,11 @@ final GoRouter router = GoRouter(
       path: '/',
       builder: (context, state) => LoginPage(account: account), // <--- trimite account
     ),
+    GoRoute(
+  path: adminRoutePath,
+  name: adminRouteName,
+  builder: (context, state) => const AdminDashboardPage(),
+),
     GoRoute(
       path: calendarRoutePath,
       name: calendarRouteName,

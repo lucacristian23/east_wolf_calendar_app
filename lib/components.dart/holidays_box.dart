@@ -1,4 +1,7 @@
 
+import 'package:appwrite/appwrite.dart';
+import 'package:east_wolf_calendar_app/app/config/environment.dart';
+import 'package:east_wolf_calendar_app/app/routing/routing.dart';
 import 'package:flutter/material.dart';
 import '../domain/models/holidays.dart'; // Your Holiday model
 import 'holiday_card.dart'; // The individual HolidayCard widget
@@ -7,8 +10,8 @@ import 'package:go_router/go_router.dart';
 class HolidaysBox extends StatefulWidget {
   final String title; // e.g., 'Future Days Off' or 'Past Holidays'
   final List<Holiday> data;
-  final String routeName; // new parameter
-final Color backgroundColorCard;
+  final String routeName;
+  final Color backgroundColorCard;
 
   const HolidaysBox({
     super.key,
@@ -23,14 +26,30 @@ final Color backgroundColorCard;
 }
 
 class _HolidaysBoxState extends State<HolidaysBox> {
- void deleteHoliday(Holiday holiday) {
-    setState(() {
-       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Holiday deleted!')),
-        );
-      widget.data.removeWhere((h) =>
-          h.startDate == holiday.startDate && h.endDate == holiday.endDate);
-    });
+  /// Delete holiday from Appwrite and local state
+  void deleteHoliday(Holiday holiday) async {
+    try {
+      // print(holiday.id);
+      final databases = Databases(client);
+
+      // 1️⃣ Delete from Appwrite
+      await databases.deleteDocument(
+        databaseId: Environment.databaseId,
+        collectionId: Environment.collectionId,
+        documentId: holiday.id,
+      );
+setState(() {
+        widget.data.removeWhere((h) => h.id == holiday.id);
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Holiday deleted!')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to delete holiday: $e')),
+      );
+    }
   }
 
   @override
@@ -68,14 +87,11 @@ class _HolidaysBoxState extends State<HolidaysBox> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
               // See all button
               TextButton(
-               onPressed: () {
-                context
-                 .pushNamed(widget.routeName);
-               
-              },
+                onPressed: () {
+                  context.pushNamed(widget.routeName);
+                },
                 child: const Text(
                   'See all',
                   style: TextStyle(
@@ -92,7 +108,11 @@ class _HolidaysBoxState extends State<HolidaysBox> {
           ...displayedHolidays.map(
             (h) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: HolidayCard(holiday: h, onDelete: deleteHoliday, backgroundColor: widget.backgroundColorCard   ),
+              child: HolidayCard(
+                holiday: h,
+                onDelete: deleteHoliday,
+                backgroundColor: widget.backgroundColorCard,
+              ),
             ),
           ),
         ],

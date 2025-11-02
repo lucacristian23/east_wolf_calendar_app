@@ -1,15 +1,13 @@
 import 'package:east_wolf_calendar_app/app/routing/routing.dart';
 import 'package:east_wolf_calendar_app/bloc/login_cubit/login_cubit.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:appwrite/appwrite.dart';
 import 'package:appwrite/models.dart' as models;
 
 class LoginPage extends StatefulWidget {
-  final Account account; // contul Appwrite, trecut din widget principal
+  final Account account;
   const LoginPage({super.key, required this.account});
 
   @override
@@ -36,37 +34,41 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  Future<void> login(String email, String password) async {
-  try {
-    // Creează sesiunea
-    await widget.account.createEmailPasswordSession(
-      email: email,
-      password: password,
-    );
+  // ✅ Login method
+  Future<void> login(String email, String password, BuildContext context) async {
+    try {
+      // 1️⃣ Create session
+      await widget.account.createEmailPasswordSession(
+        email: email,
+        password: password,
+      );
 
-    // Obține datele userului
-    final user = await widget.account.get();
-    print(user.toMap());
-    setState(() {
-      loggedInUser = user;
-    });
-context.read<LoginCubit>().setUser(user);
+      // 2️⃣ Get user data
+      final user = await widget.account.get();
 
-    _showSuccessDialog(email);
-  } catch (e) {
-    _showErrorDialog(e.toString());
+      setState(() {
+        loggedInUser = user;
+      });
+
+      // 3️⃣ Save to Cubit
+      context.read<LoginCubit>().setUser(user);
+
+      // 4️⃣ Show success dialog
+      _showSuccessDialog(context, email, user);
+    } catch (e) {
+      _showErrorDialog(e.toString());
+    }
   }
-}
 
-
-  Future<void> register(String email, String password) async {
+  // ✅ Register new user and then log in
+  Future<void> register(String email, String password, BuildContext context) async {
     try {
       await widget.account.create(
         userId: ID.unique(),
         email: email,
         password: password,
       );
-      await login(email, password);
+      await login(email, password, context); // ✅ now passing context
     } catch (e) {
       _showErrorDialog(e.toString());
     }
@@ -83,20 +85,29 @@ context.read<LoginCubit>().setUser(user);
     }
   }
 
-  void _showSuccessDialog(String email) {
+  // ✅ Show success dialog with role-based routing
+  void _showSuccessDialog(BuildContext context, String email, models.User user) {
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Succes!', style: TextStyle(fontWeight: FontWeight.bold)),
+          title: const Text(
+            'Succes!',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           content: Text('Email-ul introdus este:\n$email'),
           actions: [
             TextButton(
               onPressed: () {
-                context
-                  ..pop()
-                  ..goNamed(calendarRouteName);
+                final isAdmin = user.labels.contains('admin');
+                context.pop(); // close the dialog
+
+                if (isAdmin) {
+                  context.goNamed(adminRouteName); // your admin route
+                } else {
+                  context.goNamed(calendarRouteName);
+                }
               },
               child: const Text('Continuă'),
             ),
@@ -125,19 +136,27 @@ context.read<LoginCubit>().setUser(user);
     );
   }
 
+  // ✅ Wrap login/register to include context
   void _onSubmitLogin() {
-    login(emailController.text, passwordController.text);
+    login(emailController.text, passwordController.text, context);
   }
 
   void _onSubmitRegister() {
-    register(emailController.text, passwordController.text);
+    register(emailController.text, passwordController.text, context);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('EAST WOLF', style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold, fontFamily: 'OpenSans')),
+        title: const Text(
+          'EAST WOLF',
+          style: TextStyle(
+            fontSize: 36,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'OpenSans',
+          ),
+        ),
         centerTitle: true,
       ),
       body: Padding(
@@ -145,28 +164,34 @@ context.read<LoginCubit>().setUser(user);
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(loggedInUser != null ? 'Logged in as ${loggedInUser!.email}' : 'Not logged in'),
+            Text(loggedInUser != null
+                ? 'Logged in as ${loggedInUser!.email}'
+                : 'Not logged in'),
             const SizedBox(height: 30),
-            const Text('Email', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+            const Text('Email',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             TextFormField(
               controller: emailController,
               decoration: InputDecoration(
                 hintText: 'Enter email',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12)),
                 filled: true,
                 fillColor: const Color(0xFFF5F6FA),
               ),
             ),
             const SizedBox(height: 16),
-            const Text('Password', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+            const Text('Password',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             TextFormField(
               controller: passwordController,
               obscureText: true,
               decoration: InputDecoration(
                 hintText: 'Enter password',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12)),
                 filled: true,
                 fillColor: const Color(0xFFF5F6FA),
               ),
@@ -175,11 +200,14 @@ context.read<LoginCubit>().setUser(user);
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                ElevatedButton(onPressed: _onSubmitLogin, child: const Text('Login')),
+                ElevatedButton(
+                    onPressed: _onSubmitLogin, child: const Text('Login')),
                 const SizedBox(width: 16),
-                ElevatedButton(onPressed: _onSubmitRegister, child: const Text('Register')),
+                ElevatedButton(
+                    onPressed: _onSubmitRegister, child: const Text('Register')),
                 const SizedBox(width: 16),
-                ElevatedButton(onPressed: logout, child: const Text('Logout')),
+                ElevatedButton(
+                    onPressed: logout, child: const Text('Logout')),
               ],
             ),
           ],

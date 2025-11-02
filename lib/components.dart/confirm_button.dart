@@ -28,74 +28,71 @@ class ConfirmButton extends StatelessWidget {
       child: CustomButton(
         text: 'Confirm',
         onPressed: () async {
-          // 1️⃣ Validation
-          if (firstSelectedDate == null || secondSelectedDate == null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Please select a start and end date first.'),
-              ),
-            );
-            return;
-          }
+  // 1️⃣ Validation
+  if (firstSelectedDate == null || secondSelectedDate == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Please select a start and end date first.'),
+      ),
+    );
+    return;
+  }
 
-          if (reasonController.text.trim().isEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Please enter a reason.'),
-              ),
-            );
-            return;
-          }
+  if (reasonController.text.trim().isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Please enter a reason.'),
+      ),
+    );
+    return;
+  }
 
-          // 2️⃣ Create local Holiday object
-          final newHoliday = Holiday(
-            startDate: firstSelectedDate!,
-            endDate: secondSelectedDate!,
-            reason: reasonController.text.trim(),
-          );
+  try {
+    // 2️⃣ Create the holiday in Appwrite
+    final user = context.read<LoginCubit>().state.userData as User?;
+    if (user == null) return;
+    
 
-          try {
-            // 3️⃣ Get current user
-            final user = context.read<LoginCubit>().state.userData as User?;
+    final databases = Databases(client);
+    final document = await databases.createDocument(
+      databaseId: Environment.databaseId,
+      collectionId: Environment.collectionId,
+      documentId: ID.unique(), // Appwrite generates a unique ID
+      data: {
+        'userId': user.$id,
+        'email': user.email,
+        'startDate': firstSelectedDate!.toIso8601String(),
+        'endDate': secondSelectedDate!.toIso8601String(),
+        'reason': reasonController.text.trim(),
+        'isReviewed': false,
+        'isApproved': false,
+      },
+    );
 
-            if (user != null) {
-              final databases = Databases(client);
-              // 4️⃣ Create document in Appwrite
-              final document = await databases.createDocument(
-                databaseId: Environment.databaseId,
-                collectionId: Environment.collectionId,
-                documentId: ID.unique(),
-                data: {
-                  'userId': user.$id, // Appwrite User ID
-                  'startDate': firstSelectedDate!.toIso8601String(),
-                  'endDate': secondSelectedDate!.toIso8601String(),
-                  'reason': reasonController.text.trim(),
-                  'isReviewed': false,
-                  'isApproved': false,
-                },
-              );
+    // 3️⃣ Create local Holiday object with the Appwrite ID
+    final newHoliday = Holiday(
+      id: document.$id,
+      startDate: firstSelectedDate!,
+      endDate: secondSelectedDate!,
+      reason: reasonController.text.trim(),
+    );
 
-              print('Document created: ${document.$id}');
-            }
-          } catch (e) {
-            print('Error adding document: $e');
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Error adding holiday: $e')),
-            );
-            return;
-          }
+    // Update local Cubit state
+    final dataCubit = context.read<DataCubit>();
+    dataCubit.updateData([...dataCubit.state, newHoliday]);
 
-          // 5️⃣ Update local Cubit state
-          final dataCubit = context.read<DataCubit>();
-          dataCubit.updateData([...dataCubit.state, newHoliday]);
-
-          // 6️⃣ Clear input and show confirmation
-          reasonController.clear();
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Holiday added!')),
-          );
-        },
+    // Clear inputs and show confirmation
+    reasonController.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Holiday added!')),
+    );
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Error adding holiday: $e')),
+    );
+    print('Error adding document: $e');
+  }
+},
       ),
     );
   }

@@ -49,7 +49,7 @@ Future<List<Holiday>> getUserHolidays(String userId) async {
       return Holiday(
         startDate: DateTime.parse(doc.data['startDate']),
         endDate: DateTime.parse(doc.data['endDate']),
-        reason: doc.data['reason'],
+        reason: doc.data['reason'],   id: doc.$id,
       );
     }).toList();
   } catch (e) {
@@ -106,29 +106,29 @@ Future<List<Holiday>> getUserHolidays(String userId) async {
 );
                 },
               ),
-              const SizedBox(height: 30),
-              BlocBuilder<DataCubit, List<Holiday>>(
-                builder: (context, holidays) {
-                  final daysTook = getTotalDays(holidays);
-                  final daysLeft = 21 - daysTook;
+              // const SizedBox(height: 30),
+              // BlocBuilder<DataCubit, List<Holiday>>(
+              //   builder: (context, holidays) {
+              //     final daysTook = getTotalDays(holidays);
+              //     final daysLeft = 21 - daysTook;
 
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      StatBubble(
-                        color: Colors.red,
-                        number: daysTook,
-                        label: 'Days Took',
-                      ),
-                      StatBubble(
-                        color: Colors.blue,
-                        number: daysLeft,
-                        label: 'Days Left',
-                      ),
-                    ],
-                  );
-                },
-              ),
+              //     return Row(
+              //       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              //       children: [
+              //         StatBubble(
+              //           color: Colors.red,
+              //           number: daysTook,
+              //           label: 'Days Took',
+              //         ),
+              //         StatBubble(
+              //           color: Colors.blue,
+              //           number: daysLeft,
+              //           label: 'Days Left',
+              //         ),
+              //       ],
+              //     );
+              //   },
+              // ),
               const SizedBox(height: 30),
             BlocBuilder<LoginCubit, LoginState>(
   builder: (context, loginState) {
@@ -147,13 +147,40 @@ Future<List<Holiday>> getUserHolidays(String userId) async {
         } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
           return const Text('No holidays found.');
         } else {
-          return HolidaysBox(
-            title: 'Future Days Off',
-            data: snapshot.data!, // ✅ List<Holiday>
-            routeName: allFutureDaysRouteName,
-            backgroundColorCard: Colors.blue,
-          );
-        }
+  final holidays = snapshot.data!;
+  final daysTook = getTotalDays(holidays);
+  final daysLeft = 21 - daysTook;
+//   print('acum');
+// print(holidays);
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          StatBubble(
+            color: Colors.red,
+            number: daysTook,
+            label: 'Days Took',
+          ),
+          StatBubble(
+            color: Colors.blue,
+            number: daysLeft,
+            label: 'Days Left',
+          ),
+        ],
+      ),
+      const SizedBox(height: 20), // optional spacing
+      HolidaysBox(
+        title: 'Future Days Off',
+        data: holidays, // ✅ List<Holiday>
+        routeName: allFutureDaysRouteName,
+        backgroundColorCard: Colors.blue,
+      ),
+    ],
+  );
+}
+
       },
     );
   },
