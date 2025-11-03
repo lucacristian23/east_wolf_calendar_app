@@ -1,4 +1,4 @@
-import 'package:east_wolf_calendar_app/domain/models/holidays.dart';
+import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class PastDataCubit extends Cubit<List<Holiday>> {

@@ -1,6 +1,6 @@
 import 'package:east_wolf_calendar_app/components.dart/holidays_box_all.dart';
 import 'package:east_wolf_calendar_app/bloc/past_data_cubit/past_data_cubit.dart';
-import 'package:east_wolf_calendar_app/domain/models/holidays.dart';
+import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 

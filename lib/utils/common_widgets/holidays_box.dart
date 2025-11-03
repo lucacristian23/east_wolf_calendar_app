@@ -1,5 +1,5 @@
 
-import 'package:east_wolf_calendar_app/domain/models/holidays.dart';
+import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:flutter/material.dart';
 import 'holiday_card.dart'; // The individual HolidayCard widget
 import 'package:go_router/go_router.dart';

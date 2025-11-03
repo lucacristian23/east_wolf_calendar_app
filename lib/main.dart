@@ -3,22 +3,25 @@ import 'package:east_wolf_calendar_app/app/view/app_bloc_providers.dart';
 import 'package:east_wolf_calendar_app/app/view/app_repository_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:appwrite/appwrite.dart';
-
 import 'package:east_wolf_calendar_app/app/routing/app_router.dart';
-
-// Import your own router and providers
-
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // ✅ Initialize Appwrite client
   final client = Client()
-    ..setEndpoint(Environment.appwritePublicEndpoint) // or your region-specific endpoint
-    ..setProject(Environment.appwriteProjectId); // ✅ your project ID
+    ..setEndpoint(Environment.appwritePublicEndpoint)
+    ..setProject(Environment.appwriteProjectId);
 
   final account = Account(client);
-// final oriceAltceva = Databases(client);
+
+  // ✅ Always clear current session on app start (so hot restart logs you out)
+  try {
+    await account.deleteSession(sessionId: 'current');
+    debugPrint('✅ Session cleared on app start');
+  } catch (e) {
+    debugPrint('ℹ️ No active session to clear or already logged out: $e');
+  }
 
   runApp(
     MainApp(
@@ -44,7 +47,7 @@ class MainApp extends StatelessWidget {
       routerConfig: router,
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
-        // 🔹 Pass Appwrite instances down via Providers if needed
+        // 🔹 Provide Appwrite client + account to the rest of the app
         return AppRepositoryProviders(
           client: client,
           account: account,
@@ -54,8 +57,6 @@ class MainApp extends StatelessWidget {
     );
   }
 }
-
-
 
 
 
