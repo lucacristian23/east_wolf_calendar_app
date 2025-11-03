@@ -36,7 +36,6 @@ class AllPastDaysPage extends StatelessWidget {
             builder: (context, pastHolidays) {
               return AllHolidaysBox(
                 data: pastHolidays,
-                backgroundColorCard: Colors.red,
               );
             },
           ),

@@ -1,13 +1,11 @@
 
 import 'package:appwrite/appwrite.dart';
-import 'package:appwrite/models.dart';
 import 'package:appwrite/models.dart' as models;
 import 'package:east_wolf_calendar_app/app/config/environment.dart';
 import 'package:east_wolf_calendar_app/app/routing/routes.dart';
 import 'package:east_wolf_calendar_app/app/routing/routing.dart';
 import 'package:east_wolf_calendar_app/components.dart/holidays_box.dart';
 import 'package:east_wolf_calendar_app/components.dart/stat_bubble.dart';
-import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
 import 'package:east_wolf_calendar_app/bloc/login_cubit/login_cubit.dart';
 import 'package:east_wolf_calendar_app/bloc/past_data_cubit/past_data_cubit.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
@@ -150,10 +148,11 @@ Widget build(BuildContext context) {
 //                       }
 
 
+print('Snapshot data: ${snapshot.data}');
 
 
                       final holidays = snapshot.data!;
-                      print(holidays);
+                    
                       final daysTook = getTotalDays(holidays);
                       final daysLeft = 21 - daysTook;
 

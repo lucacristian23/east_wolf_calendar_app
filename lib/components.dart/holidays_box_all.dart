@@ -1,14 +1,16 @@
-import 'package:east_wolf_calendar_app/components.dart/holiday_card.dart';
+import 'package:appwrite/appwrite.dart';
+import 'package:east_wolf_calendar_app/app/config/environment.dart';
+import 'package:east_wolf_calendar_app/app/routing/routing.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:flutter/material.dart';
+import 'holiday_card.dart';
 
 class AllHolidaysBox extends StatefulWidget {
   final List<Holiday> data;
-final Color backgroundColorCard;
+
   const AllHolidaysBox({
     super.key,
     required this.data,
-    required this.backgroundColorCard,
   });
 
   @override
@@ -16,18 +18,39 @@ final Color backgroundColorCard;
 }
 
 class _AllHolidaysBoxState extends State<AllHolidaysBox> {
+  /// Delete holiday from Appwrite and local state
+  void deleteHoliday(Holiday holiday) async {
+    try {
+      final databases = Databases(client);
 
-void deleteHoliday(Holiday holiday) {
-    setState(() {
-       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Holiday deleted!')),
-        );
-      widget.data.removeWhere((h) =>
-          h.startDate == holiday.startDate && h.endDate == holiday.endDate);
-    });
+      // Delete from Appwrite
+      await databases.deleteDocument(
+        databaseId: Environment.databaseId,
+        collectionId: Environment.collectionId,
+        documentId: holiday.id,
+      );
+
+      // Update local state
+      setState(() {
+        widget.data.removeWhere((h) => h.id == holiday.id);
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Holiday deleted!')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to delete holiday: $e')),
+      );
+    }
   }
 
-
+  /// Determine the color of a holiday card based on its status
+  Color _getHolidayCardColor(Holiday holiday) {
+    if (!holiday.isReviewed) return Colors.blue.shade100; // Not reviewed
+    if (holiday.isApproved) return Colors.green.shade100; // Approved
+    return Colors.red.shade100; // Rejected
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,15 +70,16 @@ void deleteHoliday(Holiday holiday) {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Holiday cards list (all holidays)
-          ...widget.data.map(
-            (h) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: HolidayCard(holiday: h, onDelete: deleteHoliday, backgroundColor: widget.backgroundColorCard),
+        children: widget.data.map((h) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: HolidayCard(
+              holiday: h,
+              onDelete: deleteHoliday,
+              backgroundColor: _getHolidayCardColor(h),
             ),
-          ),
-        ],
+          );
+        }).toList(),
       ),
     );
   }

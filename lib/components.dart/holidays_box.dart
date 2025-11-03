@@ -96,9 +96,7 @@ class _HolidaysBoxState extends State<HolidaysBox> {
           return const Center(child: CircularProgressIndicator());
         } else if (snapshot.hasError) {
           return Text('Error loading holidays: ${snapshot.error}');
-        } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return const Text('No holidays found.');
-        }
+        } 
 
         final holidays = snapshot.data!;
         final displayedHolidays = holidays.length > 2

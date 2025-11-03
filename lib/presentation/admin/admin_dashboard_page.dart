@@ -1,6 +1,5 @@
 import 'package:appwrite/appwrite.dart';
 import 'package:east_wolf_calendar_app/app/config/environment.dart';
-import 'package:east_wolf_calendar_app/app/routing/routing.dart';
 import 'package:east_wolf_calendar_app/bloc/login_cubit/login_cubit.dart';
 import 'package:east_wolf_calendar_app/components.dart/admin_all_holidays_box.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday_record.dart';
