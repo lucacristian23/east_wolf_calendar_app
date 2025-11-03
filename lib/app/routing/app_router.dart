@@ -19,12 +19,13 @@ final GoRouter router = GoRouter(
   routes: [
     GoRoute(
       path: '/',
+      name: 'login',
       builder: (context, state) => LoginPage(account: account), // <--- trimite account
     ),
     GoRoute(
-  path: adminRoutePath,
-  name: adminRouteName,
-  builder: (context, state) => const AdminDashboardPage(),
+  path: '/admin',
+  name: 'adminDashboard',
+  builder: (context, state) => AdminDashboardPage(account: account),
 ),
     GoRoute(
       path: calendarRoutePath,
@@ -34,7 +35,7 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: profileRoutePath,
       name: profileRouteName,
-      builder: (context, state) => const ProfilePage(),
+      builder: (context, state) =>  ProfilePage(account: account),
     ),
     GoRoute(
       path: allFutureDaysRoutePath,

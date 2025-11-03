@@ -12,10 +12,12 @@ import 'package:east_wolf_calendar_app/bloc/past_data_cubit/past_data_cubit.dart
 import 'package:east_wolf_calendar_app/domain/models/holidays.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  final Account account;
+  const ProfilePage({super.key, required this.account});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -25,6 +27,23 @@ class ProfilePage extends StatefulWidget {
    
 
 class _ProfilePageState extends State<ProfilePage> {
+
+Future<void> _logout(BuildContext context) async {
+    try {
+      await widget.account.deleteSession(sessionId: 'current');
+      context.read<LoginCubit>().logout(); // Clear cubit state
+      if (mounted) context.goNamed('login');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Logout failed: $e')),
+        );
+      }
+    }
+  }
+
+
+
   int getTotalDays(List<Holiday> list) {
     return list.fold(
       0,
@@ -69,20 +88,28 @@ Future<List<Holiday>> getUserHolidays(String userId) async {
 
     return Scaffold(
       appBar: AppBar(
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () {
-              
-                 Navigator.pop(context);
-
-                },
-        ),
-        title: const Text(
-          "Profile",
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-        ),
-      ),
+  centerTitle: true,
+  leading: IconButton(
+    icon: const Icon(Icons.arrow_back_ios_new),
+    onPressed: () {
+      Navigator.pop(context);
+    },
+  ),
+  title: const Text(
+    "Profile",
+    style: TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.w700,
+    ),
+  ),
+  actions: [
+    IconButton(
+      icon: const Icon(Icons.logout),
+      tooltip: 'Logout',
+      onPressed: () => _logout(context),
+    ),
+  ],
+),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20),
         child: SingleChildScrollView(

@@ -14,7 +14,7 @@ const allPastDaysRoutePath = '/allPastDays';
 // These need to be unique, don't have to change even if the path changes
 // only used in context.pushNamed(...)
 const calendarRouteName = 'calendar';
-const adminRouteName = 'admin';
+const adminRouteName = 'adminDashboard';
 const profileRouteName = 'profile';
 const allFutureDaysRouteName = 'allFutureDays';
 const allPastDaysRouteName = 'pastFutureDays';

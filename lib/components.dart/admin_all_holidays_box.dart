@@ -1,0 +1,72 @@
+import 'package:east_wolf_calendar_app/components.dart/holiday_admin_card.dart';
+import 'package:east_wolf_calendar_app/domain/models/holiday_record.dart';
+import 'package:flutter/material.dart';
+
+class AllHolidaysAdminBox extends StatefulWidget {
+  final List<HolidayRecord> data;
+  final Color backgroundColorCard;
+
+  const AllHolidaysAdminBox({
+    super.key,
+    required this.data,
+    required this.backgroundColorCard,
+  });
+
+  @override
+  State<AllHolidaysAdminBox> createState() => _AllHolidaysAdminBoxState();
+}
+
+class _AllHolidaysAdminBoxState extends State<AllHolidaysAdminBox> {
+  void approveHoliday(HolidayRecord holiday) {
+    setState(() {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Holiday approved for ${holiday.userId}!')),
+      );
+      // You can later call your Appwrite updateDocument() here
+    });
+  }
+
+  void rejectHoliday(HolidayRecord holiday) {
+    setState(() {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Holiday rejected for ${holiday.userId}!')),
+      );
+      // You can later call your Appwrite updateDocument() here
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ...widget.data.map(
+            (h) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: HolidayAdminCard(
+                holiday: h,
+                onApprove: approveHoliday,
+                onReject: rejectHoliday,
+                backgroundColor: widget.backgroundColorCard,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
