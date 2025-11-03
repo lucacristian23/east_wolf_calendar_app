@@ -1,3 +1,6 @@
+import 'package:appwrite/appwrite.dart';
+import 'package:east_wolf_calendar_app/app/config/environment.dart';
+import 'package:east_wolf_calendar_app/app/routing/app_router.dart';
 import 'package:east_wolf_calendar_app/components.dart/holiday_admin_card.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday_record.dart';
 import 'package:flutter/material.dart';
@@ -17,23 +20,90 @@ class AllHolidaysAdminBox extends StatefulWidget {
 }
 
 class _AllHolidaysAdminBoxState extends State<AllHolidaysAdminBox> {
-  void approveHoliday(HolidayRecord holiday) {
+  void approveHoliday(HolidayRecord holiday) async {
+  final databases = Databases(client); // Use your global Appwrite client
+  try {
+    // Update the document in Appwrite
+    await databases.updateDocument(
+      databaseId: Environment.databaseId,
+      collectionId: Environment.collectionId,
+      documentId: holiday.id,
+      data: {
+        'isReviewed': true,
+        'isApproved': true,
+      },
+    );
+    // Update locally for instant feedback
     setState(() {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Holiday approved for ${holiday.userId}!')),
-      );
-      // You can later call your Appwrite updateDocument() here
-    });
-  }
+final index = widget.data.indexWhere((h) => h.id == holiday.id);
+      if (index != -1) {
+        widget.data[index] = HolidayRecord(
+          id: holiday.id,
+          userId: holiday.userId,
+          email: holiday.email,
+          startDate: holiday.startDate,
+          endDate: holiday.endDate,
+          reason: holiday.reason,
+          isReviewed: true,
+          isApproved: true,
+        );
+      }
 
-  void rejectHoliday(HolidayRecord holiday) {
-    setState(() {
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Holiday rejected for ${holiday.userId}!')),
+        SnackBar(content: Text('✅ Holiday approved for ${holiday.email}!')),
       );
-      // You can later call your Appwrite updateDocument() here
     });
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('❌ Error approving holiday: $e')),
+    );
   }
+}
+
+  void rejectHoliday(HolidayRecord holiday) async {
+  final databases = Databases(client); // Use your global Appwrite client
+  try {
+    // Update the document in Appwrite
+    await databases.updateDocument(
+      databaseId: Environment.databaseId,
+      collectionId: Environment.collectionId,
+      documentId: holiday.id,
+      data: {
+        'isReviewed': true,
+        'isApproved': false,
+      },
+    );
+
+    // Update UI and show feedback
+    setState(() {
+
+final index = widget.data.indexWhere((h) => h.id == holiday.id);
+      if (index != -1) {
+        widget.data[index] = HolidayRecord(
+          id: holiday.id,
+          userId: holiday.userId,
+          email: holiday.email,
+          startDate: holiday.startDate,
+          endDate: holiday.endDate,
+          reason: holiday.reason,
+          isReviewed: true,
+          isApproved: false,
+        );
+      }
+
+
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('🚫 Holiday rejected for ${holiday.email}!')),
+      );
+    });
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('❌ Error rejecting holiday: $e')),
+    );
+  }
+}
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +131,7 @@ class _AllHolidaysAdminBoxState extends State<AllHolidaysAdminBox> {
                 holiday: h,
                 onApprove: approveHoliday,
                 onReject: rejectHoliday,
-                backgroundColor: widget.backgroundColorCard,
+                
               ),
             ),
           ),

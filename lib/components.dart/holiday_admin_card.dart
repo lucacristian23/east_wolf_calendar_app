@@ -6,18 +6,31 @@ class HolidayAdminCard extends StatelessWidget {
   final HolidayRecord holiday;
   final void Function(HolidayRecord) onApprove;
   final void Function(HolidayRecord) onReject;
-  final Color backgroundColor;
+ 
+
+
 
   const HolidayAdminCard({
     super.key,
     required this.holiday,
     required this.onApprove,
     required this.onReject,
-    required this.backgroundColor,
+   
   });
 
   @override
   Widget build(BuildContext context) {
+// 🟦 Determine background color based on status
+    Color backgroundColor;
+    if (!holiday.isReviewed) {
+      backgroundColor = Colors.blue.shade100; // pending
+    } else if (holiday.isApproved) {
+      backgroundColor = Colors.green.shade100; // approved
+    } else {
+      backgroundColor = Colors.red.shade100; // rejected
+    }
+
+
     final startStr =
         '${holiday.startDate.day}/${holiday.startDate.month}/${holiday.startDate.year}';
     final endStr =
