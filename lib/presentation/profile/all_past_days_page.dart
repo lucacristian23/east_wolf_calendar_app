@@ -35,7 +35,7 @@ class AllPastDaysPage extends StatelessWidget {
           child: BlocBuilder<PastDataCubit, List<Holiday>>(
             builder: (context, pastHolidays) {
               return AllHolidaysBox(
-                data: pastHolidays,
+               
               );
             },
           ),

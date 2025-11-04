@@ -84,7 +84,7 @@ class _AllFutureDaysPageState extends State<AllFutureDaysPage> {
                   } else {
                     final holidays = snapshot.data!;
                     return AllHolidaysBox(
-                      data: holidays,
+                     
                     );
                   }
                 },
