@@ -49,18 +49,25 @@ class Calendar extends StatelessWidget {
         }
       }
 
-      // ✅ Highlight if user selected range
-      if (firstSelectedDate != null &&
-          secondSelectedDate != null &&
-          _isWithinSelectedRange(date)) {
-        if (date == firstSelectedDate || date == secondSelectedDate) {
-          backgroundColor = const Color(0xFF5A9BD8); // main blue highlight
-          textColor = Colors.white;
-        } else {
-          backgroundColor = const Color(0xFFB3D4F7); // lighter blue for between
-          textColor = Colors.black87;
-        }
-      }
+     if (firstSelectedDate != null &&
+    secondSelectedDate != null &&
+    _isWithinSelectedRange(date)) {
+  // Range highlight (start → end)
+  if (date == firstSelectedDate || date == secondSelectedDate) {
+    backgroundColor = const Color(0xFF5A9BD8); // main blue for edges
+    textColor = Colors.white;
+  } else {
+    backgroundColor = const Color(0xFFB3D4F7); // lighter blue between
+    textColor = Colors.black87;
+  }
+} else if (firstSelectedDate != null &&
+    secondSelectedDate == null &&
+    date == firstSelectedDate) {
+  // Single selection highlight (before range selected)
+  backgroundColor = const Color(0xFF5A9BD8);
+  textColor = Colors.white;
+}
+
 
       return Container(
         decoration: BoxDecoration(
