@@ -21,6 +21,13 @@ class ConfirmButton extends StatelessWidget {
     required this.reasonController,
   });
 
+  int getTotalDays(List<Holiday> holidays) {
+    return holidays.fold(
+      0,
+      (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -28,6 +35,7 @@ class ConfirmButton extends StatelessWidget {
       child: CustomButton(
         text: 'Confirm',
         onPressed: () async {
+        
           // 1️⃣ Validation
           if (firstSelectedDate == null || secondSelectedDate == null) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -39,9 +47,36 @@ class ConfirmButton extends StatelessWidget {
           }
 
           if (reasonController.text.trim().isEmpty) {
+              print("Confirm button pressed!"); 
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('Please enter a reason.'),
+              ),
+            );
+            return;
+          }
+
+          // 1.5️⃣ Check if holiday exceeds remaining days
+          final dataCubit = context.read<DataCubit>();
+          final totalTakenDays = getTotalDays(dataCubit.state);
+
+          final requestedDays =
+              secondSelectedDate!.difference(firstSelectedDate!).inDays + 1;
+
+          final remainingDays = 21 - totalTakenDays;
+print('totalTakenDays');
+print(totalTakenDays);
+print('requestedDays');
+print(requestedDays);
+print('remainingDays');
+print(remainingDays);
+
+
+          if (requestedDays > remainingDays) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                    'Cannot request $requestedDays days. You only have $remainingDays days left.'),
               ),
             );
             return;
@@ -56,8 +91,7 @@ class ConfirmButton extends StatelessWidget {
             final document = await databases.createDocument(
               databaseId: Environment.databaseId,
               collectionId: Environment.collectionId,
-         
-              documentId: ID.unique(), // let Appwrite generate unique ID
+              documentId: ID.unique(),
               data: {
                 'userId': user.$id,
                 'email': user.name,
@@ -78,7 +112,6 @@ class ConfirmButton extends StatelessWidget {
             );
 
             // Update local Cubit state
-            final dataCubit = context.read<DataCubit>();
             dataCubit.updateData([...dataCubit.state, newHoliday]);
 
             // Clear input and show confirmation
