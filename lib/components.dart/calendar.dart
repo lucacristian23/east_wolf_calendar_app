@@ -34,53 +34,104 @@ class Calendar extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
 
-    Widget _buildDayWidget(BuildContext context, DayValues dayValues) {
-      final date = dayValues.day;
-      Color backgroundColor = Colors.transparent;
-      Color textColor = Colors.black87;
+  Widget _buildDayWidget(BuildContext context, DayValues dayValues) {
+  final date = dayValues.day;
+  Color backgroundColor = Colors.transparent;
+  Color textColor = Colors.black87;
 
-      // ✅ Highlight if it’s a holiday
-      for (final h in holidays) {
-        if (date.isAfter(h.startDate.subtract(const Duration(days: 1))) &&
-            date.isBefore(h.endDate.add(const Duration(days: 1)))) {
-          backgroundColor =
-              h.isApproved ? Colors.green.shade200 : Colors.red.shade200;
+  bool isHolidayDay = false;
+
+  // 🗓️ Check if this day is part of a holiday
+  for (final h in holidays) {
+    final isStart = date.isAtSameMomentAs(DateTime(
+      h.startDate.year,
+      h.startDate.month,
+      h.startDate.day,
+    ));
+    final isEnd = date.isAtSameMomentAs(DateTime(
+      h.endDate.year,
+      h.endDate.month,
+      h.endDate.day,
+    ));
+    final isBetween = date.isAfter(h.startDate) && date.isBefore(h.endDate);
+
+    if (isStart || isEnd || isBetween) {
+      isHolidayDay = true;
+
+      // Unreviewed holiday (blue tones)
+      if (!h.isReviewed) {
+        if (isStart || isEnd) {
+          backgroundColor = const Color(0xFF5A9BD8); // darker blue
+          textColor = Colors.white;
+        } else {
+          backgroundColor = const Color(0xFFB3D4F7); // lighter blue
           textColor = Colors.black87;
         }
       }
 
-     if (firstSelectedDate != null &&
-    secondSelectedDate != null &&
-    _isWithinSelectedRange(date)) {
-  // Range highlight (start → end)
-  if (date == firstSelectedDate || date == secondSelectedDate) {
-    backgroundColor = const Color(0xFF5A9BD8); // main blue for edges
-    textColor = Colors.white;
-  } else {
-    backgroundColor = const Color(0xFFB3D4F7); // lighter blue between
-    textColor = Colors.black87;
+      // Approved holiday (green tones)
+      else if (h.isApproved) {
+        if (isStart || isEnd) {
+          backgroundColor = Colors.green.shade400;
+          textColor = Colors.white;
+        } else {
+          backgroundColor = Colors.green.shade200;
+          textColor = Colors.black87;
+        }
+      }
+
+      // Rejected holiday (red tones)
+      else {
+        if (isStart || isEnd) {
+          backgroundColor = Colors.red.shade400;
+          textColor = Colors.white;
+        } else {
+          backgroundColor = Colors.red.shade200;
+          textColor = Colors.black87;
+        }
+      }
+
+      break; // ✅ Stop after first match to avoid overlapping logic
+    }
   }
-} else if (firstSelectedDate != null &&
-    secondSelectedDate == null &&
-    date == firstSelectedDate) {
-  // Single selection highlight (before range selected)
-  backgroundColor = const Color(0xFF5A9BD8);
-  textColor = Colors.white;
+
+  // ✅ User’s selected range (overrides holidays visually)
+  if (!isHolidayDay) {
+    if (firstSelectedDate != null &&
+        secondSelectedDate != null &&
+        _isWithinSelectedRange(date)) {
+      if (date == firstSelectedDate || date == secondSelectedDate) {
+        backgroundColor = const Color(0xFF5A9BD8); // darker blue for edges
+        textColor = Colors.white;
+      } else {
+        backgroundColor = const Color(0xFFB3D4F7); // lighter blue between
+        textColor = Colors.black87;
+      }
+    } else if (firstSelectedDate != null &&
+        secondSelectedDate == null &&
+        date == firstSelectedDate) {
+      backgroundColor = const Color(0xFF5A9BD8);
+      textColor = Colors.white;
+    }
+  }
+
+  return Container(
+    decoration: BoxDecoration(
+      color: backgroundColor,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    alignment: Alignment.center,
+    child: Text(
+      "${date.day}",
+      style: TextStyle(
+        color: textColor,
+        fontWeight: FontWeight.w500,
+      ),
+    ),
+  );
 }
 
 
-      return Container(
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          "${date.day}",
-          style: TextStyle(color: textColor, fontWeight: FontWeight.w500),
-        ),
-      );
-    }
 
     return SizedBox(
       width: double.infinity,
