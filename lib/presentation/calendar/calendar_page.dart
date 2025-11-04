@@ -110,46 +110,56 @@ class CalendarPageState extends State<CalendarPage> {
       minDate: effectiveMinDate,
       maxDate: getLastDayOfYear(month),
       onDayTapped: (date) {
-        setState(() {
-          if (firstSelectedDate != null && secondSelectedDate != null) {
-            print('Resetting selection');
+       setState(() {
+  // Case 1: Third click → reset everything
+  if (firstSelectedDate != null && secondSelectedDate != null) {
+    print('Resetting selection');
 
+    // Optional: debug print holidays
+    // final holidays = context.read<DataCubit>().state;
+    // for (var holiday in holidays) {
+    //   print('Holiday: ${holiday.startDate} - ${holiday.endDate}, Reason: ${holiday.reason}');
+    // }
 
-final holidays = context.read<DataCubit>().state;
-
-  // Iterate and print each holiday
-  for (var holiday in holidays) {
-    print(
-        'Holiday: ${holiday.startDate} - ${holiday.endDate}, Reason: ${holiday.reason}');
+    firstSelectedDate = null;
+    secondSelectedDate = null;
+    alreadySelected = false;
+    return;
   }
 
-            firstSelectedDate = null;
-            secondSelectedDate = null;
-            alreadySelected = false;
-            return;
-          }
+  // Case 2: First click → select first date
+  if (firstSelectedDate == null) {
+    firstSelectedDate = date;
+    alreadySelected = true;
+    print('Selected first date: $firstSelectedDate');
+    return;
+  }
 
-          if (firstSelectedDate == null) {
-            firstSelectedDate = date;
-            alreadySelected = true;
-            print('Selected first date: $firstSelectedDate');
-            return;
-          }
+  // Case 3: Second click
+  if (secondSelectedDate == null) {
+    // ✅ New behavior: if user taps the same date again → treat as one-day holiday
+    if (date == firstSelectedDate) {
+      secondSelectedDate = date;
+      alreadySelected = true;
+      print('Selected one-day holiday on: $date');
+      return;
+    }
 
-          if (secondSelectedDate == null && date != firstSelectedDate) {
-            secondSelectedDate = date;
-            alreadySelected = true;
-            print('Selected second date: $secondSelectedDate');
-            return;
-          }
+    // Normal second-day selection
+    secondSelectedDate = date;
+    alreadySelected = true;
+    print('Selected second date: $secondSelectedDate');
+    return;
+  }
 
-          if (date == firstSelectedDate || date == secondSelectedDate) {
-            print('Deselected day');
-            firstSelectedDate = null;
-            secondSelectedDate = null;
-            alreadySelected = false;
-          }
-        });
+  // Case 4: Deselecting a date manually
+  if (date == firstSelectedDate || date == secondSelectedDate) {
+    print('Deselected day');
+    firstSelectedDate = null;
+    secondSelectedDate = null;
+    alreadySelected = false;
+  }
+});
       },
       onRangeSelected: (firstDate, secondDate) {},
       weekdayStart: DateTime.monday,

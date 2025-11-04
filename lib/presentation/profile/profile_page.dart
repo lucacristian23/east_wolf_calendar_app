@@ -32,19 +32,50 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> _logout(BuildContext context) async {
-    try {
-      await widget.account.deleteSession(sessionId: 'current');
-      context.read<LoginCubit>().logout();
-      if (mounted) context.goNamed('login');
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Logout failed: $e')),
-        );
-      }
+  Future<void> _confirmLogout(BuildContext context) async {
+  final shouldLogout = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Confirm Logout'),
+      content: const Text('Are you sure you want to log out?'),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false), // No
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.red,
+          ),
+          onPressed: () => Navigator.pop(context, true), // Yes
+          child: const Text('Yes, log out'),
+        ),
+      ],
+    ),
+  );
+
+  // If user confirmed, proceed with logout
+  if (shouldLogout == true) {
+    await _logout(context);
+  }
+}
+
+Future<void> _logout(BuildContext context) async {
+  try {
+    await widget.account.deleteSession(sessionId: 'current');
+    context.read<LoginCubit>().logout();
+    if (mounted) context.goNamed('login');
+  } catch (e) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Logout failed: $e')),
+      );
     }
   }
+}
 
   int getTotalDays(List<Holiday> holidays) {
     return holidays.fold(
@@ -98,10 +129,10 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-            onPressed: () => _logout(context),
-          ),
+    icon: const Icon(Icons.logout),
+    tooltip: 'Logout',
+    onPressed: () => _confirmLogout(context),
+  ),
         ],
       ),
       body: Padding(
