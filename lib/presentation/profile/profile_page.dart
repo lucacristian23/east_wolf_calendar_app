@@ -85,35 +85,39 @@ Future<void> _logout(BuildContext context) async {
   }
 
   /// Refresh holidays if needed (e.g., after adding/deleting), updates cubit automatically
-  Future<void> _refreshHolidays() async {
-    final user = loggedInUser;
-    if (user == null) return;
+ Future<void> _refreshHolidays() async {
+  final user = loggedInUser;
+  if (user == null) return;
 
-    try {
-      final databases = Databases(widget.account.client);
-      final result = await databases.listDocuments(
-        databaseId: Environment.databaseId,
-        collectionId: Environment.collectionId,
-        queries: [Query.equal('userId', user.$id)],
-      );
+  try {
+    final databases = Databases(widget.account.client);
+    final result = await databases.listDocuments(
+      databaseId: Environment.databaseId,
+      collectionId: Environment.collectionId,
+      queries: [Query.equal('userId', user.$id)],
+    );
 
-      final holidays = result.documents.map((doc) {
-        return Holiday(
-          startDate: DateTime.parse(doc.data['startDate']),
-          endDate: DateTime.parse(doc.data['endDate']),
-          reason: doc.data['reason'],
-          id: doc.$id,
-          isReviewed: doc.data['isReviewed'] ?? false,
-          isApproved: doc.data['isApproved'] ?? false,
-        );
-      }).toList();
+    final allHolidays = result.documents.map((doc) {
+      return Holiday.fromMap(doc.data, doc.$id);
+    }).toList();
 
-      context.read<DataCubit>().updateData(holidays);
-    } catch (e) {
-      debugPrint('Error refreshing holidays: $e');
-    }
+    final now = DateTime.now();
+
+    final futureHolidays = allHolidays
+        .where((h) => h.endDate.isAfter(now) || h.endDate.isAtSameMomentAs(now))
+        .toList();
+
+    final pastHolidays = allHolidays
+        .where((h) => h.endDate.isBefore(now))
+        .toList();
+
+    // Update both cubits correctly
+    context.read<DataCubit>().updateData(futureHolidays);
+    context.read<PastDataCubit>().updateData(pastHolidays);
+  } catch (e) {
+    debugPrint('Error refreshing holidays: $e');
   }
-
+}
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -159,46 +163,66 @@ Future<void> _logout(BuildContext context) async {
               loggedInUser == null
                   ? const Center(child: Text('No user logged in.'))
                   : BlocBuilder<DataCubit, List<Holiday>>(
-                      builder: (context, holidays) {
-                        if (holidays.isEmpty) {
-                          return const Center(
-                            child: Text('No holidays booked yet.'),
-                          );
-                        }
+  builder: (context, futureHolidays) {
+    if (futureHolidays.isEmpty) {
+      return const Center(
+        child: Text('No future holidays booked yet.'),
+      );
+    }
 
-                        final daysTook = getTotalDays(holidays);
-                        final daysLeft = 21 - daysTook;
+    final daysTook = getTotalDays(futureHolidays);
+    final daysLeft = 21 - daysTook;
 
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: [
-                                StatBubble(
-                                  color: Colors.red,
-                                  number: daysTook,
-                                  label: 'Days Took',
-                                ),
-                                StatBubble(
-                                  color: Colors.blue,
-                                  number: daysLeft,
-                                  label: 'Days Left',
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
-                            HolidaysBox(
-                              title: 'Future Days Off',
-                              data: holidays,
-                              routeName: allFutureDaysRouteName,
-                              backgroundColorCard: Colors.blue,
-                              onHolidayDeleted: _refreshHolidays,
-                            ),
-                          ],
-                        );
-                      },
-                    ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            StatBubble(
+              color: Colors.red,
+              number: daysTook,
+              label: 'Days Took',
+            ),
+            StatBubble(
+              color: Colors.blue,
+              number: daysLeft,
+              label: 'Days Left',
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        HolidaysBox(
+          title: 'Future Days Off',
+          data: futureHolidays,
+          routeName: allFutureDaysRouteName,
+          backgroundColorCard: Colors.blue,
+          onHolidayDeleted: _refreshHolidays,
+        ),
+        const SizedBox(height: 20),
+        // 👇 Nest BlocBuilder to read past holidays
+        BlocBuilder<PastDataCubit, List<Holiday>>(
+          builder: (context, pastHolidays) {
+            if (pastHolidays.isEmpty) {
+              return const Center(
+                child: Text('No past holidays booked.'),
+              );
+            }
+
+            return HolidaysBox(
+              title: 'Past Days Off',
+              data: pastHolidays,
+              routeName: allPastDaysRouteName,
+              backgroundColorCard: Colors.grey.shade400,
+              onHolidayDeleted: _refreshHolidays,
+            );
+          },
+        ),
+      ],
+    );
+  },
+),
+
             ],
           ),
         ),
