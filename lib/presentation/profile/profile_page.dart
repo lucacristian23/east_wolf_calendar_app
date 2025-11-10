@@ -1,16 +1,16 @@
 
 import 'package:appwrite/appwrite.dart';
 import 'package:appwrite/models.dart' as models;
-import 'package:east_wolf_calendar_app/app/config/environment.dart';
-import 'package:east_wolf_calendar_app/app/routing/routes.dart';
-import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
-import 'package:east_wolf_calendar_app/components.dart/holidays_box.dart';
-import 'package:east_wolf_calendar_app/components.dart/stat_bubble.dart';
-import 'package:east_wolf_calendar_app/bloc/login_cubit/login_cubit.dart';
+import 'package:east_wolf_calendar_app/app/app.dart';
+import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:east_wolf_calendar_app/components.dart/components.dart';
+
+
+
 
 class ProfilePage extends StatefulWidget {
   final Account account;

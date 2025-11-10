@@ -9,18 +9,23 @@ import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 
-class ConfirmButton extends StatelessWidget {
+class ConfirmButton extends StatefulWidget {
   final DateTime? firstSelectedDate;
   final DateTime? secondSelectedDate;
   final TextEditingController reasonController;
 
   const ConfirmButton({
-    super.key,
-    required this.firstSelectedDate,
-    required this.secondSelectedDate,
-    required this.reasonController,
-  });
+  super.key,
+  required this.firstSelectedDate,
+  required this.secondSelectedDate,
+  required this.reasonController,
+});
 
+  @override
+  State<ConfirmButton> createState() => _ConfirmButtonState();
+}
+
+class _ConfirmButtonState extends State<ConfirmButton> {
   int getTotalDays(List<Holiday> holidays) {
     return holidays.fold(
       0,
@@ -35,32 +40,34 @@ class ConfirmButton extends StatelessWidget {
       child: CustomButton(
         text: 'Confirm',
         onPressed: () async {
-          // 1️⃣ Validation
-          if (firstSelectedDate == null || secondSelectedDate == null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Please select a start and end date first.'),
-              ),
-            );
-            return;
-          }
-
-          if (reasonController.text.trim().isEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Please enter a reason.'),
-              ),
-            );
-            return;
-          }
-
-          // 1.5️⃣ Check if holiday exceeds remaining days
+          // ✅ Capture cubits *before* any async gap
+          final loginCubit = context.read<LoginCubit>();
           final dataCubit = context.read<DataCubit>();
+
+          // 1️⃣ Validate date selection
+          if (widget.firstSelectedDate == null ||
+              widget.secondSelectedDate == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                  content: Text('Please select a start and end date first.')),
+            );
+            return;
+          }
+
+          // 2️⃣ Validate reason
+          if (widget.reasonController.text.trim().isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Please enter a reason.')),
+            );
+            return;
+          }
+
+          // 3️⃣ Check remaining days
           final totalTakenDays = getTotalDays(dataCubit.state);
-
-          final requestedDays =
-              secondSelectedDate!.difference(firstSelectedDate!).inDays + 1;
-
+          final requestedDays = widget.secondSelectedDate!
+                  .difference(widget.firstSelectedDate!)
+                  .inDays +
+              1;
           final remainingDays = 21 - totalTakenDays;
 
           if (requestedDays > remainingDays) {
@@ -74,8 +81,8 @@ class ConfirmButton extends StatelessWidget {
           }
 
           try {
-            // 2️⃣ Send data to Appwrite
-            final user = context.read<LoginCubit>().state.userData as User?;
+            // 4️⃣ Send to Appwrite
+            final user = loginCubit.state.userData as User?;
             if (user == null) return;
 
             final databases = Databases(client);
@@ -86,35 +93,35 @@ class ConfirmButton extends StatelessWidget {
               data: {
                 'userId': user.$id,
                 'email': user.name,
-                'startDate': firstSelectedDate!.toIso8601String(),
-                'endDate': secondSelectedDate!.toIso8601String(),
-                'reason': reasonController.text.trim(),
+                'startDate': widget.firstSelectedDate!.toIso8601String(),
+                'endDate': widget.secondSelectedDate!.toIso8601String(),
+                'reason': widget.reasonController.text.trim(),
                 'isReviewed': false,
                 'isApproved': false,
               },
             );
 
-            // 3️⃣ Create local Holiday object with Appwrite ID
+            if (!mounted) return;
+
+            // 5️⃣ Update local cubit
             final newHoliday = Holiday(
               id: document.$id,
-              startDate: firstSelectedDate!,
-              endDate: secondSelectedDate!,
-              reason: reasonController.text.trim(),
+              startDate: widget.firstSelectedDate!,
+              endDate: widget.secondSelectedDate!,
+              reason: widget.reasonController.text.trim(),
             );
 
-            // Update local Cubit state
             dataCubit.updateData([...dataCubit.state, newHoliday]);
+            widget.reasonController.clear();
 
-            // Clear input and show confirmation
-            reasonController.clear();
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Holiday added!')),
             );
           } catch (e) {
+            if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Error adding holiday: $e')),
             );
-            print('Error adding document: $e');
           }
         },
       ),

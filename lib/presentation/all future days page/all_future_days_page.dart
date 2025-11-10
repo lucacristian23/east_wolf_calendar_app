@@ -1,12 +1,11 @@
 import 'package:appwrite/appwrite.dart';
 import 'package:appwrite/models.dart';
-import 'package:east_wolf_calendar_app/app/config/environment.dart';
-import 'package:east_wolf_calendar_app/app/routing/app_router.dart';
-import 'package:east_wolf_calendar_app/bloc/login_cubit/login_cubit.dart';
-import 'package:east_wolf_calendar_app/components.dart/holidays_box_all.dart';
-import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
+import 'package:east_wolf_calendar_app/app/app.dart';
+import 'package:east_wolf_calendar_app/bloc/bloc.dart';
+import 'package:east_wolf_calendar_app/domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:east_wolf_calendar_app/components.dart/components.dart';
 
 
 class AllFutureDaysPage extends StatefulWidget {
@@ -82,7 +81,6 @@ class _AllFutureDaysPageState extends State<AllFutureDaysPage> {
                   } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
                     return const Text('No holidays found.');
                   } else {
-                    final holidays = snapshot.data!;
                     return AllHolidaysBox(
                      
                     );

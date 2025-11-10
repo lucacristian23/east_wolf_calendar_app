@@ -71,7 +71,7 @@ class _HolidaysBoxState extends State<HolidaysBox> {
       setState(() {
         widget.data.removeWhere((h) => h.id == holiday.id);
       });
-
+if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Holiday deleted!')),
       );
@@ -81,6 +81,7 @@ class _HolidaysBoxState extends State<HolidaysBox> {
         await widget.onHolidayDeleted!();
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to delete holiday: $e')),
       );
@@ -157,7 +158,7 @@ class _HolidaysBoxState extends State<HolidaysBox> {
                     backgroundColor: _getHolidayCardColor(h),
                   ),
                 );
-              }).toList(),
+              }),
             ],
           ),
         );

@@ -1,4 +1,4 @@
-import 'package:east_wolf_calendar_app/components.dart/custom_button.dart';
+import 'package:east_wolf_calendar_app/components.dart/components.dart';
 import 'package:flutter/material.dart';
 
 class PrevAndNextButtons extends StatelessWidget {

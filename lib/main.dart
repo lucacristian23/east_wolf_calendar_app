@@ -1,9 +1,10 @@
-import 'package:east_wolf_calendar_app/app/config/environment.dart';
-import 'package:east_wolf_calendar_app/app/view/app_bloc_providers.dart';
-import 'package:east_wolf_calendar_app/app/view/app_repository_providers.dart';
+
 import 'package:flutter/material.dart';
 import 'package:appwrite/appwrite.dart';
-import 'package:east_wolf_calendar_app/app/routing/app_router.dart';
+import 'package:east_wolf_calendar_app/app/app.dart';
+
+
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

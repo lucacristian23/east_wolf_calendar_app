@@ -1,13 +1,12 @@
 import 'package:appwrite/appwrite.dart';
 import 'package:appwrite/models.dart';
-import 'package:east_wolf_calendar_app/app/config/environment.dart';
-import 'package:east_wolf_calendar_app/app/routing/routing.dart';
-import 'package:east_wolf_calendar_app/bloc/login_cubit/login_cubit.dart';
-import 'package:east_wolf_calendar_app/components.dart/custom_button.dart';
-import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
-import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
+import 'package:east_wolf_calendar_app/app/app.dart';
+import 'package:east_wolf_calendar_app/bloc/bloc.dart';
+import 'package:east_wolf_calendar_app/domain/domain.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
+import 'package:east_wolf_calendar_app/components.dart/components.dart';
+
 
 class ConfirmButton extends StatelessWidget {
   final DateTime? firstSelectedDate;
@@ -47,7 +46,6 @@ class ConfirmButton extends StatelessWidget {
           }
 
           if (reasonController.text.trim().isEmpty) {
-              print("Confirm button pressed!"); 
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('Please enter a reason.'),
@@ -64,12 +62,7 @@ class ConfirmButton extends StatelessWidget {
               secondSelectedDate!.difference(firstSelectedDate!).inDays + 1;
 
           final remainingDays = 21 - totalTakenDays;
-print('totalTakenDays');
-print(totalTakenDays);
-print('requestedDays');
-print(requestedDays);
-print('remainingDays');
-print(remainingDays);
+
 
 
           if (requestedDays > remainingDays) {
@@ -123,7 +116,7 @@ print(remainingDays);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Error adding holiday: $e')),
             );
-            print('Error adding document: $e');
+           
           }
         },
       ),

@@ -21,9 +21,10 @@ class AllHolidaysAdminBox extends StatefulWidget {
 
 class _AllHolidaysAdminBoxState extends State<AllHolidaysAdminBox> {
   void approveHoliday(HolidayRecord holiday) async {
-  final databases = Databases(client); // Use your global Appwrite client
+  final databases = Databases(client);
+
   try {
-    // Update the document in Appwrite
+    // 1️⃣ Perform async work (no UI or context usage here)
     await databases.updateDocument(
       databaseId: Environment.databaseId,
       collectionId: Environment.collectionId,
@@ -33,9 +34,12 @@ class _AllHolidaysAdminBoxState extends State<AllHolidaysAdminBox> {
         'isApproved': true,
       },
     );
-    // Update locally for instant feedback
+
+    // 2️⃣ Update local state (safe, since we're back in UI thread)
+    if (!mounted) return; // ✅ ensures context is still valid
+
     setState(() {
-final index = widget.data.indexWhere((h) => h.id == holiday.id);
+      final index = widget.data.indexWhere((h) => h.id == holiday.id);
       if (index != -1) {
         widget.data[index] = HolidayRecord(
           id: holiday.id,
@@ -48,18 +52,20 @@ final index = widget.data.indexWhere((h) => h.id == holiday.id);
           isApproved: true,
         );
       }
-
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('✅ Holiday approved for ${holiday.email}!')),
-      );
     });
+
+    // 3️⃣ Show success message (safe because we checked mounted)
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('✅ Holiday approved for ${holiday.email}!')),
+    );
   } catch (e) {
+    if (!mounted) return; // ✅ again guard context usage
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('❌ Error approving holiday: $e')),
     );
   }
 }
+
 
   void rejectHoliday(HolidayRecord holiday) async {
   final databases = Databases(client); // Use your global Appwrite client
@@ -99,6 +105,7 @@ final index = widget.data.indexWhere((h) => h.id == holiday.id);
       );
     });
   } catch (e) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('❌ Error rejecting holiday: $e')),
     );

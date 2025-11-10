@@ -1,4 +1,4 @@
-import 'package:east_wolf_calendar_app/components.dart/holiday_card.dart';
+import 'package:east_wolf_calendar_app/components.dart/components.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:flutter/material.dart';
 

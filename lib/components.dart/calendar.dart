@@ -34,7 +34,7 @@ class Calendar extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
 
- Widget _buildDayWidget(BuildContext context, DayValues dayValues) {
+ Widget buildDayWidget(BuildContext context, DayValues dayValues) {
   final date = dayValues.day;
 
   // Default colors
@@ -132,7 +132,7 @@ class Calendar extends StatelessWidget {
             calendarCrossAxisSpacing: 0,
             calendarMainAxisSpacing: 4,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            dayBuilder: _buildDayWidget,
+            dayBuilder: buildDayWidget,
           ),
         ),
       ),

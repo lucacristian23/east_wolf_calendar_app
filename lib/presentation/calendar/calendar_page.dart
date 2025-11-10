@@ -1,21 +1,16 @@
 
 import 'package:appwrite/appwrite.dart';
 import 'package:appwrite/models.dart';
-import 'package:east_wolf_calendar_app/app/config/environment.dart';
-import 'package:east_wolf_calendar_app/app/routing/routing.dart';
-import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
-import 'package:east_wolf_calendar_app/bloc/login_cubit/login_cubit.dart';
-import 'package:east_wolf_calendar_app/components.dart/calendar.dart';
-import 'package:east_wolf_calendar_app/components.dart/confirm_button.dart';
-import 'package:east_wolf_calendar_app/components.dart/custom_button.dart';
-import 'package:east_wolf_calendar_app/components.dart/dropdown_buttons.dart';
-import 'package:east_wolf_calendar_app/components.dart/prev_and_next_buttons.dart';
-import 'package:east_wolf_calendar_app/components.dart/reason_input.dart';
+import 'package:east_wolf_calendar_app/app/app.dart';
+import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scrollable_clean_calendar/controllers/clean_calendar_controller.dart';
+import 'package:east_wolf_calendar_app/components.dart/components.dart';
+
+
 
 DateTime getLastDayOfMonth(DateTime date) {
   DateTime firstDayNextMonth = (date.month < 12)
@@ -113,7 +108,7 @@ class CalendarPageState extends State<CalendarPage> {
        setState(() {
   // Case 1: Third click → reset everything
   if (firstSelectedDate != null && secondSelectedDate != null) {
-    print('Resetting selection');
+  
 
     // Optional: debug print holidays
     // final holidays = context.read<DataCubit>().state;
@@ -131,7 +126,7 @@ class CalendarPageState extends State<CalendarPage> {
   if (firstSelectedDate == null) {
     firstSelectedDate = date;
     alreadySelected = true;
-    print('Selected first date: $firstSelectedDate');
+   
     return;
   }
 
@@ -141,20 +136,20 @@ class CalendarPageState extends State<CalendarPage> {
     if (date == firstSelectedDate) {
       secondSelectedDate = date;
       alreadySelected = true;
-      print('Selected one-day holiday on: $date');
+     
       return;
     }
 
     // Normal second-day selection
     secondSelectedDate = date;
     alreadySelected = true;
-    print('Selected second date: $secondSelectedDate');
+  
     return;
   }
 
   // Case 4: Deselecting a date manually
   if (date == firstSelectedDate || date == secondSelectedDate) {
-    print('Deselected day');
+   
     firstSelectedDate = null;
     secondSelectedDate = null;
     alreadySelected = false;
