@@ -113,37 +113,39 @@ final index = widget.data.indexWhere((h) => h.id == holiday.id);
 }
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ...widget.data.map(
-            (h) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: HolidayAdminCard(
-                holiday: h,
-                onApprove: approveHoliday,
-                onReject: rejectHoliday,
-                
-              ),
+Widget build(BuildContext context) {
+  // Create a reversed copy of the data so original list isn't modified
+  final reversedData = widget.data.reversed.toList();
+
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.grey[100],
+      borderRadius: BorderRadius.circular(12),
+      boxShadow: const [
+        BoxShadow(
+          color: Colors.black12,
+          blurRadius: 4,
+          offset: Offset(0, 2),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ...reversedData.map(
+          (h) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: HolidayAdminCard(
+              holiday: h,
+              onApprove: approveHoliday,
+              onReject: rejectHoliday,
             ),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
+}
 }

@@ -42,11 +42,40 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     }
   }
 
+  /// Show confirmation dialog before logging out
+  Future<void> _confirmLogout(BuildContext context) async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm Logout'),
+        content: const Text('Are you sure you want to log out?'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Yes, log out'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldLogout == true) {
+      await _logout(context);
+    }
+  }
+
   /// Logout and navigate to login page
   Future<void> _logout(BuildContext context) async {
     try {
       await widget.account.deleteSession(sessionId: 'current');
-      context.read<LoginCubit>().logout(); // Clear cubit state
+      context.read<LoginCubit>().logout();
       if (mounted) context.goNamed('login');
     } catch (e) {
       if (mounted) {
@@ -64,7 +93,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.logout),
-          onPressed: () => _logout(context),
+          tooltip: 'Logout',
+          onPressed: () => _confirmLogout(context),
         ),
         title: const Text(
           "All Holidays (Admin)",
@@ -94,7 +124,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: AllHolidaysAdminBox(
-              data: holidays,
+              data: holidays.reversed.toList(), // most recent first
               backgroundColorCard: Colors.orange.shade50,
             ),
           );

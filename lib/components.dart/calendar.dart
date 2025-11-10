@@ -34,88 +34,120 @@ class Calendar extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
 
- Widget buildDayWidget(BuildContext context, DayValues dayValues) {
-  final date = dayValues.day;
+    Widget buildDayWidget(BuildContext context, DayValues dayValues) {
+      final date = dayValues.day;
 
-  // Default colors
-  Color backgroundColor = Colors.transparent;
-  Color textColor = Colors.black87;
-  BorderRadius borderRadius = BorderRadius.circular(6);
+      // Default colors
+      Color backgroundColor = Colors.transparent;
+      Color textColor = Colors.black87;
+      BorderRadius borderRadius = BorderRadius.circular(6);
 
-  // Check holidays first
-  for (final h in holidays) {
-    final isStart = date.isAtSameMomentAs(
-        DateTime(h.startDate.year, h.startDate.month, h.startDate.day));
-    final isEnd = date.isAtSameMomentAs(
-        DateTime(h.endDate.year, h.endDate.month, h.endDate.day));
-    final isBetween = date.isAfter(h.startDate) && date.isBefore(h.endDate);
+      final isToday =
+          DateTime.now().year == date.year &&
+          DateTime.now().month == date.month &&
+          DateTime.now().day == date.day;
 
-    if (isStart || isEnd || isBetween) {
-      // Set holiday colors
-      if (!h.isReviewed) {
-        backgroundColor = (isStart || isEnd)
-            ? const Color(0xFF5A9BD8)
-            : const Color(0xFFB3D4F7);
-        textColor = (isStart || isEnd) ? Colors.white : Colors.black87;
-      } else if (h.isApproved) {
-        backgroundColor = (isStart || isEnd)
-            ? Colors.green.shade400
-            : Colors.green.shade200;
-        textColor = (isStart || isEnd) ? Colors.white : Colors.black87;
-      } else {
-        backgroundColor = (isStart || isEnd)
-            ? Colors.red.shade400
-            : Colors.red.shade200;
-        textColor = (isStart || isEnd) ? Colors.white : Colors.black87;
+      // Check holidays first
+      for (final h in holidays) {
+        final isStart = date.isAtSameMomentAs(
+          DateTime(h.startDate.year, h.startDate.month, h.startDate.day),
+        );
+        final isEnd = date.isAtSameMomentAs(
+          DateTime(h.endDate.year, h.endDate.month, h.endDate.day),
+        );
+        final isBetween = date.isAfter(h.startDate) && date.isBefore(h.endDate);
+
+        if (isStart || isEnd || isBetween) {
+          if (!h.isReviewed) {
+            backgroundColor = (isStart || isEnd)
+                ? const Color(0xFF5A9BD8)
+                : const Color(0xFFB3D4F7);
+            textColor = (isStart || isEnd) ? Colors.white : Colors.black87;
+          } else if (h.isApproved) {
+            backgroundColor = (isStart || isEnd)
+                ? Colors.green.shade400
+                : Colors.green.shade200;
+            textColor = (isStart || isEnd) ? Colors.white : Colors.black87;
+          } else {
+            backgroundColor = (isStart || isEnd)
+                ? Colors.red.shade400
+                : Colors.red.shade200;
+            textColor = (isStart || isEnd) ? Colors.white : Colors.black87;
+          }
+
+          borderRadius = BorderRadius.horizontal(
+            left: isStart ? const Radius.circular(12) : Radius.zero,
+            right: isEnd ? const Radius.circular(12) : Radius.zero,
+          );
+
+          break;
+        }
       }
 
-      // Rounded corners for holiday ranges
-      borderRadius = BorderRadius.horizontal(
-        left: isStart ? const Radius.circular(12) : Radius.zero,
-        right: isEnd ? const Radius.circular(12) : Radius.zero,
-      );
+      // Selected date logic
+      if (firstSelectedDate != null) {
+        if (secondSelectedDate != null && _isWithinSelectedRange(date)) {
+          if (date == firstSelectedDate || date == secondSelectedDate) {
+            backgroundColor = const Color(0xFF5A9BD8);
+            textColor = Colors.white;
+          } else {
+            backgroundColor = const Color(0xFFB3D4F7);
+            textColor = Colors.black87;
+          }
 
-      break; // stop at first match
-    }
-  }
-
-  // ✅ Now overlay selected-date logic
-  if (firstSelectedDate != null) {
-    if (secondSelectedDate != null && _isWithinSelectedRange(date)) {
-      if (date == firstSelectedDate || date == secondSelectedDate) {
-        backgroundColor = const Color(0xFF5A9BD8);
-        textColor = Colors.white;
-      } else {
-        backgroundColor = const Color(0xFFB3D4F7);
-        textColor = Colors.black87;
+          borderRadius = BorderRadius.horizontal(
+            left: date == firstSelectedDate
+                ? const Radius.circular(12)
+                : Radius.zero,
+            right: date == secondSelectedDate
+                ? const Radius.circular(12)
+                : Radius.zero,
+          );
+        } else if (secondSelectedDate == null && date == firstSelectedDate) {
+          backgroundColor = const Color(0xFF5A9BD8);
+          textColor = Colors.white;
+          borderRadius = BorderRadius.circular(12);
+        }
       }
-      // Rounded corners for selected range
-      borderRadius = BorderRadius.horizontal(
-        left: date == firstSelectedDate ? const Radius.circular(12) : Radius.zero,
-        right: date == secondSelectedDate ? const Radius.circular(12) : Radius.zero,
+
+      // ✅ Stack allows us to put today circle above or behind
+      return Stack(
+        alignment: Alignment.center,
+        children: [
+          // Base container for holiday/selection
+          Container(
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              borderRadius: borderRadius,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '${date.day}',
+              style: TextStyle(color: textColor, fontWeight: FontWeight.w500),
+            ),
+          ),
+          // Today overlay circle
+          if (isToday)
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: const Color.fromARGB(255, 206, 189, 36), // yellow
+                shape: BoxShape.circle,
+              ),
+            ),
+          // Day number above yellow circle
+          if (isToday)
+            Text(
+              '${date.day}',
+              style: const TextStyle(
+                color: Colors.black87,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+        ],
       );
-    } else if (secondSelectedDate == null && date == firstSelectedDate) {
-      // Single selection
-      backgroundColor = const Color(0xFF5A9BD8);
-      textColor = Colors.white;
-      borderRadius = BorderRadius.circular(12);
     }
-  }
-
-  return Container(
-    decoration: BoxDecoration(
-      color: backgroundColor,
-      borderRadius: borderRadius,
-    ),
-    alignment: Alignment.center,
-    child: Text(
-      '${date.day}',
-      style: TextStyle(color: textColor, fontWeight: FontWeight.w500),
-    ),
-  );
-}
-
-
 
     return SizedBox(
       width: double.infinity,

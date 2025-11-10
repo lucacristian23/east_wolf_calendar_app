@@ -35,7 +35,7 @@ class CalendarPageState extends State<CalendarPage> {
   DateTime? secondSelectedDate;
   TextEditingController reasonController = TextEditingController();
 
-  final List<int> _months = List.generate(12, (index) => index + 1);
+  // final List<int> _months = List.generate(12, (index) => index + 1);
   late DateTime _initialMinDate;
   late int _initialYear;
   final List<int> _years =
@@ -189,54 +189,55 @@ class CalendarPageState extends State<CalendarPage> {
     );
   }
 
-  void _updateCalendar(int year, int month) {
-    setState(() {
-      _currentMonth = DateTime(year, month, 1);
-      _calendarController.jumpToMonth(date: _currentMonth);
-      _calendarController = _createControllerForMonth(_currentMonth);
-    });
-  }
+  void _updateCalendar(int year) {
+  setState(() {
+    _currentMonth = DateTime(year, _currentMonth.month, 1);
+    _calendarController.jumpToMonth(date: _currentMonth);
+    _calendarController = _createControllerForMonth(_currentMonth);
+  });
+}
 
-  void _previousMonth() {
-    final now = DateTime.now();
-    if (_currentMonth.year == now.year && _currentMonth.month <= now.month) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("You can’t go to a past month!"),
-          duration: Duration(seconds: 2),
-        ),
-      );
-      return;
-    }
 
-    int newMonth = _currentMonth.month - 1;
-    int newYear = _currentMonth.year;
-    if (newMonth < 1) {
-      newMonth = 12;
-      newYear -= 1;
-    }
-    if (newYear < now.year) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("You can’t go to a previous year!"),
-          duration: Duration(seconds: 2),
-        ),
-      );
-      return;
-    }
+  // void _previousMonth() {
+  //   final now = DateTime.now();
+  //   if (_currentMonth.year == now.year && _currentMonth.month <= now.month) {
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       const SnackBar(
+  //         content: Text("You can’t go to a past month!"),
+  //         duration: Duration(seconds: 2),
+  //       ),
+  //     );
+  //     return;
+  //   }
 
-    _updateCalendar(newYear, newMonth);
-  }
+  //   int newMonth = _currentMonth.month - 1;
+  //   int newYear = _currentMonth.year;
+  //   if (newMonth < 1) {
+  //     newMonth = 12;
+  //     newYear -= 1;
+  //   }
+  //   if (newYear < now.year) {
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       const SnackBar(
+  //         content: Text("You can’t go to a previous year!"),
+  //         duration: Duration(seconds: 2),
+  //       ),
+  //     );
+  //     return;
+  //   }
 
-  void _nextMonth() {
-    int newMonth = _currentMonth.month + 1;
-    int newYear = _currentMonth.year;
-    if (newMonth > 12) {
-      newMonth = 1;
-      newYear += 1;
-    }
-    _updateCalendar(newYear, newMonth);
-  }
+  //   _updateCalendar(newYear, newMonth);
+  // }
+
+  // void _nextMonth() {
+  //   int newMonth = _currentMonth.month + 1;
+  //   int newYear = _currentMonth.year;
+  //   if (newMonth > 12) {
+  //     newMonth = 1;
+  //     newYear += 1;
+  //   }
+  //   _updateCalendar(newYear, newMonth);
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -272,11 +273,11 @@ class CalendarPageState extends State<CalendarPage> {
           children: [
             const SizedBox(height: 16),
             DropdownButtons(
-              currentMonth: _currentMonth,
-              years: _years,
-              months: _months,
-              onUpdateCalendar: _updateCalendar,
-            ),
+  currentMonth: _currentMonth,
+  years: _years,
+  onUpdateCalendar: _updateCalendar,
+  width: 150, // customize width
+),
             const SizedBox(height: 16),
             BlocBuilder<DataCubit, List<Holiday>>(
               builder: (context, holidays) {
@@ -289,10 +290,10 @@ class CalendarPageState extends State<CalendarPage> {
               },
             ),
             const SizedBox(height: 16),
-            PrevAndNextButtons(
-              previousMonth: _previousMonth,
-              nextMonth: _nextMonth,
-            ),
+            // PrevAndNextButtons(
+            //   previousMonth: _previousMonth,
+            //   nextMonth: _nextMonth,
+            // ),
             const SizedBox(height: 16),
             if (firstSelectedDate != null && secondSelectedDate != null) ...[
               ReasonInput(controller: reasonController),
