@@ -35,18 +35,14 @@ class _ProfilePageState extends State<ProfilePage> {
       builder: (context) => AlertDialog(
         title: const Text('Confirm Logout'),
         content: const Text('Are you sure you want to log out?'),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Yes, log out'),
           ),
@@ -73,7 +69,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  /// Calculate total days automatically from both cubits
+  /// Calculates total days from both future and past holidays
   int getTotalDays(BuildContext context) {
     final futureHolidays = context.read<DataCubit>().state;
     final pastHolidays = context.read<PastDataCubit>().state;
@@ -131,54 +127,56 @@ class _ProfilePageState extends State<ProfilePage> {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // ✅ Reactive StatBubbles: rebuild on any cubit update
                         BlocBuilder<DataCubit, List<Holiday>>(
-                          builder: (context, holidays) {
-                            final daysTook = getTotalDays(context);
-                            final daysLeft = 21 - daysTook;
+                          builder: (context, futureHolidays) {
+                            return BlocBuilder<PastDataCubit, List<Holiday>>(
+                              builder: (context, pastHolidays) {
+                                final daysTook = getTotalDays(context);
+                                final daysLeft = 21 - daysTook;
 
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    StatBubble(
-                                      color: Colors.red,
-                                      number: daysTook,
-                                      label: 'Days Took',
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                      children: [
+                                        StatBubble(
+                                          color: Colors.red,
+                                          number: daysTook,
+                                          label: 'Days Took',
+                                        ),
+                                        StatBubble(
+                                          color: Colors.blue,
+                                          number: daysLeft,
+                                          label: 'Days Left',
+                                        ),
+                                      ],
                                     ),
-                                    StatBubble(
-                                      color: Colors.blue,
-                                      number: daysLeft,
-                                      label: 'Days Left',
+                                    const SizedBox(height: 20),
+                                    HolidaysBox(
+                                      title: 'Future Days Off',
+                                      data: futureHolidays,
+                                      routeName: allFutureDaysRouteName,
+                                      backgroundColorCard:
+                                          const Color.fromARGB(255, 211, 242, 218),
                                     ),
+                                    const SizedBox(height: 20),
+                                    if (pastHolidays.isEmpty)
+                                      const Center(
+                                        child: Text('No past holidays booked.'),
+                                      )
+                                    else
+                                      HolidaysBox(
+                                        title: 'Past Days Off',
+                                        data: pastHolidays,
+                                        routeName: allPastDaysRouteName,
+                                        backgroundColorCard:
+                                            const Color.fromARGB(255, 243, 220, 227),
+                                      ),
                                   ],
-                                ),
-                                const SizedBox(height: 20),
-                                HolidaysBox(
-                                  title: 'Future Days Off',
-                                  data: holidays,
-                                  routeName: allFutureDaysRouteName,
-                                  backgroundColorCard: const Color.fromARGB(255, 211, 242, 218),
-                                ),
-                                const SizedBox(height: 20),
-                              ],
-                            );
-                          },
-                        ),
-                        BlocBuilder<PastDataCubit, List<Holiday>>(
-                          builder: (context, pastHolidays) {
-                            if (pastHolidays.isEmpty) {
-                              return const Center(
-                                child: Text('No past holidays booked.'),
-                              );
-                            }
-
-                            return HolidaysBox(
-                              title: 'Past Days Off',
-                              data: pastHolidays,
-                              routeName: allPastDaysRouteName,
-                              backgroundColorCard: const Color.fromARGB(255, 243, 220, 227),
+                                );
+                              },
                             );
                           },
                         ),
