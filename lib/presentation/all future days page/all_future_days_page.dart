@@ -81,9 +81,7 @@ class _AllFutureDaysPageState extends State<AllFutureDaysPage> {
                   } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
                     return const Text('No holidays found.');
                   } else {
-                    return AllHolidaysBox(
-                     
-                    );
+                    return AllHolidaysBox(isFuture: false);
                   }
                 },
               ),

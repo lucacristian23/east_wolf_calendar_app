@@ -1,7 +1,5 @@
-import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
-import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:east_wolf_calendar_app/components.dart/components.dart';
 
 class AllPastDaysPage extends StatelessWidget {
@@ -14,11 +12,7 @@ class AllPastDaysPage extends StatelessWidget {
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new),
-           onPressed: () {
-               
-                 Navigator.pop(context);
-
-                },
+          onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           "All Past Holidays",
@@ -31,13 +25,7 @@ class AllPastDaysPage extends StatelessWidget {
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: SingleChildScrollView(
-          child: BlocBuilder<DataCubit, List<Holiday>>(
-            builder: (context, pastHolidays) {
-              return AllHolidaysBox(
-               
-              );
-            },
-          ),
+          child: AllHolidaysBox(isFuture: false),
         ),
       ),
     );

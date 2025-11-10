@@ -2,18 +2,20 @@
 import 'package:appwrite/appwrite.dart';
 import 'package:east_wolf_calendar_app/app/config/environment.dart';
 import 'package:east_wolf_calendar_app/app/routing/routing.dart';
+import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/models/holiday.dart'; // Your Holiday model
 import 'holiday_card.dart'; // The individual HolidayCard widget
 import 'package:go_router/go_router.dart';
 
-class HolidaysBox extends StatefulWidget {
+class HolidaysBox extends StatelessWidget {
   final String title; // e.g., 'Future Days Off' or 'Past Holidays'
   final List<Holiday> data;
   final String routeName;
   final Color backgroundColorCard;
 
-  // Callback to notify parent when a holiday is deleted
+  // Optional callback when a holiday is deleted
   final Future<void> Function()? onHolidayDeleted;
 
   const HolidaysBox({
@@ -25,29 +27,6 @@ class HolidaysBox extends StatefulWidget {
     this.onHolidayDeleted,
   });
 
-  @override
-  State<HolidaysBox> createState() => _HolidaysBoxState();
-}
-
-class _HolidaysBoxState extends State<HolidaysBox> {
-  /// Fetch the latest holidays from Appwrite database
-  Future<List<Holiday>> fetchLatestHolidays() async {
-    try {
-      final databases = Databases(client);
-      final result = await databases.listDocuments(
-        databaseId: Environment.databaseId,
-        collectionId: Environment.collectionId,
-      );
-
-      return result.documents.map((doc) {
-        return Holiday.fromMap(doc.data, doc.$id);
-      }).toList();
-    } catch (e) {
-      debugPrint('Error fetching holidays: $e');
-      return [];
-    }
-  }
-
   /// Determine the background color of a HolidayCard based on its review status
   Color _getHolidayCardColor(Holiday holiday) {
     if (!holiday.isReviewed) return Colors.blue.shade100; // Not reviewed
@@ -55,114 +34,101 @@ class _HolidaysBoxState extends State<HolidaysBox> {
     return Colors.red.shade100; // Rejected
   }
 
-  /// Delete holiday from Appwrite and local state
-  void deleteHoliday(Holiday holiday) async {
-    try {
-      final databases = Databases(client);
+  /// Delete holiday from Appwrite and remove from cubit
+  Future<void> deleteHoliday(BuildContext context, Holiday holiday) async {
+  try {
+    final databases = Databases(client);
 
-      // Delete from Appwrite
-      await databases.deleteDocument(
-        databaseId: Environment.databaseId,
-        collectionId: Environment.collectionId,
-        documentId: holiday.id,
-      );
+    // 1️⃣ Delete from Appwrite
+    await databases.deleteDocument(
+      databaseId: Environment.databaseId,
+      collectionId: Environment.collectionId,
+      documentId: holiday.id,
+    );
 
-      // Update local state
-      setState(() {
-        widget.data.removeWhere((h) => h.id == holiday.id);
-      });
-if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Holiday deleted!')),
-      );
-
-      // Notify parent to refresh totals / UI
-      if (widget.onHolidayDeleted != null) {
-        await widget.onHolidayDeleted!();
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to delete holiday: $e')),
-      );
+    // 2️⃣ Remove from the appropriate cubit
+    if (title.contains('Future')) {
+      context.read<DataCubit>().removeHoliday(holiday);
+    } else if (title.contains('Past')) {
+      context.read<PastDataCubit>().removeHoliday(holiday);
+    } else {
+      // Fallback: remove from DataCubit
+      context.read<DataCubit>().removeHoliday(holiday);
     }
+
+    // 3️⃣ Feedback
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Holiday deleted!')),
+    );
+
+    // 4️⃣ Optional parent callback
+    if (onHolidayDeleted != null) {
+      await onHolidayDeleted!();
+    }
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to delete holiday: $e')),
+    );
   }
+}
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<Holiday>>(
-      future: fetchLatestHolidays(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        } else if (snapshot.hasError) {
-          return Text('Error loading holidays: ${snapshot.error}');
-        } 
+    if (data.isEmpty) {
+      return const Center(child: Text('No holidays booked.'));
+    }
 
-        final holidays = snapshot.data!;
-        final displayedHolidays = holidays.length > 2
-            ? holidays.sublist(holidays.length - 2)
-            : holidays;
+    final displayedHolidays = data.length > 2 ? data.sublist(data.length - 2) : data;
 
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.grey[100],
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black12,
-                blurRadius: 4,
-                offset: Offset(0, 2),
-              ),
-            ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: backgroundColorCard,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 4,
+            offset: Offset(0, 2),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header row: Title + See All button
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Header row: Title + See All button
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    widget.title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      context.pushNamed(widget.routeName);
-                    },
-                    child: const Text(
-                      'See all',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.blue,
-                      ),
-                    ),
-                  ),
-                ],
+              Text(
+                title,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 16),
-
-              // Holiday cards list (most recent 2)
-              ...displayedHolidays.map((h) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: HolidayCard(
-                    holiday: h,
-                    onDelete: deleteHoliday,
-                    backgroundColor: _getHolidayCardColor(h),
-                  ),
-                );
-              }),
+              TextButton(
+                onPressed: () => context.pushNamed(routeName),
+                child: const Text(
+                  'See all',
+                  style: TextStyle(fontSize: 14, color: Colors.blue),
+                ),
+              ),
             ],
           ),
-        );
-      },
+          const SizedBox(height: 16),
+
+          // Holiday cards list (most recent 2)
+          ...displayedHolidays.map((h) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: HolidayCard(
+                holiday: h,
+                onDelete: (holiday) => deleteHoliday(context, holiday),
+                backgroundColor: _getHolidayCardColor(h),
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 }

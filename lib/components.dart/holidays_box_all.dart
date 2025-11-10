@@ -1,6 +1,7 @@
 import 'package:appwrite/appwrite.dart';
 import 'package:east_wolf_calendar_app/app/config/environment.dart';
 import 'package:east_wolf_calendar_app/app/routing/routing.dart';
+import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +9,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'holiday_card.dart';
 
 class AllHolidaysBox extends StatelessWidget {
-  const AllHolidaysBox({super.key});
+  final bool isFuture; // true → future holidays, false → past holidays
+
+  const AllHolidaysBox({super.key, required this.isFuture});
 
   /// Determine the color of a holiday card based on its status
   Color _getHolidayCardColor(Holiday holiday) {
@@ -19,13 +22,14 @@ class AllHolidaysBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<DataCubit, List<Holiday>>(
-      builder: (context, holidays) {
+    return BlocBuilder(
+      bloc: isFuture ? context.read<DataCubit>() : context.read<PastDataCubit>(),
+      builder: (context, List<Holiday> holidays) {
         if (holidays.isEmpty) {
           return const Center(child: Text("No holidays found."));
         }
 
-        /// Delete function now removes from both Appwrite and DataCubit
+        /// Delete function now removes from Appwrite and the correct cubit
         Future<void> deleteHoliday(Holiday holiday) async {
           try {
             final databases = Databases(client);
@@ -37,8 +41,12 @@ class AllHolidaysBox extends StatelessWidget {
               documentId: holiday.id,
             );
 
-            // Delete from DataCubit
-            context.read<DataCubit>().removeHoliday(holiday);
+            // Delete from the correct cubit
+            if (isFuture) {
+              context.read<DataCubit>().removeHoliday(holiday);
+            } else {
+              context.read<PastDataCubit>().removeHoliday(holiday);
+            }
 
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Holiday deleted!')),
