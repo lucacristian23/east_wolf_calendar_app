@@ -219,17 +219,20 @@ class _LoginPageState extends State<LoginPage> {
                     size: 48,
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 16),
                 
                 // 2. Title and Subtitle
-                Text(
-                  "Let's Log In.",
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
+                Center(
+                  child: Text(
+                    "Let's Log In.",
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                      fontSize: 30,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 16),
                 Text(
                   // Your updated subtitle
                   "Plan your holidays easier than ever before!",
@@ -237,7 +240,7 @@ class _LoginPageState extends State<LoginPage> {
                     color: Colors.grey[600],
                   ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 52),
 
                 // 3. Email Field
                 Text(
@@ -299,7 +302,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 32),
 
-                // 5. Sign In Button
+                // 5. Log In Button
                 ElevatedButton(
                   onPressed: _onSubmitLogin,
                   style: ElevatedButton.styleFrom(
@@ -336,7 +339,7 @@ class _LoginPageState extends State<LoginPage> {
                       style: TextStyle(color: Colors.grey[600]),
                     ),
                     TextButton(
-                      onPressed: _onSubmitRegister, // This now prints to console
+                      onPressed: () => context.pushNamed(registrationRouteName), // This now prints to console
                       child: const Text(
                         "Sign Up.",
                         style: TextStyle(

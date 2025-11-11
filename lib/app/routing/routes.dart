@@ -8,7 +8,7 @@ const adminRoutePath = '/admin';
 const profileRoutePath = '/profile';
 const allFutureDaysRoutePath = '/allFutureDays';
 const allPastDaysRoutePath = '/allPastDays';
-
+const registrationRoutePath = '/registration';
 // Route names
 // Example: const homeRouteName = 'home';
 // These need to be unique, don't have to change even if the path changes
@@ -18,3 +18,4 @@ const adminRouteName = 'adminDashboard';
 const profileRouteName = 'profile';
 const allFutureDaysRouteName = 'allFutureDays';
 const allPastDaysRouteName = 'pastFutureDays';
+const registrationRouteName = 'registration';
