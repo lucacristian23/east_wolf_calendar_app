@@ -39,21 +39,38 @@ class _LoginPageState extends State<LoginPage> {
 
   // ✅ Login method (Unchanged)
   Future<void> login(String email, String password, BuildContext context) async {
-    try {
-      await widget.account.createEmailPasswordSession(
-        email: email,
-        password: password,
-      );
-      final user = await widget.account.get();
-      setState(() {
-        loggedInUser = user;
-      });
-      context.read<LoginCubit>().setUser(user); // Make sure you have LoginCubit
-      _showSuccessDialog(context, email, user);
-    } catch (e) {
-      _showErrorDialog(e.toString());
+  try {
+    // Create session
+    await widget.account.createEmailPasswordSession(
+      email: email,
+      password: password,
+    );
+
+    // Get user info
+    final user = await widget.account.get();
+
+    // Update local state
+    setState(() {
+      loggedInUser = user;
+    });
+
+    // Update LoginCubit
+    context.read<LoginCubit>().setUser(user);
+
+    // Check if user is admin
+    final isAdmin = user.labels.contains('admin');
+
+    // Navigate based on role
+    if (isAdmin) {
+      context.goNamed(adminRouteName); // admin route
+    } else {
+      context.goNamed(calendarRouteName); // regular user route
     }
+  } catch (e) {
+    _showErrorDialog(e.toString());
   }
+}
+
 
   // ✅ Register new user method (Unchanged, but no longer called by UI)
   Future<void> register(String email, String password, BuildContext context) async {
@@ -181,32 +198,62 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    const primaryColor = Color(0xFF6C25FF); // Purple from the image
-    const textFieldFillColor = Color(0xFFF5F6FA);
+    // ⭐️ --- Removed all local color constants ---
+    // const primaryColor = Color(0xFF6C25FF);
+    // const textFieldFillColor = Color(0xFFF5F6FA);
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      // 🆕 --- ADDED APPBAR ---
+      // The theme will now automatically color this
+      // backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0, // Flat design
+        // The theme automatically handles all styling
+        // backgroundColor: Colors.white,
+        // elevation: 0,
         title: const Text(
-          'EAST WOLF',
-          style: TextStyle(
-            color: Colors.black, // Professional black text
-            fontWeight: FontWeight.bold,
-            fontSize: 42, // A strong, clean size
-            fontFamily: 'OpenSans', // Using the font from your original code
-          ),
+  'EAST WOLF',
+  style: TextStyle(
+    fontSize: 39,
+  ),
+),
+        // centerTitle: true, // Also handled by the theme
+
+        // ⭐️ --- KEPT THE THEME TOGGLE BUTTON ---
+        actions: [
+          IconButton(
+            icon: AnimatedSwitcher(
+  duration: const Duration(milliseconds: 400),
+  transitionBuilder: (child, animation) {
+    // Only fade, no rotation
+    return FadeTransition(opacity: animation, child: child);
+  },
+  child: theme.brightness == Brightness.dark
+      ? const Icon(
+            Icons.light_mode_outlined,
+            key: ValueKey('moonIcon'),
+          )
+        
+      : const Icon(
+          key: ValueKey('sun'),
+          Icons.dark_mode_outlined,
         ),
-        centerTitle: true,
+),
+
+            onPressed: () {
+              // Call the cubit to toggle the theme
+            
+              context.read<ThemeCubit>().toggleTheme();
+            },
+          ),
+        ],
+        // --- END OF THEME TOGGLE BUTTON ---
       ),
       // --- END OF APPBAR ---
       body: SafeArea(
         child: SingleChildScrollView(
           // Padding vertical set to 16 since AppBar adds space
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -215,112 +262,94 @@ class _LoginPageState extends State<LoginPage> {
                   alignment: Alignment.center,
                   child: Icon(
                     Icons.event_available_outlined, // Professional icon
-                    color: primaryColor,
-                    size: 48,
+                    // color: primaryColor, // ⭐️ Removed: Handled by theme
+                    size: 48, // Size is fine to keep
                   ),
                 ),
-                const SizedBox(height: 16),
-                
+                const SizedBox(height: 16), // Your new spacing
+
                 // 2. Title and Subtitle
                 Center(
+                  // Your new layout
                   child: Text(
-                    "Let's Log In.",
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                      fontSize: 30,
-                    ),
+  "Let's Log In.",
+  style: theme.textTheme.headlineSmall?.copyWith(
+    fontSize: 34,
+  ),
+)
+,
+                ),
+                const SizedBox(height: 16), // Your new spacing
+                Center(
+                  child: Text(
+                    // Your updated subtitle
+                    "Plan your holidays easier than ever before!",
+                    style: theme.textTheme.titleMedium, // ⭐️ Use theme
                   ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  // Your updated subtitle
-                  "Plan your holidays easier than ever before!",
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: Colors.grey[600],
-                  ),
-                ),
-                const SizedBox(height: 52),
+                const SizedBox(height: 52), // Your new spacing
 
                 // 3. Email Field
                 Text(
                   "Email Address",
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: theme.textTheme.titleMedium, // ⭐️ Use theme
                 ),
                 const SizedBox(height: 8),
-                TextFormField(
-                  controller: emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    // Your updated hint text
-                    hintText: "Enter your email...",
-                    prefixIcon: Icon(Icons.email_outlined, color: Colors.grey[600]),
-                    filled: true,
-                    fillColor: textFieldFillColor,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none, // No border
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
+             // --- Email Field ---
+TextFormField(
+  controller: emailController,
+  keyboardType: TextInputType.emailAddress,
+  decoration: const InputDecoration(
+    hintText: "Enter your email...",
+    prefixIcon: Icon(Icons.email_outlined),
+    // ⭐️ No styling needed — uses inputDecorationTheme from your ThemeData
+  ),
+),
 
-                // 4. Password Field
-                Text(
-                  "Password",
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: passwordController,
-                  obscureText: !_isPasswordVisible,
-                  decoration: InputDecoration(
-                    hintText: "Enter your password...",
-                    prefixIcon: Icon(Icons.lock_outline, color: Colors.grey[600]),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _isPasswordVisible
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        color: Colors.grey[600],
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _isPasswordVisible = !_isPasswordVisible;
-                        });
-                      },
-                    ),
-                    filled: true,
-                    fillColor: textFieldFillColor,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
+const SizedBox(height: 20),
+
+// --- Password Label ---
+Text(
+  "Password",
+  style: theme.textTheme.titleMedium, // ⭐️ Uses themed text
+),
+
+const SizedBox(height: 8),
+
+// --- Password Field ---
+TextFormField(
+  controller: passwordController,
+  obscureText: !_isPasswordVisible,
+  decoration: InputDecoration(
+    hintText: "Enter your password...",
+    prefixIcon: const Icon(Icons.lock_outline),
+    suffixIcon: IconButton(
+      icon: Icon(
+        _isPasswordVisible
+            ? Icons.visibility_off_outlined
+            : Icons.visibility_outlined,
+      ),
+      onPressed: () {
+        setState(() {
+          _isPasswordVisible = !_isPasswordVisible;
+        });
+      },
+    ),
+  ),
+),
+
                 const SizedBox(height: 32),
 
                 // 5. Log In Button
                 ElevatedButton(
                   onPressed: _onSubmitLogin,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryColor,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 56),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
+                  // ⭐️ Style handled by theme
                   child: const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        "Log In",
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
+                        "Log In", // Your new text
+                        // ⭐️ Style handled by theme
                       ),
                       SizedBox(width: 8),
                       Icon(Icons.arrow_forward, size: 20),
@@ -328,29 +357,35 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 40),
-  
+
+                // ⭐️ --- Social Logins section is removed, as per your layout ---
 
                 // 7. Bottom Links
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      "Don't have an account? ",
-                      style: TextStyle(color: Colors.grey[600]),
-                    ),
+                   Text(
+  "Don't have an account?",
+  style: theme.textTheme.bodyMedium?.copyWith(
+    // color: const Color.fromARGB(255, 251, 251, 251),
+    fontSize: 18,
+  ),
+),
                     TextButton(
-                      onPressed: () => context.pushNamed(registrationRouteName), // This now prints to console
-                      child: const Text(
+                      onPressed: () => logout(
+                          ), // Your new action, ensure 'registrationRouteName' is imported
+                      child: Text(
                         "Sign Up.",
-                        style: TextStyle(
-                          color: primaryColor,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          // color: const Color.fromARGB(255, 211, 209, 209),
+    fontSize: 17,
+  )
+                        // ⭐️ Style handled by theme
                       ),
                     ),
                   ],
                 ),
-          
+                // ⭐️ --- "Forgot Password" is removed, as per your layout ---
               ],
             ),
           ),
@@ -359,3 +394,5 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 }
+
+

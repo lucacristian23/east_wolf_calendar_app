@@ -20,6 +20,9 @@ class AppBlocProviders extends StatelessWidget {
          BlocProvider(
           create: (_) => PastDataCubit(), //
         ),
+       
+        
+        
       ],
       child: child,
     );

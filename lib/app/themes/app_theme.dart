@@ -119,7 +119,7 @@ class AppTheme {
       fillColor: _lightTextFieldFill,
       prefixIconColor: _lightIconColor,
       suffixIconColor: _lightIconColor,
-      hintStyle: TextStyle(color: _lightSecondaryText.withOpacity(0.7)),
+      hintStyle: TextStyle(color: Color.fromARGB(255, 37, 30, 30),),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -225,7 +225,7 @@ class AppTheme {
       fillColor: _darkTextFieldFill,
       prefixIconColor: _darkIconColor,
       suffixIconColor: _darkIconColor,
-      hintStyle: TextStyle(color: _darkSecondaryText.withOpacity(0.7)),
+      hintStyle: TextStyle(color:Color.fromARGB(255, 255, 252, 252)),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -282,3 +282,5 @@ class AppTheme {
     ),
   );
 }
+
+

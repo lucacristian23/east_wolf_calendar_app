@@ -20,7 +20,7 @@ class AllHolidaysAdminBox extends StatefulWidget {
 }
 
 class _AllHolidaysAdminBoxState extends State<AllHolidaysAdminBox> {
-  void approveHoliday(HolidayRecord holiday) async {
+  void approveHoliday(HolidayRecord holiday) async { 
   final databases = Databases(client);
 
   try {

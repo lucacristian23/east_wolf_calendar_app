@@ -1,14 +1,19 @@
-lOGIN PAGE:
-scoate not logged in statement;
-scoate logout button 
+lOGIN PAGE: 
 hot restart trebuie sa ma dea in calendar incontinuare logat daca sunt logat (sa ramana state ul autentificarii)
 implementare the login page inspirat din https://dribbble.com/shots/24834416-turing-UI-Kit-AI-Smart-Healthcare-App-Sign-In-Sign-Up-Auth-UI
-scoate modal succes login
-ordinea la future days off invers
 replace la scaffold messages cand vine unul dupa altul
-profil button sa fie icon profile in loc de scris in sine
 concediile deja aprobate nu ar trebui sa poata fi sterse
 edit
 sa am profil si pe contul de admin (macar mail ul adminului sa se vada)
 light and dark theme
 sa implementez autentificare cu magic link
+
+
+
+
+
+
+
+final displayedHolidays = data.length > 2
+    ? data.sublist(data.length - 2).reversed.toList() // reverse the last 2
+    : data.reversed.toList(); // if 2 or fewer, also show most recent first

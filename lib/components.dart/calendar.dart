@@ -57,31 +57,34 @@ class Calendar extends StatelessWidget {
         );
         final isBetween = date.isAfter(h.startDate) && date.isBefore(h.endDate);
 
-        if (isStart || isEnd || isBetween) {
-          if (!h.isReviewed) {
-            backgroundColor = (isStart || isEnd)
-                ? const Color(0xFF5A9BD8)
-                : const Color(0xFFB3D4F7);
-            textColor = (isStart || isEnd) ? Colors.white : Colors.black87;
-          } else if (h.isApproved) {
-            backgroundColor = (isStart || isEnd)
-                ? Colors.green.shade400
-                : Colors.green.shade200;
-            textColor = (isStart || isEnd) ? Colors.white : Colors.black87;
-          } else {
-            backgroundColor = (isStart || isEnd)
-                ? Colors.red.shade400
-                : Colors.red.shade200;
-            textColor = (isStart || isEnd) ? Colors.white : Colors.black87;
-          }
+       if (isStart || isEnd || isBetween) {
+  if (!h.isReviewed) {
+    // Pending/normal
+    backgroundColor = (isStart || isEnd)
+        ? Theme.of(context).colorScheme.primary // ⭐️ primary purple
+        : Theme.of(context).colorScheme.primary.withOpacity(0.3); // lighter
+    textColor = (isStart || isEnd) ? Colors.white : Colors.black87;
+  } else if (h.isApproved) {
+    // Approved
+    backgroundColor = (isStart || isEnd)
+        ? Colors.green.shade600 // darker green for contrast
+        : Colors.green.shade300;
+    textColor = (isStart || isEnd) ? Colors.white : Colors.black87;
+  } else {
+    // Rejected
+    backgroundColor = (isStart || isEnd)
+        ? Colors.red.shade600 // richer red
+        : Colors.red.shade300;
+    textColor = (isStart || isEnd) ? Colors.white : Colors.black87;
+  }
 
-          borderRadius = BorderRadius.horizontal(
-            left: isStart ? const Radius.circular(12) : Radius.zero,
-            right: isEnd ? const Radius.circular(12) : Radius.zero,
-          );
+  borderRadius = BorderRadius.horizontal(
+    left: isStart ? const Radius.circular(12) : Radius.zero,
+    right: isEnd ? const Radius.circular(12) : Radius.zero,
+  );
 
-          break;
-        }
+  break;
+}
       }
 
       // Selected date logic
@@ -132,7 +135,7 @@ class Calendar extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: const Color.fromARGB(255, 206, 189, 36), // yellow
+                color: Theme.of(context).colorScheme.primary, // yellow
                 shape: BoxShape.circle,
               ),
             ),
