@@ -5,7 +5,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 class HolidayCard extends StatelessWidget {
   final Holiday holiday;
   final void Function(Holiday) onDelete;
-  final Color backgroundColor; 
+  final Color backgroundColor;
 
   const HolidayCard({
     super.key,
@@ -27,16 +27,15 @@ class HolidayCard extends StatelessWidget {
         motion: const DrawerMotion(),
         extentRatio: 0.4,
         children: [
-          //  Edit button
+          // Edit button
           SlidableAction(
-           onPressed: (_) {},
+            onPressed: (_) {},
             backgroundColor: const Color(0xFFE9881F),
             foregroundColor: Colors.white,
             icon: Icons.edit,
-            // label: 'Edit',
           ),
 
-          //  Delete button
+          // Delete button
           SlidableAction(
             onPressed: (_) async {
               final confirmed = await showDialog<bool>(
@@ -64,31 +63,36 @@ class HolidayCard extends StatelessWidget {
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 24),
+                        // ✅ FIXED BUTTON ROW LAYOUT
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            OutlinedButton(
-                              onPressed: () => Navigator.of(context).pop(false),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.grey[800],
-                                side: BorderSide(color: Colors.grey[400]!),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
-                                  vertical: 12,
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () =>
+                                    Navigator.of(context).pop(false),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.grey[800],
+                                  side: BorderSide(color: Colors.grey[400]!),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
                                 ),
+                                child: const Text('Go Back'),
                               ),
-                              child: const Text('Go Back'),
                             ),
-                            ElevatedButton(
-                              onPressed: () => Navigator.of(context).pop(true),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.red,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 32,
-                                  vertical: 12,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: () =>
+                                    Navigator.of(context).pop(true),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.red,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
                                 ),
+                                child: const Text('Yes'),
                               ),
-                              child: const Text('Yes'),
                             ),
                           ],
                         ),
@@ -105,7 +109,6 @@ class HolidayCard extends StatelessWidget {
             backgroundColor: const Color.fromARGB(255, 189, 32, 21),
             foregroundColor: Colors.white,
             icon: Icons.delete,
-            // label: 'Delete',
           ),
         ],
       ),
@@ -117,7 +120,7 @@ class HolidayCard extends StatelessWidget {
         child: Container(
           width: double.infinity,
           height: 60,
-          color: backgroundColor, // 
+          color: backgroundColor,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -134,7 +137,9 @@ class HolidayCard extends StatelessWidget {
                   Text(
                     startStr,
                     style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.bold),
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
@@ -151,7 +156,9 @@ class HolidayCard extends StatelessWidget {
                   Text(
                     endStr,
                     style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.bold),
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),

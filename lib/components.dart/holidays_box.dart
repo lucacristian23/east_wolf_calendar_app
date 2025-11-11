@@ -39,26 +39,27 @@ class _HolidaysBoxState extends State<HolidaysBox> {
   /// Delete a holiday from Appwrite and update the proper cubit
   Future<void> deleteHoliday(BuildContext context, Holiday holiday) async {
     try {
+      print('1');
       final databases = Databases(client);
-
+    print('2');
       // Delete from Appwrite
       await databases.deleteDocument(
         databaseId: Environment.databaseId,
         collectionId: Environment.collectionId,
         documentId: holiday.id,
       );
-
+    print('3');
       // Remove from the correct cubit
       if (widget.title.contains('Future')) {
         context.read<DataCubit>().removeHoliday(holiday);
       } else {
         context.read<PastDataCubit>().removeHoliday(holiday);
       }
-
+    print('4');
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Holiday deleted!')),
       );
-
+    print('5');
       // Optional: notify parent to refresh other UI
       if (widget.onHolidayDeleted != null) {
         await widget.onHolidayDeleted!();
@@ -77,7 +78,9 @@ class _HolidaysBoxState extends State<HolidaysBox> {
     }
 
     // Show only last 2 holidays
-    final displayedHolidays = widget.data.length > 2 ? widget.data.sublist(widget.data.length - 2) : widget.data;
+   final displayedHolidays = widget.data.length > 2
+    ? widget.data.sublist(widget.data.length - 2).reversed.toList() // reverse the last 2
+    : widget.data.reversed.toList(); // if 2 or fewer, also show most recent first
 
     return Container(
       width: double.infinity,
@@ -133,3 +136,4 @@ class _HolidaysBoxState extends State<HolidaysBox> {
     );
   }
 }
+
