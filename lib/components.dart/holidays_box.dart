@@ -39,27 +39,38 @@ class _HolidaysBoxState extends State<HolidaysBox> {
   /// Delete a holiday from Appwrite and update the proper cubit
   Future<void> deleteHoliday(BuildContext context, Holiday holiday) async {
     try {
-      print('1');
+    
+if (holiday.isApproved) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("You can't delete an approved holiday!"),
+      ),
+    );
+    return; // ✅ stop execution
+  }
+
+
+
       final databases = Databases(client);
-    print('2');
+   
       // Delete from Appwrite
       await databases.deleteDocument(
         databaseId: Environment.databaseId,
         collectionId: Environment.collectionId,
         documentId: holiday.id,
       );
-    print('3');
+  
       // Remove from the correct cubit
       if (widget.title.contains('Future')) {
         context.read<DataCubit>().removeHoliday(holiday);
       } else {
         context.read<PastDataCubit>().removeHoliday(holiday);
       }
-    print('4');
+    
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Holiday deleted!')),
       );
-    print('5');
+    
       // Optional: notify parent to refresh other UI
       if (widget.onHolidayDeleted != null) {
         await widget.onHolidayDeleted!();
