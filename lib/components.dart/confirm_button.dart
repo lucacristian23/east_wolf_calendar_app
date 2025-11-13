@@ -6,6 +6,8 @@ import 'package:east_wolf_calendar_app/bloc/login_cubit/login_cubit.dart';
 import 'package:east_wolf_calendar_app/components.dart/custom_button.dart';
 import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils.dart/snackbar_utils.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 
@@ -47,18 +49,19 @@ class _ConfirmButtonState extends State<ConfirmButton> {
           // 1️⃣ Validate date selection
           if (widget.firstSelectedDate == null ||
               widget.secondSelectedDate == null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                  content: Text('Please select a start and end date first.')),
-            );
+             showInstantSnackBar(
+    context,
+    'Please select a start and end date first.',
+  );
             return;
           }
 
           // 2️⃣ Validate reason
           if (widget.reasonController.text.trim().isEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Please enter a reason.')),
-            );
+             showInstantSnackBar(
+    context,
+    'Please enter a reason.',
+  );
             return;
           }
 
@@ -70,15 +73,15 @@ class _ConfirmButtonState extends State<ConfirmButton> {
               1;
           final remainingDays = 21 - totalTakenDays;
 
-          if (requestedDays > remainingDays) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                    'Cannot request $requestedDays days. You only have $remainingDays days left.'),
-              ),
-            );
-            return;
-          }
+     
+
+if (requestedDays > remainingDays) {
+  showInstantSnackBar(
+    context,
+    'Cannot request $requestedDays days. You only have $remainingDays days left.',
+  );
+  return;
+}
 
           try {
             // 4️⃣ Send to Appwrite
@@ -113,15 +116,19 @@ class _ConfirmButtonState extends State<ConfirmButton> {
 
             dataCubit.updateData([...dataCubit.state, newHoliday]);
             widget.reasonController.clear();
+showInstantSnackBar(
+    context,
+    'Holiday added!',
+  );
 
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Holiday added!')),
-            );
+
+
           } catch (e) {
             if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Error adding holiday: $e')),
-            );
+            showInstantSnackBar(
+    context,
+    'Error adding holiday: $e',
+  );
           }
         },
       ),

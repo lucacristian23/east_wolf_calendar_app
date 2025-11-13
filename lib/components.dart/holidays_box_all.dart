@@ -4,6 +4,7 @@ import 'package:east_wolf_calendar_app/app/routing/routing.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils.dart/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'holiday_card.dart';
@@ -48,13 +49,15 @@ class AllHolidaysBox extends StatelessWidget {
               context.read<PastDataCubit>().removeHoliday(holiday);
             }
 
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Holiday deleted!')),
-            );
+            showInstantSnackBar(
+    context,
+    'Holiday deleted!',
+  );
           } catch (e) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Failed to delete holiday: $e')),
-            );
+             showInstantSnackBar(
+    context,
+    'Failed to delete holiday: $e',
+  );
           }
         }
 

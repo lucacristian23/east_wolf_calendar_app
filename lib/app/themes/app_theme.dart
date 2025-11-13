@@ -174,6 +174,20 @@ class AppTheme {
         fontFamily: _fontFamily,
       ),
     ),
+
+ snackBarTheme: SnackBarThemeData(
+      backgroundColor: const Color(0xFF333333), // Dark, charcoal color
+      contentTextStyle: _lightTextTheme.bodyMedium?.copyWith(
+        color: Colors.white, // Light text on dark background
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      behavior: SnackBarBehavior.floating, // Floating, rounded
+     
+      elevation: 4,
+    ),
+
   );
 
   // --- --- --- --- ---
@@ -280,6 +294,27 @@ class AppTheme {
         fontFamily: _fontFamily,
       ),
     ),
+
+
+
+
+ snackBarTheme: SnackBarThemeData(
+      backgroundColor: const Color(0xFFECECEC), // Light, "inverse" color
+      contentTextStyle: _darkTextTheme.bodyMedium?.copyWith(
+        color: Colors.black87, // Dark text on light background
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      behavior: SnackBarBehavior.floating, // Floating, rounded
+      elevation: 4,
+    ),
+
+
+
+
+
+
   );
 }
 

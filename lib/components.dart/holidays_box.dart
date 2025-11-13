@@ -2,6 +2,7 @@
 import 'package:appwrite/appwrite.dart';
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils.dart/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/models/holiday.dart'; // Your Holiday model
@@ -41,11 +42,10 @@ class _HolidaysBoxState extends State<HolidaysBox> {
     try {
     
 if (holiday.isApproved) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("You can't delete an approved holiday!"),
-      ),
-    );
+   showInstantSnackBar(
+    context,
+    'Holiday deleted!',
+  );
     return; // ✅ stop execution
   }
 
