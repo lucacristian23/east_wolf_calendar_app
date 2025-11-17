@@ -1,6 +1,10 @@
-import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
+
+import 'package:east_wolf_calendar_app/bloc/bloc.dart';
+import 'package:east_wolf_calendar_app/domain/models/models.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+
 
 class HolidayCard extends StatelessWidget {
   final Holiday holiday;
@@ -14,22 +18,190 @@ class HolidayCard extends StatelessWidget {
     required this.backgroundColor,
   });
 
+  Future<void> _showEditHolidayModal(BuildContext context, Holiday holiday) async {
+    final theme = Theme.of(context);
+
+    // Controllers for start date
+    final startDayController = TextEditingController(text: holiday.startDate.day.toString());
+    final startMonthController = TextEditingController(text: holiday.startDate.month.toString());
+    final startYearController = TextEditingController(text: holiday.startDate.year.toString());
+
+    // Controllers for end date
+    final endDayController = TextEditingController(text: holiday.endDate.day.toString());
+    final endMonthController = TextEditingController(text: holiday.endDate.month.toString());
+    final endYearController = TextEditingController(text: holiday.endDate.year.toString());
+
+    // Reason controller
+    final reasonController = TextEditingController(text: holiday.reason);
+
+    // Debug helper
+    void debugHolidayUpdate(String cubitName, List<Holiday> state, Holiday updatedHoliday) {
+      print('=== [$cubitName] Holiday Debug Start ===');
+      print('Attempting to update holiday with ID: ${updatedHoliday.id}');
+
+      for (int i = 0; i < state.length; i++) {
+        final h = state[i];
+        print('Index $i -> ID: ${h.id}, Start: ${h.startDate}, End: ${h.endDate}, Reason: ${h.reason}');
+      }
+
+      final index = state.indexWhere((h) => h.id == updatedHoliday.id);
+      if (index == -1) {
+        print('❌ Holiday with ID ${updatedHoliday.id} not found in $cubitName state!');
+      } else {
+        final oldHoliday = state[index];
+        print('✅ Found at index $index');
+        print('Before: Start=${oldHoliday.startDate}, End=${oldHoliday.endDate}, Reason=${oldHoliday.reason}');
+        print('After:  Start=${updatedHoliday.startDate}, End=${updatedHoliday.endDate}, Reason=${updatedHoliday.reason}');
+      }
+
+      print('=== [$cubitName] Holiday Debug End ===\n');
+    }
+
+    return showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Edit Holiday'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Start Date
+                Text('Start Date', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _buildSmallDateField(startDayController, 'DD'),
+                    const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('/')),
+                    _buildSmallDateField(startMonthController, 'MM'),
+                    const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('/')),
+                    _buildSmallDateField(startYearController, 'YYYY', flex: 2),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // End Date
+                Text('End Date', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _buildSmallDateField(endDayController, 'DD'),
+                    const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('/')),
+                    _buildSmallDateField(endMonthController, 'MM'),
+                    const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('/')),
+                    _buildSmallDateField(endYearController, 'YYYY', flex: 2),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Reason
+                Text('Reason', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: reasonController,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    hintText: 'Enter reason...',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('Cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+            ElevatedButton(
+              child: const Text('Save'),
+              onPressed: () {
+                try {
+                  final start = DateTime(
+                    int.parse(startYearController.text),
+                    int.parse(startMonthController.text),
+                    int.parse(startDayController.text),
+                  );
+                  final end = DateTime(
+                    int.parse(endYearController.text),
+                    int.parse(endMonthController.text),
+                    int.parse(endDayController.text),
+                  );
+                  final updatedReason = reasonController.text.trim();
+
+                  final updatedHoliday = holiday.copyWith(
+                    startDate: start,
+                    endDate: end,
+                    reason: updatedReason,
+                  );
+
+                  // Determine which cubit to use
+                  final now = DateTime.now();
+                  final isPast = end.isBefore(now);
+
+                  final pastCubit = context.read<PastDataCubit>();
+                  final futureCubit = context.read<DataCubit>();
+
+                  if (isPast) {
+                    debugHolidayUpdate('PastDataCubit', pastCubit.state, updatedHoliday);
+                    final index = pastCubit.state.indexWhere((h) => h.id == holiday.id);
+                    if (index == -1) throw Exception('Holiday not found in PastDataCubit!');
+                    pastCubit.updateHolidayAtIndex(index, updatedHoliday);
+                  } else {
+                    debugHolidayUpdate('DataCubit', futureCubit.state, updatedHoliday);
+                    final index = futureCubit.state.indexWhere((h) => h.id == holiday.id);
+                    if (index == -1) throw Exception('Holiday not found in DataCubit!');
+                    futureCubit.updateHolidayAtIndex(index, updatedHoliday);
+                  }
+
+                  Navigator.of(dialogContext).pop();
+                } catch (e) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Failed to update holiday: $e')),
+                  );
+                }
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Helper for date input fields
+  Widget _buildSmallDateField(TextEditingController controller, String hint, {int flex = 1}) {
+    return Expanded(
+      flex: flex,
+      child: TextField(
+        controller: controller,
+        keyboardType: TextInputType.number,
+        textAlign: TextAlign.center,
+        decoration: InputDecoration(
+          hintText: hint,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final startStr =
-        '${holiday.startDate.day}/${holiday.startDate.month}/${holiday.startDate.year}';
-    final endStr =
-        '${holiday.endDate.day}/${holiday.endDate.month}/${holiday.endDate.year}';
+    final startStr = '${holiday.startDate.day}/${holiday.startDate.month}/${holiday.startDate.year}';
+    final endStr = '${holiday.endDate.day}/${holiday.endDate.month}/${holiday.endDate.year}';
 
     return Slidable(
-      key: ValueKey('${holiday.startDate}_${holiday.endDate}'),
+      key: ValueKey(holiday.id), // Use the unique ID for the key
       endActionPane: ActionPane(
         motion: const DrawerMotion(),
         extentRatio: 0.4,
         children: [
           // Edit button
           SlidableAction(
-            onPressed: (_) {},
+            onPressed: (_) => _showEditHolidayModal(context, holiday),
             backgroundColor: const Color(0xFFE9881F),
             foregroundColor: Colors.white,
             icon: Icons.edit,
@@ -40,65 +212,26 @@ class HolidayCard extends StatelessWidget {
             onPressed: (_) async {
               final confirmed = await showDialog<bool>(
                 context: context,
-                builder: (context) => Dialog(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                builder: (context) => AlertDialog(
+                  title: const Text('Delete Time'),
+                  content: const Text(
+                    'Are you sure you want to delete those days off?',
+                    textAlign: TextAlign.center,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          'Delete Time',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Are you sure you want to delete those days off?',
-                          style: TextStyle(fontSize: 16),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 24),
-                        // ✅ FIXED BUTTON ROW LAYOUT
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: () =>
-                                    Navigator.of(context).pop(false),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.grey[800],
-                                  side: BorderSide(color: Colors.grey[400]!),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                ),
-                                child: const Text('Go Back'),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: ElevatedButton(
-                                onPressed: () =>
-                                    Navigator.of(context).pop(true),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.red,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                ),
-                                child: const Text('Yes'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: const Text('Go Back'),
                     ),
-                  ),
+                    ElevatedButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        foregroundColor: Colors.white,
+                      ),
+                      child: const Text('Yes'),
+                    ),
+                  ],
                 ),
               );
 
@@ -130,17 +263,8 @@ class HolidayCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Start',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                  Text(
-                    startStr,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  const Text('Start', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                  Text(startStr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                 ],
               ),
 
@@ -149,17 +273,8 @@ class HolidayCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text(
-                    'Off',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                  Text(
-                    endStr,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  const Text('Off', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                  Text(endStr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                 ],
               ),
             ],

@@ -5,7 +5,7 @@ replace la scaffold messages cand vine unul dupa altul
 edit
 light and dark theme
 sa implementez autentificare cu magic link
-
+https://dribbble.com/shots/24834416-turing-UI-Kit-AI-Smart-Healthcare-App-Sign-In-Sign-Up-Auth-UI
 
 
 

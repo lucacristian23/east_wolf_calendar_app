@@ -15,4 +15,10 @@ class DataCubit extends Cubit<List<Holiday>> {
   void removeHoliday(Holiday holiday) => emit(
         state.where((h) => h.startDate != holiday.startDate || h.endDate != holiday.endDate).toList(),
       );
+
+void updateHolidayAtIndex(int index, Holiday updatedHoliday) {
+  final updatedList = List<Holiday>.from(state);
+  updatedList[index] = updatedHoliday;
+  emit(updatedList);
+}
 }

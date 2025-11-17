@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "342132556844",
+    "project_id": "east-wolf-calendar",
+    "storage_bucket": "east-wolf-calendar.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:342132556844:android:53d4fdf41eed5fc4c9fd89",
+        "android_client_info": {
+          "package_name": "com.example.east_wolf_calendar_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4VD9Z6vhBxUtfnvtEvd6s_wPyobHcTO8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

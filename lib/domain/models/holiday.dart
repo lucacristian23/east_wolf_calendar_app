@@ -37,5 +37,23 @@ class Holiday {
       'isApproved': isApproved,
     };
   }
-}
 
+  // ✅ Corrected: copyWith is INSIDE the class
+  Holiday copyWith({
+    String? id,
+    DateTime? startDate,
+    DateTime? endDate,
+    String? reason,
+    bool? isReviewed,
+    bool? isApproved,
+  }) {
+    return Holiday(
+      id: id ?? this.id,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      reason: reason ?? this.reason,
+      isReviewed: isReviewed ?? this.isReviewed,
+      isApproved: isApproved ?? this.isApproved,
+    );
+  }
+}

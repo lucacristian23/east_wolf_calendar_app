@@ -85,8 +85,6 @@ class AppTheme {
       onPrimary: Colors.white,
       secondary: _lightPrimary,
       onSecondary: Colors.white,
-      background: _lightScaffoldBackground,
-      onBackground: _lightPrimaryText,
       surface: _lightScaffoldBackground,
       onSurface: _lightPrimaryText,
       error: Colors.red.shade700,
@@ -205,8 +203,6 @@ class AppTheme {
       onPrimary: Colors.white,
       secondary: _darkPrimary,
       onSecondary: Colors.white,
-      background: _darkScaffoldBackground,
-      onBackground: _darkPrimaryText,
       surface: _darkTextFieldFill, // Dark surfaces for cards/dialogs
       onSurface: _darkPrimaryText,
       error: Colors.red.shade400,

@@ -89,7 +89,7 @@ class CalendarPageState extends State<CalendarPage> {
     }).toList();
 
     
-    final now = DateTime(2026, 1, 1);
+    final now = DateTime.now();
 
     final futureHolidays = holidays
         .where((h) => h.endDate.isAfter(now) || h.endDate.isAtSameMomentAs(now))
