@@ -7,7 +7,7 @@ import 'package:east_wolf_calendar_app/components.dart/custom_button.dart';
 import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils.dart/snackbar_utils.dart';
-
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 
@@ -89,26 +89,23 @@ if (requestedDays > remainingDays) {
             if (user == null) return;
 
             final databases = Databases(client);
-            final document = await databases.createDocument(
-              databaseId: Environment.databaseId,
-              collectionId: Environment.collectionId,
-              documentId: ID.unique(),
-              data: {
-                'userId': user.$id,
-                'email': user.name,
-                'startDate': widget.firstSelectedDate!.toIso8601String(),
-                'endDate': widget.secondSelectedDate!.toIso8601String(),
-                'reason': widget.reasonController.text.trim(),
-                'isReviewed': false,
-                'isApproved': false,
-              },
-            );
+           final documentRef = await FirebaseFirestore.instance
+    .collection('holidays') // Your collection name
+    .add({
+      'userId': user.$id,
+      'email': user.name,
+      'startDate': widget.firstSelectedDate!.toIso8601String(),
+      'endDate': widget.secondSelectedDate!.toIso8601String(),
+      'reason': widget.reasonController.text.trim(),
+      'isReviewed': false,
+      'isApproved': false,
+    });
 
             if (!mounted) return;
 
             // 5️⃣ Update local cubit
             final newHoliday = Holiday(
-              id: document.$id,
+              id: user.$id,
               startDate: widget.firstSelectedDate!,
               endDate: widget.secondSelectedDate!,
               reason: widget.reasonController.text.trim(),

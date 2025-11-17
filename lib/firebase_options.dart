@@ -83,4 +83,5 @@ class DefaultFirebaseOptions {
     authDomain: 'east-wolf-calendar.firebaseapp.com',
     storageBucket: 'east-wolf-calendar.firebasestorage.app',
   );
+
 }

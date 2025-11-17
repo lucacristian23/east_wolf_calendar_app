@@ -18,7 +18,9 @@ dependencies:
   appwrite: 17.0.0
   bloc: ^8.1.4
   intl: ^0.20.2
-  firebase_core: ^3.0.0
+  firebase_core: ^3.15.0
+  cloud_firestore: ^5.6.12   # For Firestore
+  firebase_database: ^11.0.0 # For Realtime Database (if you use this)
 dev_dependencies:
   flutter_test:
     sdk: flutter
