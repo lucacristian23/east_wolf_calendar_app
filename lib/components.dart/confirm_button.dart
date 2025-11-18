@@ -42,10 +42,9 @@ class _ConfirmButtonState extends State<ConfirmButton> {
         onPressed: () async {
           // ✅ Capture cubits *before* any async gap
           final loginCubit = context.read<LoginCubit>();
-          print('INAINTE');
+          
           final dataCubit = context.read<DataCubit>();
-          print(dataCubit);
-          print('DUPA');
+         
           // 1️⃣ Validate date selection
           if (widget.firstSelectedDate == null ||
               widget.secondSelectedDate == null) {

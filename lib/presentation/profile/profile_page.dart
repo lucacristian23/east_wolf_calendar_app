@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:east_wolf_calendar_app/components.dart/components.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class ProfilePage extends StatefulWidget {
   final Account account;
@@ -19,12 +20,12 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  models.User? loggedInUser;
+  User? loggedInUser;
 
   @override
   void initState() {
     super.initState();
-    final user = context.read<LoginCubit>().state.userData as models.User?;
+   final user = context.read<LoginCubit>().state.user;
     if (user != null) {
       loggedInUser = user;
     }
@@ -118,7 +119,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 4),
               BlocBuilder<LoginCubit, LoginState>(
                 builder: (context, state) {
-                  final user = state.userData as models.User?;
+                 final user = state.user as User?; 
                   return Text(
                     user?.email ?? 'No email set',
                     style: const TextStyle(fontSize: 14, color: Colors.black87),

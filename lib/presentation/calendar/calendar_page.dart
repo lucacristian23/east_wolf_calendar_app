@@ -1,6 +1,7 @@
 
 import 'package:appwrite/appwrite.dart';
 import 'package:appwrite/models.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
@@ -60,35 +61,36 @@ class CalendarPageState extends State<CalendarPage> {
     super.dispose();
   }
 
-  Future<void> _fetchHolidaysOnce() async {
+ Future<void> _fetchHolidaysOnce() async {
   if (!mounted || _holidaysLoaded) return;
   _holidaysLoaded = true;
 
-  final user = context.read<LoginCubit>().state.userData as User?;
-  final userId = user?.$id;
+  final user = context.read<LoginCubit>().state.user;
+  final userId = user?.uid;
   if (userId == null) return;
 
   try {
-    final databases = Databases(client);
-    final result = await databases.listDocuments(
-      databaseId: Environment.databaseId,
-      collectionId: Environment.collectionId,
-      queries: [Query.equal('userId', userId)],
-    );
+    // 1️⃣ Load holidays from Firestore
+    final querySnapshot = await FirebaseFirestore.instance
+        .collection('holidays')
+        .where('userId', isEqualTo: userId)
+        .get();
 
-    // Map Appwrite documents to Holiday models
-    final holidays = result.documents.map((doc) {
+    // 2️⃣ Convert docs → Holiday
+    final holidays = querySnapshot.docs.map((doc) {
+      final data = doc.data();
+
       return Holiday(
-        startDate: DateTime.parse(doc.data['startDate']),
-        endDate: DateTime.parse(doc.data['endDate']),
-        reason: doc.data['reason'],
-        id: doc.$id,
-        isReviewed: doc.data['isReviewed'] ?? false,
-        isApproved: doc.data['isApproved'] ?? false,
+        id: doc.id,
+        startDate: DateTime.parse(data['startDate']),
+        endDate: DateTime.parse(data['endDate']),
+        reason: data['reason'],
+        isReviewed: data['isReviewed'] ?? false,
+        isApproved: data['isApproved'] ?? false,
       );
     }).toList();
 
-    
+    // 3️⃣ Split into future + past holidays
     final now = DateTime.now();
 
     final futureHolidays = holidays
@@ -99,20 +101,22 @@ class CalendarPageState extends State<CalendarPage> {
         .where((h) => h.endDate.isBefore(now))
         .toList();
 
-    // Update both cubits
+    // 4️⃣ Update cubits
     final dataCubit = context.read<DataCubit>();
     final pastDataCubit = context.read<PastDataCubit>();
 
     dataCubit.updateData(futureHolidays);
     pastDataCubit.updateData(pastHolidays);
 
-    debugPrint('✅ Loaded ${futureHolidays.length} future holidays and ${pastHolidays.length} past holidays.');
+    debugPrint(
+      '✅ Loaded ${futureHolidays.length} future holidays and '
+      '${pastHolidays.length} past holidays.',
+    );
 
   } catch (e) {
     debugPrint('❌ Error fetching holidays: $e');
   }
 }
-
 
   DateTime getLastDayOfYear(DateTime date) {
     return DateTime(date.year + 1, 1, 0);

@@ -1,12 +1,10 @@
 import 'package:appwrite/appwrite.dart';
-import 'package:appwrite/models.dart';
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:east_wolf_calendar_app/components.dart/components.dart';
-
 
 class AllFutureDaysPage extends StatefulWidget {
   const AllFutureDaysPage({super.key});
@@ -16,16 +14,13 @@ class AllFutureDaysPage extends StatefulWidget {
 }
 
 class _AllFutureDaysPageState extends State<AllFutureDaysPage> {
-
   Future<List<Holiday>> getUserHolidays(String userId) async {
     try {
       final databases = Databases(client);
       final result = await databases.listDocuments(
         databaseId: Environment.databaseId,
         collectionId: Environment.collectionId,
-        queries: [
-          Query.equal('userId', userId),
-        ],
+        queries: [Query.equal('userId', userId)],
       );
 
       return result.documents.map((doc) {
@@ -55,18 +50,15 @@ class _AllFutureDaysPageState extends State<AllFutureDaysPage> {
         ),
         title: const Text(
           "All Holidays",
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: BlocBuilder<LoginCubit, LoginState>(
           builder: (context, loginState) {
-            final user = loginState.userData as User?;
-            final userId = user?.$id;
+            final user = loginState.user; 
+            final userId = user?.uid;
 
             return SingleChildScrollView(
               child: FutureBuilder<List<Holiday>>(

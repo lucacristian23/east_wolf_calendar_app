@@ -1,19 +1,20 @@
 part of 'login_cubit.dart';
 
 class LoginState {
-  final Object? userData;
+  final User? user;
 
-  const LoginState({this.userData});
+  const LoginState({this.user});
 
-  LoginState copyWith({Object? userData}) {
+  LoginState copyWith({User? user}) {
     return LoginState(
-      userData: userData ?? this.userData,
+      user: user ?? this.user,
     );
   }
 
   @override
-  String toString() => 'LoginState(userData: $userData)';
+  String toString() => 'LoginState(user: $user)';
 }
+
 
 
 

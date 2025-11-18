@@ -121,7 +121,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           // ⭐️ --- FIX 1: USE A BLOCBUILDER (LIKE PROFILEPAGE) --- ⭐️
           BlocBuilder<LoginCubit, LoginState>(
             builder: (context, state) {
-              final user = state.userData as models.User?;
+              final user = state.user;
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8.0),
                 child: Text(

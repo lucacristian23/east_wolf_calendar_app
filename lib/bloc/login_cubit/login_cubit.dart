@@ -1,17 +1,17 @@
-
 import 'package:bloc/bloc.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 part 'login_state.dart';
 
 class LoginCubit extends Cubit<LoginState> {
   LoginCubit() : super(const LoginState());
 
-  /// Set the current logged-in user; user can be null when logging out
-  void setUser(Object user) {
-    emit(state.copyWith(userData: user));
+  /// Store Firebase user
+  void setUser(User? user) {
+    emit(state.copyWith(user: user));
   }
 
-  /// Logout by resetting the state
+  /// Logout → clear state
   void logout() {
     emit(const LoginState());
   }
