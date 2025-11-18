@@ -7,7 +7,7 @@ class LoginCubit extends Cubit<LoginState> {
   LoginCubit() : super(const LoginState());
 
   /// Set the current logged-in user; user can be null when logging out
-  void setUser(Object? user) {
+  void setUser(Object user) {
     emit(state.copyWith(userData: user));
   }
 

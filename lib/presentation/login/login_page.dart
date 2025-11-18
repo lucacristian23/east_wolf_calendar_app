@@ -1,4 +1,3 @@
-
 import 'package:east_wolf_calendar_app/app/routing/routes.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:appwrite/appwrite.dart';
 import 'package:appwrite/models.dart' as models;
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class LoginPage extends StatefulWidget {
   final Account account; // Assuming Account is your Appwrite account service
@@ -14,7 +15,6 @@ class LoginPage extends StatefulWidget {
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
-
 
 class _LoginPageState extends State<LoginPage> {
   late TextEditingController emailController;
@@ -37,43 +37,55 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  // ✅ Login method (Unchanged)
-  Future<void> login(String email, String password, BuildContext context) async {
-  try {
-    // Create session
-    await widget.account.createEmailPasswordSession(
-      email: email,
-      password: password,
-    );
+  // ✅ Login method
+  Future<void> login(
+    String email,
+    String password,
+    BuildContext context,
+  ) async {
+    try {
+      // 1. Sign in
+      UserCredential credential = await FirebaseAuth.instance
+          .signInWithEmailAndPassword(email: email, password: password);
 
-    // Get user info
-    final user = await widget.account.get();
+      User? user = credential.user;
 
-    // Update local state
-    setState(() {
-      loggedInUser = user;
-    });
+      print("ATENTIE!");
+      print("ATENTIE!");
+      print(user);
+      if (user == null) {
+        throw Exception("User login failed.");
+      }
 
-    // Update LoginCubit
-    context.read<LoginCubit>().setUser(user);
+      // 2. Fetch user role from Firestore
+      DocumentSnapshot userDoc = await FirebaseFirestore.instance
+          .collection("users")
+          .doc(user.uid)
+          .get();
+      print("USERDOC:");
+      print(userDoc);
+      final role = userDoc['role'] ?? "user";
 
-    // Check if user is admin
-    final isAdmin = user.labels.contains('admin');
+      // 3. Update LoginCubit (you used Appwrite user, now pass Firebase user)
+      context.read<LoginCubit>().setUser(user);
 
-    // Navigate based on role
-    if (isAdmin) {
-      context.goNamed(adminRouteName); // admin route
-    } else {
-      context.goNamed(calendarRouteName); // regular user route
+      // 4. Navigate according to Firestore role
+      if (role == "admin") {
+        context.goNamed(adminRouteName);
+      } else {
+        context.goNamed(calendarRouteName);
+      }
+    } catch (e) {
+      _showErrorDialog(e.toString());
     }
-  } catch (e) {
-    _showErrorDialog(e.toString());
   }
-}
-
 
   // ✅ Register new user method (Unchanged, but no longer called by UI)
-  Future<void> register(String email, String password, BuildContext context) async {
+  Future<void> register(
+    String email,
+    String password,
+    BuildContext context,
+  ) async {
     try {
       await widget.account.create(
         userId: ID.unique(),
@@ -86,10 +98,10 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // ✅ Logout method (Unchanged)
+  // ✅ Logout method
   Future<void> logout() async {
     try {
-      await widget.account.deleteSession(sessionId: 'current');
+      await FirebaseAuth.instance.signOut();
       setState(() {
         loggedInUser = null;
       });
@@ -98,13 +110,19 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // ✅ Show success dialog (Unchanged)
-  void _showSuccessDialog(BuildContext context, String email, models.User user) {
+  // ✅ Show success dialog
+  void _showSuccessDialog(
+    BuildContext context,
+    String email,
+    models.User user,
+  ) {
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Text(
             'Succes!',
             style: TextStyle(fontWeight: FontWeight.bold),
@@ -117,9 +135,9 @@ class _LoginPageState extends State<LoginPage> {
                 context.pop(); // close the dialog
 
                 if (isAdmin) {
-                   context.goNamed(adminRouteName); // your admin route
+                  context.goNamed(adminRouteName); // your admin route
                 } else {
-                   context.goNamed(calendarRouteName);
+                  context.goNamed(calendarRouteName);
                 }
               },
               child: const Text('Continuă'),
@@ -130,14 +148,19 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  // ✅ Show error dialog (Unchanged)
+  // ✅ Show error dialog
   void _showErrorDialog(String message) {
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Eroare!', style: TextStyle(fontWeight: FontWeight.bold)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text(
+            'Eroare!',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           content: Text(message),
           actions: [
             TextButton(
@@ -150,7 +173,7 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  // ✅ Wire login to context (Unchanged)
+  // ✅ Wire login to context
   void _onSubmitLogin() {
     login(emailController.text, passwordController.text, context);
   }
@@ -209,38 +232,29 @@ class _LoginPageState extends State<LoginPage> {
         // The theme automatically handles all styling
         // backgroundColor: Colors.white,
         // elevation: 0,
-        title: const Text(
-  'EAST WOLF',
-  style: TextStyle(
-    fontSize: 39,
-  ),
-),
+        title: const Text('EAST WOLF', style: TextStyle(fontSize: 39)),
         // centerTitle: true, // Also handled by the theme
 
         // ⭐️ --- KEPT THE THEME TOGGLE BUTTON ---
         actions: [
           IconButton(
             icon: AnimatedSwitcher(
-  duration: const Duration(milliseconds: 400),
-  transitionBuilder: (child, animation) {
-    // Only fade, no rotation
-    return FadeTransition(opacity: animation, child: child);
-  },
-  child: theme.brightness == Brightness.dark
-      ? const Icon(
-            Icons.light_mode_outlined,
-            key: ValueKey('moonIcon'),
-          )
-        
-      : const Icon(
-          key: ValueKey('sun'),
-          Icons.dark_mode_outlined,
-        ),
-),
+              duration: const Duration(milliseconds: 400),
+              transitionBuilder: (child, animation) {
+                // Only fade, no rotation
+                return FadeTransition(opacity: animation, child: child);
+              },
+              child: theme.brightness == Brightness.dark
+                  ? const Icon(
+                      Icons.light_mode_outlined,
+                      key: ValueKey('moonIcon'),
+                    )
+                  : const Icon(key: ValueKey('sun'), Icons.dark_mode_outlined),
+            ),
 
             onPressed: () {
               // Call the cubit to toggle the theme
-            
+
               context.read<ThemeCubit>().toggleTheme();
             },
           ),
@@ -252,8 +266,10 @@ class _LoginPageState extends State<LoginPage> {
         child: SingleChildScrollView(
           // Padding vertical set to 16 since AppBar adds space
           child: Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 16.0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -267,17 +283,15 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 16), // Your new spacing
-
                 // 2. Title and Subtitle
                 Center(
                   // Your new layout
                   child: Text(
-  "Let's Log In.",
-  style: theme.textTheme.headlineSmall?.copyWith(
-    fontSize: 34,
-  ),
-)
-,
+                    "Let's Log In.",
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontSize: 34,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16), // Your new spacing
                 Center(
@@ -288,55 +302,54 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 52), // Your new spacing
-
                 // 3. Email Field
                 Text(
                   "Email Address",
                   style: theme.textTheme.titleMedium, // ⭐️ Use theme
                 ),
                 const SizedBox(height: 8),
-             // --- Email Field ---
-TextFormField(
-  controller: emailController,
-  keyboardType: TextInputType.emailAddress,
-  decoration: const InputDecoration(
-    hintText: "Enter your email...",
-    prefixIcon: Icon(Icons.email_outlined),
-    // ⭐️ No styling needed — uses inputDecorationTheme from your ThemeData
-  ),
-),
+                // --- Email Field ---
+                TextFormField(
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    hintText: "Enter your email...",
+                    prefixIcon: Icon(Icons.email_outlined),
+                    // ⭐️ No styling needed — uses inputDecorationTheme from your ThemeData
+                  ),
+                ),
 
-const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-// --- Password Label ---
-Text(
-  "Password",
-  style: theme.textTheme.titleMedium, // ⭐️ Uses themed text
-),
+                // --- Password Label ---
+                Text(
+                  "Password",
+                  style: theme.textTheme.titleMedium, // ⭐️ Uses themed text
+                ),
 
-const SizedBox(height: 8),
+                const SizedBox(height: 8),
 
-// --- Password Field ---
-TextFormField(
-  controller: passwordController,
-  obscureText: !_isPasswordVisible,
-  decoration: InputDecoration(
-    hintText: "Enter your password...",
-    prefixIcon: const Icon(Icons.lock_outline),
-    suffixIcon: IconButton(
-      icon: Icon(
-        _isPasswordVisible
-            ? Icons.visibility_off_outlined
-            : Icons.visibility_outlined,
-      ),
-      onPressed: () {
-        setState(() {
-          _isPasswordVisible = !_isPasswordVisible;
-        });
-      },
-    ),
-  ),
-),
+                // --- Password Field ---
+                TextFormField(
+                  controller: passwordController,
+                  obscureText: !_isPasswordVisible,
+                  decoration: InputDecoration(
+                    hintText: "Enter your password...",
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _isPasswordVisible
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _isPasswordVisible = !_isPasswordVisible;
+                        });
+                      },
+                    ),
+                  ),
+                ),
 
                 const SizedBox(height: 32),
 
@@ -364,22 +377,22 @@ TextFormField(
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                   Text(
-  "Don't have an account?",
-  style: theme.textTheme.bodyMedium?.copyWith(
-    // color: const Color.fromARGB(255, 251, 251, 251),
-    fontSize: 18,
-  ),
-),
+                    Text(
+                      "Don't have an account?",
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        // color: const Color.fromARGB(255, 251, 251, 251),
+                        fontSize: 18,
+                      ),
+                    ),
                     TextButton(
-                      onPressed: () => logout(
-                          ), // Your new action, ensure 'registrationRouteName' is imported
+                      onPressed: () =>
+                          logout(), // Your new action, ensure 'registrationRouteName' is imported
                       child: Text(
                         "Sign Up.",
                         style: theme.textTheme.bodyMedium?.copyWith(
                           // color: const Color.fromARGB(255, 211, 209, 209),
-    fontSize: 17,
-  )
+                          fontSize: 17,
+                        ),
                         // ⭐️ Style handled by theme
                       ),
                     ),
@@ -394,5 +407,3 @@ TextFormField(
     );
   }
 }
-
-
