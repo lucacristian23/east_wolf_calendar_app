@@ -1,6 +1,5 @@
-import 'package:appwrite/appwrite.dart';
-import 'package:east_wolf_calendar_app/app/config/environment.dart';
-import 'package:east_wolf_calendar_app/app/routing/app_router.dart';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/components.dart/holiday_admin_card.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday_record.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils.dart/snackbar_utils.dart';
@@ -21,23 +20,19 @@ class AllHolidaysAdminBox extends StatefulWidget {
 }
 
 class _AllHolidaysAdminBoxState extends State<AllHolidaysAdminBox> {
-  void approveHoliday(HolidayRecord holiday) async { 
-  final databases = Databases(client);
-
+ void approveHoliday(HolidayRecord holiday) async {
   try {
-    // 1️⃣ Perform async work (no UI or context usage here)
-    await databases.updateDocument(
-      databaseId: Environment.databaseId,
-      collectionId: Environment.collectionId,
-      documentId: holiday.id,
-      data: {
-        'isReviewed': true,
-        'isApproved': true,
-      },
-    );
+    // 1️⃣ Update document in Firestore
+    await FirebaseFirestore.instance
+        .collection('holidays')
+        .doc(holiday.id)
+        .update({
+      'isReviewed': true,
+      'isApproved': true,
+    });
 
-    // 2️⃣ Update local state (safe, since we're back in UI thread)
-    if (!mounted) return; // ✅ ensures context is still valid
+    // 2️⃣ Update local state safely
+    if (!mounted) return;
 
     setState(() {
       final index = widget.data.indexWhere((h) => h.id == holiday.id);
@@ -55,45 +50,36 @@ class _AllHolidaysAdminBoxState extends State<AllHolidaysAdminBox> {
       }
     });
 
-    // 3️⃣ Show success message (safe because we checked mounted)
-    // ScaffoldMessenger.of(context).showSnackBar(
-    //   SnackBar(content: Text('✅ Holiday approved for ${holiday.email}!')),
-    // );
-     showInstantSnackBar(
-    context,
-    '✅ Holiday approved for ${holiday.email}!',
-  );
-  } catch (e) {
-    if (!mounted) return; // ✅ again guard context usage
-    // ScaffoldMessenger.of(context).showSnackBar(
-    //   SnackBar(content: Text('❌ Error approving holiday: $e')),
-    // );
+    // 3️⃣ Show success message
     showInstantSnackBar(
-    context,
-    '❌ Error approving holiday: $e',
-  );
+      context,
+      '✅ Holiday approved for ${holiday.email}!',
+    );
+  } catch (e) {
+    if (!mounted) return;
+    showInstantSnackBar(
+      context,
+      '❌ Error approving holiday: $e',
+    );
   }
 }
 
-
-  void rejectHoliday(HolidayRecord holiday) async {
-  final databases = Databases(client); // Use your global Appwrite client
+void rejectHoliday(HolidayRecord holiday) async {
   try {
-    // Update the document in Appwrite
-    await databases.updateDocument(
-      databaseId: Environment.databaseId,
-      collectionId: Environment.collectionId,
-      documentId: holiday.id,
-      data: {
-        'isReviewed': true,
-        'isApproved': false,
-      },
-    );
+    // Update the document in Firestore
+    await FirebaseFirestore.instance
+        .collection('holidays')
+        .doc(holiday.id)
+        .update({
+      'isReviewed': true,
+      'isApproved': false,
+    });
 
     // Update UI and show feedback
-    setState(() {
+    if (!mounted) return;
 
-final index = widget.data.indexWhere((h) => h.id == holiday.id);
+    setState(() {
+      final index = widget.data.indexWhere((h) => h.id == holiday.id);
       if (index != -1) {
         widget.data[index] = HolidayRecord(
           id: holiday.id,
@@ -106,17 +92,17 @@ final index = widget.data.indexWhere((h) => h.id == holiday.id);
           isApproved: false,
         );
       }
-
-
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('🚫 Holiday rejected for ${holiday.email}!')),
-      );
     });
+
+    showInstantSnackBar(
+      context,
+      '🚫 Holiday rejected for ${holiday.email}!',
+    );
   } catch (e) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('❌ Error rejecting holiday: $e')),
+    showInstantSnackBar(
+      context,
+      '❌ Error rejecting holiday: $e',
     );
   }
 }

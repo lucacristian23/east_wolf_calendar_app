@@ -1,4 +1,5 @@
-import 'package:appwrite/appwrite.dart';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/domain.dart';
@@ -6,38 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:east_wolf_calendar_app/components.dart/components.dart';
 
-class AllFutureDaysPage extends StatefulWidget {
+class AllFutureDaysPage extends StatelessWidget {
   const AllFutureDaysPage({super.key});
-
-  @override
-  State<AllFutureDaysPage> createState() => _AllFutureDaysPageState();
-}
-
-class _AllFutureDaysPageState extends State<AllFutureDaysPage> {
-  Future<List<Holiday>> getUserHolidays(String userId) async {
-    try {
-      final databases = Databases(client);
-      final result = await databases.listDocuments(
-        databaseId: Environment.databaseId,
-        collectionId: Environment.collectionId,
-        queries: [Query.equal('userId', userId)],
-      );
-
-      return result.documents.map((doc) {
-        return Holiday(
-          id: doc.$id,
-          startDate: DateTime.parse(doc.data['startDate']),
-          endDate: DateTime.parse(doc.data['endDate']),
-          reason: doc.data['reason'],
-          isReviewed: doc.data['isReviewed'] ?? false,
-          isApproved: doc.data['isApproved'] ?? false,
-        );
-      }).toList();
-    } catch (e) {
-      debugPrint('Error fetching holidays: $e');
-      return [];
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,35 +20,24 @@ class _AllFutureDaysPageState extends State<AllFutureDaysPage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          "All Holidays",
+          "All Future Holidays",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: BlocBuilder<LoginCubit, LoginState>(
-          builder: (context, loginState) {
-            final user = loginState.user; 
-            final userId = user?.uid;
+        child: BlocBuilder<DataCubit, List<Holiday>>(
+          builder: (context, holidays) {
+            if (holidays.isEmpty) {
+              return const Center(
+                child: Text(
+                  "No future holidays found.",
+                  style: TextStyle(fontSize: 16),
+                ),
+              );
+            }
 
-            return SingleChildScrollView(
-              child: FutureBuilder<List<Holiday>>(
-                future: userId != null
-                    ? getUserHolidays(userId)
-                    : Future.value([]),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  } else if (snapshot.hasError) {
-                    return Text('Error: ${snapshot.error}');
-                  } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                    return const Text('No holidays found.');
-                  } else {
-                    return AllHolidaysBox(isFuture: false);
-                  }
-                },
-              ),
-            );
+            return AllHolidaysBox(isFuture: true);
           },
         ),
       ),

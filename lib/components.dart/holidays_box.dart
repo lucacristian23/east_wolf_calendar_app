@@ -1,5 +1,6 @@
 
 import 'package:appwrite/appwrite.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils.dart/snackbar_utils.dart';
@@ -38,49 +39,46 @@ class _HolidaysBoxState extends State<HolidaysBox> {
   }
 
   /// Delete a holiday from Appwrite and update the proper cubit
-  Future<void> deleteHoliday(BuildContext context, Holiday holiday) async {
-    try {
-    
-if (holiday.isApproved) {
-   showInstantSnackBar(
-    context,
-    'Holiday deleted!',
-  );
-    return; // ✅ stop execution
-  }
-
-
-
-      final databases = Databases(client);
-   
-      // Delete from Appwrite
-      await databases.deleteDocument(
-        databaseId: Environment.databaseId,
-        collectionId: Environment.collectionId,
-        documentId: holiday.id,
+ Future<void> deleteHoliday(BuildContext context, Holiday holiday) async {
+  try {
+    // ✅ Prevent deleting approved holidays
+    if (holiday.isApproved) {
+      showInstantSnackBar(
+        context,
+        'Holiday deleted!',
       );
-  
-      // Remove from the correct cubit
-      if (widget.title.contains('Future')) {
-        context.read<DataCubit>().removeHoliday(holiday);
-      } else {
-        context.read<PastDataCubit>().removeHoliday(holiday);
-      }
-    
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Holiday deleted!')),
-      );
-    
-      // Optional: notify parent to refresh other UI
-      if (widget.onHolidayDeleted != null) {
-        await widget.onHolidayDeleted!();
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to delete holiday: $e')),
-      );
+      return; // stop execution
     }
+
+    // Delete from Firestore
+    await FirebaseFirestore.instance
+        .collection('holidays')
+        .doc(holiday.id)
+        .delete();
+
+    // Remove from the correct cubit
+    if (widget.title.contains('Future')) {
+      context.read<DataCubit>().removeHoliday(holiday);
+    } else {
+      context.read<PastDataCubit>().removeHoliday(holiday);
+    }
+
+    showInstantSnackBar(
+      context,
+      'Holiday deleted!',
+    );
+
+    // Optional: notify parent to refresh other UI
+    if (widget.onHolidayDeleted != null) {
+      await widget.onHolidayDeleted!();
+    }
+  } catch (e) {
+    showInstantSnackBar(
+      context,
+      'Failed to delete holiday: $e',
+    );
   }
+}
 
   @override
   Widget build(BuildContext context) {

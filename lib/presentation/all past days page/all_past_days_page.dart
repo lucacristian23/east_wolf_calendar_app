@@ -1,5 +1,8 @@
 
+import 'package:east_wolf_calendar_app/bloc/bloc.dart';
+import 'package:east_wolf_calendar_app/domain/domain.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:east_wolf_calendar_app/components.dart/components.dart';
 
 class AllPastDaysPage extends StatelessWidget {
@@ -15,17 +18,25 @@ class AllPastDaysPage extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          "All Past Holidays",
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-          ),
+          "All Future Holidays",
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: SingleChildScrollView(
-          child: AllHolidaysBox(isFuture: false),
+        child: BlocBuilder<PastDataCubit, List<Holiday>>(
+          builder: (context, holidays) {
+            if (holidays.isEmpty) {
+              return const Center(
+                child: Text(
+                  "No future holidays found.",
+                  style: TextStyle(fontSize: 16),
+                ),
+              );
+            }
+
+            return AllHolidaysBox(isFuture: false);
+          },
         ),
       ),
     );

@@ -12,8 +12,8 @@ import 'package:east_wolf_calendar_app/components.dart/components.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class ProfilePage extends StatefulWidget {
-  final Account account;
-  const ProfilePage({super.key, required this.account});
+  
+  const ProfilePage({super.key});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -58,21 +58,24 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _logout(BuildContext context) async {
-    try {
-      await widget.account.deleteSession(sessionId: 'current');
-      context.read<LoginCubit>().logout();
-      if (mounted) context.goNamed('login');
-    } catch (e) {
-      if (mounted) {
-        // ScaffoldMessenger.of(context).showSnackBar(
-        //   SnackBar(content: Text('Logout failed: $e')),
-          showInstantSnackBar(
-    context,
-    'Error adding holiday: $e',
-  );
-      }
+  try {
+    // ✅ Sign out the user from Firebase
+    await FirebaseAuth.instance.signOut();
+
+    // ✅ Reset the login cubit state
+    context.read<LoginCubit>().logout();
+
+    // ✅ Navigate to login page
+    if (mounted) context.goNamed('login');
+
+    // Optional: show a success message
+    if (mounted) showInstantSnackBar(context, 'Logged out successfully.');
+  } catch (e) {
+    if (mounted) {
+      showInstantSnackBar(context, 'Logout failed: $e');
     }
   }
+}
 
   /// Calculates total days from both future and past holidays
   int getTotalDays(BuildContext context) {

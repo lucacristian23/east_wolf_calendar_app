@@ -9,8 +9,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class LoginPage extends StatefulWidget {
-  final Account account; // Assuming Account is your Appwrite account service
-  const LoginPage({super.key, required this.account});
+   // Assuming Account is your Appwrite account service
+  const LoginPage({super.key,});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -81,22 +81,22 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   // ✅ Register new user method (Unchanged, but no longer called by UI)
-  Future<void> register(
-    String email,
-    String password,
-    BuildContext context,
-  ) async {
-    try {
-      await widget.account.create(
-        userId: ID.unique(),
-        email: email,
-        password: password,
-      );
-      await login(email, password, context);
-    } catch (e) {
-      _showErrorDialog(e.toString());
-    }
-  }
+  // Future<void> register(
+  //   String email,
+  //   String password,
+  //   BuildContext context,
+  // ) async {
+  //   try {
+  //     await widget.account.create(
+  //       userId: ID.unique(),
+  //       email: email,
+  //       password: password,
+  //     );
+  //     await login(email, password, context);
+  //   } catch (e) {
+  //     _showErrorDialog(e.toString());
+  //   }
+  // }
 
   // ✅ Logout method
   Future<void> logout() async {

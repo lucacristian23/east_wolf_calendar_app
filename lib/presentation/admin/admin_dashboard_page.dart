@@ -1,17 +1,18 @@
 import 'package:appwrite/appwrite.dart';
-import 'package:appwrite/models.dart' as models;
-import 'package:east_wolf_calendar_app/app/config/environment.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/bloc/login_cubit/login_cubit.dart';
 import 'package:east_wolf_calendar_app/components.dart/components.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday_record.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils.dart/snackbar_utils.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 class AdminDashboardPage extends StatefulWidget {
-  final Account account;
+  
 
-  const AdminDashboardPage({super.key, required this.account});
+  const AdminDashboardPage({super.key});
 
   @override
   State<AdminDashboardPage> createState() => _AdminDashboardPageState();
@@ -33,20 +34,22 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   /// Fetch all holidays from Appwrite
   Future<List<HolidayRecord>> getAllHolidays() async {
-    try {
-      final databases = Databases(widget.account.client);
-      final result = await databases.listDocuments(
-        databaseId: Environment.databaseId,
-        collectionId: Environment.collectionId,
-      );
-      return result.documents
-          .map((doc) => HolidayRecord.fromMap(doc.data, doc.$id))
-          .toList();
-    } catch (e) {
-      debugPrint('Error fetching all holidays: $e');
-      return [];
-    }
+  try {
+    // Get the Firestore instance
+    final querySnapshot = await FirebaseFirestore.instance
+        .collection('holidays')
+        .get();
+
+    // Map each document to HolidayRecord
+    return querySnapshot.docs
+        .map((doc) => HolidayRecord.fromMap(doc.data(), doc.id))
+        .toList();
+  } catch (e) {
+    debugPrint('Error fetching all holidays: $e');
+    return [];
   }
+}
+
 
   /// Show confirmation dialog before logging out
   Future<void> _confirmLogout(BuildContext context) async {
@@ -81,18 +84,24 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   /// Logout and navigate to login page
   Future<void> _logout(BuildContext context) async {
-    try {
-      await widget.account.deleteSession(sessionId: 'current');
-      context.read<LoginCubit>().logout();
-      if (mounted) context.goNamed('login');
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Logout failed: $e')),
-        );
-      }
+  try {
+    // ✅ Sign out the user from Firebase
+    await FirebaseAuth.instance.signOut();
+
+    // ✅ Reset the login cubit state
+    context.read<LoginCubit>().logout();
+
+    // ✅ Navigate to login page
+    if (mounted) context.goNamed('login');
+
+    // Optional: show a success message
+    if (mounted) showInstantSnackBar(context, 'Logged out successfully.');
+  } catch (e) {
+    if (mounted) {
+      showInstantSnackBar(context, 'Logout failed: $e');
     }
   }
+}
 
   @override
   Widget build(BuildContext context) {
