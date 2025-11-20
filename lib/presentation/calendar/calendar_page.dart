@@ -1,4 +1,3 @@
-
 import 'package:appwrite/appwrite.dart';
 import 'package:appwrite/models.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -10,8 +9,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scrollable_clean_calendar/controllers/clean_calendar_controller.dart';
 import 'package:east_wolf_calendar_app/components.dart/components.dart';
-
-
 
 DateTime getLastDayOfMonth(DateTime date) {
   DateTime firstDayNextMonth = (date.month < 12)
@@ -39,8 +36,10 @@ class CalendarPageState extends State<CalendarPage> {
   // final List<int> _months = List.generate(12, (index) => index + 1);
   late DateTime _initialMinDate;
   late int _initialYear;
-  final List<int> _years =
-      List.generate(20, (index) => DateTime.now().year - 10 + index);
+  final List<int> _years = List.generate(
+    20,
+    (index) => DateTime.now().year - 10 + index,
+  );
 
   bool _holidaysLoaded = false;
 
@@ -61,119 +60,118 @@ class CalendarPageState extends State<CalendarPage> {
     super.dispose();
   }
 
- Future<void> _fetchHolidaysOnce() async {
-  if (!mounted || _holidaysLoaded) return;
-  _holidaysLoaded = true;
+  Future<void> _fetchHolidaysOnce() async {
+    if (!mounted || _holidaysLoaded) return;
+    _holidaysLoaded = true;
 
-  final user = context.read<LoginCubit>().state.user;
-  final userId = user?.uid;
-  if (userId == null) return;
+    final user = context.read<LoginCubit>().state.user;
+    final userId = user?.uid;
+    if (userId == null) return;
 
-  try {
-    // 1️⃣ Load holidays from Firestore
-    final querySnapshot = await FirebaseFirestore.instance
-        .collection('holidays')
-        .where('userId', isEqualTo: userId)
-        .get();
+    try {
+      // 1️⃣ Load holidays from Firestore
+      final querySnapshot = await FirebaseFirestore.instance
+          .collection('holidays')
+          .where('userId', isEqualTo: userId)
+          .get();
 
-    // 2️⃣ Convert docs → Holiday
-    final holidays = querySnapshot.docs.map((doc) {
-      final data = doc.data();
+      // 2️⃣ Convert docs → Holiday
+      final holidays = querySnapshot.docs.map((doc) {
+        final data = doc.data();
 
-      return Holiday(
-        id: doc.id,
-        startDate: DateTime.parse(data['startDate']),
-        endDate: DateTime.parse(data['endDate']),
-        reason: data['reason'],
-        isReviewed: data['isReviewed'] ?? false,
-        isApproved: data['isApproved'] ?? false,
+        return Holiday(
+          id: doc.id,
+          startDate: DateTime.parse(data['startDate']),
+          endDate: DateTime.parse(data['endDate']),
+          reason: data['reason'],
+          isReviewed: data['isReviewed'] ?? false,
+          isApproved: data['isApproved'] ?? false,
+        );
+      }).toList();
+
+      // 3️⃣ Split into future + past holidays
+      final now = DateTime.now();
+
+      final futureHolidays = holidays
+          .where(
+            (h) => h.endDate.isAfter(now) || h.endDate.isAtSameMomentAs(now),
+          )
+          .toList();
+
+      final pastHolidays = holidays
+          .where((h) => h.endDate.isBefore(now))
+          .toList();
+
+      // 4️⃣ Update cubits
+      final dataCubit = context.read<DataCubit>();
+      final pastDataCubit = context.read<PastDataCubit>();
+
+      dataCubit.updateData(futureHolidays);
+      pastDataCubit.updateData(pastHolidays);
+
+      debugPrint(
+        '✅ Loaded ${futureHolidays.length} future holidays and '
+        '${pastHolidays.length} past holidays.',
       );
-    }).toList();
-
-    // 3️⃣ Split into future + past holidays
-    final now = DateTime(2026, 1, 1);
-
-    final futureHolidays = holidays
-        .where((h) => h.endDate.isAfter(now) || h.endDate.isAtSameMomentAs(now))
-        .toList();
-
-    final pastHolidays = holidays
-        .where((h) => h.endDate.isBefore(now))
-        .toList();
-
-    // 4️⃣ Update cubits
-    final dataCubit = context.read<DataCubit>();
-    final pastDataCubit = context.read<PastDataCubit>();
-
-    dataCubit.updateData(futureHolidays);
-    pastDataCubit.updateData(pastHolidays);
-
-    debugPrint(
-      '✅ Loaded ${futureHolidays.length} future holidays and '
-      '${pastHolidays.length} past holidays.',
-    );
-
-  } catch (e) {
-    debugPrint('❌ Error fetching holidays: $e');
+    } catch (e) {
+      debugPrint('❌ Error fetching holidays: $e');
+    }
   }
-}
 
   DateTime getLastDayOfYear(DateTime date) {
     return DateTime(date.year + 1, 1, 0);
   }
 
   CleanCalendarController _createControllerForMonth(DateTime month) {
-    DateTime effectiveMinDate =
-        (month.year > _initialYear) ? DateTime(month.year, 1, 1) : _initialMinDate;
+    DateTime effectiveMinDate = (month.year > _initialYear)
+        ? DateTime(month.year, 1, 1)
+        : _initialMinDate;
 
     return CleanCalendarController(
       minDate: effectiveMinDate,
       maxDate: getLastDayOfYear(month),
       onDayTapped: (date) {
-       setState(() {
-  // Case 1: Third click → reset everything
-  if (firstSelectedDate != null && secondSelectedDate != null) {
-  
+        setState(() {
+          // Case 1: Third click → reset everything
+          if (firstSelectedDate != null && secondSelectedDate != null) {
+            firstSelectedDate = null;
+            secondSelectedDate = null;
+            alreadySelected = false;
+            return;
+          }
 
-    firstSelectedDate = null;
-    secondSelectedDate = null;
-    alreadySelected = false;
-    return;
-  }
+          // Case 2: First click → select first date
+          if (firstSelectedDate == null) {
+            firstSelectedDate = date;
+            alreadySelected = true;
 
-  // Case 2: First click → select first date
-  if (firstSelectedDate == null) {
-    firstSelectedDate = date;
-    alreadySelected = true;
-   
-    return;
-  }
+            return;
+          }
 
-  // Case 3: Second click
-  if (secondSelectedDate == null) {
-    // ✅ New behavior: if user taps the same date again → treat as one-day holiday
-    if (date == firstSelectedDate) {
-      secondSelectedDate = date;
-      alreadySelected = true;
-     
-      return;
-    }
+          // Case 3: Second click
+          if (secondSelectedDate == null) {
+            // ✅ New behavior: if user taps the same date again → treat as one-day holiday
+            if (date == firstSelectedDate) {
+              secondSelectedDate = date;
+              alreadySelected = true;
 
-    // Normal second-day selection
-    secondSelectedDate = date;
-    alreadySelected = true;
-  
-    return;
-  }
+              return;
+            }
 
-  // Case 4: Deselecting a date manually
-  if (date == firstSelectedDate || date == secondSelectedDate) {
-   
-    firstSelectedDate = null;
-    secondSelectedDate = null;
-    alreadySelected = false;
-  }
-});
+            // Normal second-day selection
+            secondSelectedDate = date;
+            alreadySelected = true;
+
+            return;
+          }
+
+          // Case 4: Deselecting a date manually
+          if (date == firstSelectedDate || date == secondSelectedDate) {
+            firstSelectedDate = null;
+            secondSelectedDate = null;
+            alreadySelected = false;
+          }
+        });
       },
       onRangeSelected: (firstDate, secondDate) {},
       weekdayStart: DateTime.monday,
@@ -181,13 +179,12 @@ class CalendarPageState extends State<CalendarPage> {
   }
 
   void _updateCalendar(int year) {
-  setState(() {
-    _currentMonth = DateTime(year, _currentMonth.month, 1);
-    _calendarController.jumpToMonth(date: _currentMonth);
-    _calendarController = _createControllerForMonth(_currentMonth);
-  });
-}
-
+    setState(() {
+      _currentMonth = DateTime(year, _currentMonth.month, 1);
+      _calendarController.jumpToMonth(date: _currentMonth);
+      _calendarController = _createControllerForMonth(_currentMonth);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -202,19 +199,19 @@ class CalendarPageState extends State<CalendarPage> {
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
             ),
-           Positioned(
-  right: 0,
-  child: CustomButton(
-    onPressed: () => context.pushNamed(profileRouteName),
-    width: 80,
-    borderRadius: 22,
-    child: const Icon(
-      Icons.person_outline,
-      size: 20, // adjust to fit the button
-      color: Colors.white, // or theme.color
-    ),
-  ),
-),
+            Positioned(
+              right: 0,
+              child: CustomButton(
+                onPressed: () => context.pushNamed(profileRouteName),
+                width: 80,
+                borderRadius: 22,
+                child: const Icon(
+                  Icons.person_outline,
+                  size: 20,
+                  color: Colors.white,
+                ),
+              ),
+            ),
           ],
         ),
         automaticallyImplyLeading: false,
@@ -226,28 +223,39 @@ class CalendarPageState extends State<CalendarPage> {
           children: [
             const SizedBox(height: 16),
             DropdownButtons(
-  currentMonth: _currentMonth,
-  years: _years,
-  onUpdateCalendar: _updateCalendar,
-  width: 150, // customize width
-),
+              currentMonth: _currentMonth,
+              years: _years,
+              onUpdateCalendar: _updateCalendar,
+              width: 150,
+            ),
             const SizedBox(height: 16),
+
+            // Listen to both future and past holiday cubits
             BlocBuilder<DataCubit, List<Holiday>>(
-              builder: (context, holidays) {
-                return Calendar(
-                  calendarController: _calendarController,
-                  holidays: holidays,
-                  firstSelectedDate: firstSelectedDate,
-                  secondSelectedDate: secondSelectedDate,
+              builder: (context, futureHolidays) {
+                return BlocBuilder<PastDataCubit, List<Holiday>>(
+                  builder: (context, pastHolidays) {
+                    // Combine both lists
+                    final allHolidays = [...futureHolidays, ...pastHolidays];
+
+                    return Calendar(
+                      calendarController: _calendarController,
+                      holidays: allHolidays,
+                      firstSelectedDate: firstSelectedDate,
+                      secondSelectedDate: secondSelectedDate,
+                    );
+                  },
                 );
               },
             ),
+
             const SizedBox(height: 16),
             // PrevAndNextButtons(
             //   previousMonth: _previousMonth,
             //   nextMonth: _nextMonth,
             // ),
             const SizedBox(height: 16),
+
             if (firstSelectedDate != null && secondSelectedDate != null) ...[
               ReasonInput(controller: reasonController),
               ConfirmButton(
@@ -262,10 +270,3 @@ class CalendarPageState extends State<CalendarPage> {
     );
   }
 }
-
-
-
-
-
-
-

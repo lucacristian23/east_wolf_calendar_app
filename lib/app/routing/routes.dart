@@ -17,5 +17,5 @@ const calendarRouteName = 'calendar';
 const adminRouteName = 'adminDashboard';
 const profileRouteName = 'profile';
 const allFutureDaysRouteName = 'allFutureDays';
-const allPastDaysRouteName = 'pastFutureDays';
+const allPastDaysRouteName = 'allPastDays';
 const registrationRouteName = 'registration';
