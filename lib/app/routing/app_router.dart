@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -13,7 +14,7 @@ GoRouter appRouter(BuildContext context) {
       FirebaseAuth.instance.authStateChanges(),
     ),
     initialLocation: '/',
-    redirect: (context, state) {
+    redirect: (context, state) async {
       final user = FirebaseAuth.instance.currentUser;
       final isLoggedIn = user != null;
 
@@ -42,6 +43,17 @@ GoRouter appRouter(BuildContext context) {
 
         // If they try to force access to a private route, kick them back to Login.
         return '/';
+      }
+
+      DocumentSnapshot userDoc = await FirebaseFirestore.instance
+          .collection("users")
+          .doc(user.uid)
+          .get();
+
+      final role = userDoc['role'] ?? "user";
+
+      if (role == "admin") {
+        return '/admin'; // Already on /registration
       }
 
       // 3. User IS Logged In AND Verified

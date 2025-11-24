@@ -278,7 +278,7 @@ class CalendarPageState extends State<CalendarPage> {
             ),
 
             const SizedBox(height: 16),
-           
+
             const SizedBox(height: 16),
 
             if (firstSelectedDate != null && secondSelectedDate != null) ...[

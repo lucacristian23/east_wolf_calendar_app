@@ -266,6 +266,9 @@ class HolidayCard extends StatelessWidget {
     final endStr =
         '${holiday.endDate.day}/${holiday.endDate.month}/${holiday.endDate.year}';
 
+final isDarkMode =  Theme.of(context).brightness == Brightness.dark;
+
+
     return Slidable(
       key: ValueKey(holiday.id), // Use the unique ID for the key
       endActionPane: ActionPane(
@@ -342,9 +345,12 @@ class HolidayCard extends StatelessWidget {
                   ),
                   Text(
                     startStr,
-                    style: const TextStyle(
+                    style:  TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
+                      color:  isDarkMode
+        ? const Color.fromARGB(255, 238, 234, 234)
+        : const Color.fromARGB(255, 0, 0, 0),
                     ),
                   ),
                 ],
@@ -361,9 +367,12 @@ class HolidayCard extends StatelessWidget {
                   ),
                   Text(
                     endStr,
-                    style: const TextStyle(
+                    style:  TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
+                      color:  isDarkMode
+        ? const Color.fromARGB(255, 238, 234, 234)
+        :  const Color.fromARGB(255, 0, 0, 0),
                     ),
                   ),
                 ],

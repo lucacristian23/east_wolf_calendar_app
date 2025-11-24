@@ -32,26 +32,25 @@ class _HolidaysBoxState extends State<HolidaysBox> {
   Color _getHolidayCardColor(Holiday holiday) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
-    // 1. PENDING (Blue)
+    // 1. PENDING (Blue/Indigo)
     if (!holiday.isReviewed) {
-      return isDarkMode
-          ? const Color.fromARGB(255, 192, 219, 255) // Deep Slate Blue (Dark Mode)
-          : const Color(0xFFD4E4F7); // Soft Crisp Blue (Light Mode)
+      return isDarkMode 
+          ? const Color(0xFF283593) // Deep Indigo (Dark Mode) - Fits purple background well
+          : const Color.fromARGB(255, 183, 204, 229); // Soft Crisp Blue (Light Mode)
     }
-
-    // 2. APPROVED (Green)
+    
+    // 2. APPROVED (Green/Teal)
     if (holiday.isApproved) {
-      return isDarkMode
-          ? const Color(0xFF1B4D3E) // Deep Forest/Emerald (Dark Mode)
-          : const Color(0xFFD7F0DD); // Soft Mint Green (Light Mode)
+      return isDarkMode 
+          ? const Color(0xFF00695C) // Rich Teal (Dark Mode) - Better contrast than forest green
+          : const Color.fromARGB(255, 159, 229, 176); // Soft Mint Green (Light Mode)
     }
-
-    // 3. REJECTED (Red)
-    return isDarkMode
-        ? const Color(0xFF4A1B1B) // Deep Burgundy (Dark Mode)
-        : const Color(0xFFFAD4D4); // Soft Rose (Light Mode)
+    
+    // 3. REJECTED (Red/Ruby)
+    return isDarkMode 
+        ? const Color(0xFF880E4F) // Deep Ruby/Burgundy (Dark Mode) - Looks premium on purple
+        : const Color.fromARGB(255, 244, 165, 165); // Soft Rose (Light Mode)
   }
-
   /// Delete a holiday from Appwrite and update the proper cubit
   Future<void> deleteHoliday(BuildContext context, Holiday holiday) async {
     try {
@@ -86,6 +85,9 @@ class _HolidaysBoxState extends State<HolidaysBox> {
 
   @override
   Widget build(BuildContext context) {
+
+final isDarkMode =  Theme.of(context).brightness == Brightness.dark;
+
     if (widget.data.isEmpty) {
       return const Center(child: Text('No holidays booked.'));
     }
@@ -121,18 +123,18 @@ class _HolidaysBoxState extends State<HolidaysBox> {
   style: TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.bold,
-    color: Theme.of(context).brightness == Brightness.dark
-        ? Colors.grey.shade300
-        : Colors.white,
+    color:  isDarkMode
+        ? const Color.fromARGB(255, 238, 234, 234)
+        : const Color.fromARGB(255, 0, 0, 0),
   ),
 ),
               TextButton(
                 onPressed: () => context.pushNamed(widget.routeName),
                 child:  Text(
                   'See all',
-                  style: TextStyle(fontSize: 14,  color: Theme.of(context).brightness == Brightness.dark
-        ? Colors.grey.shade300
-        : Colors.white,),
+                  style: TextStyle(fontSize: 16,  color:  isDarkMode
+        ? const Color.fromARGB(255, 238, 234, 234)
+        : const Color.fromARGB(255, 0, 0, 0),),
                 ),
               ),
             ],

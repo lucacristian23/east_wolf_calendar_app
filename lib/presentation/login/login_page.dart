@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -65,24 +65,9 @@ class _LoginPageState extends State<LoginPage> {
         return; // Stop execution
       }
 
-      // 3. Fetch user role from Firestore
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
-          .collection("users")
-          .doc(user.uid)
-          .get();
-
-      final role = userDoc['role'] ?? "user";
-
-      // 4. Update LoginCubit
+      // 3. Update LoginCubit
       if (context.mounted) {
         context.read<LoginCubit>().setUser(user);
-
-        // 5. Navigate according to Firestore role
-        if (role == "admin") {
-          context.goNamed(adminRouteName);
-        } else {
-          context.goNamed(calendarRouteName);
-        }
       }
     } on FirebaseAuthException catch (e) {
       setState(() {
