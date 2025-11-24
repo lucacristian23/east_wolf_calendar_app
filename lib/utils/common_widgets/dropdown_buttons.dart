@@ -1,4 +1,4 @@
-  import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 class DropdownButtons extends StatelessWidget {
   final DateTime currentMonth;
@@ -24,10 +24,8 @@ class DropdownButtons extends StatelessWidget {
           value: currentMonth.year,
           items: years
               .map(
-                (year) => DropdownMenuItem(
-                  value: year,
-                  child: Text(year.toString()),
-                ),
+                (year) =>
+                    DropdownMenuItem(value: year, child: Text(year.toString())),
               )
               .toList(),
           onChanged: (year) {
@@ -58,21 +56,7 @@ class DropdownButtons extends StatelessWidget {
                 (month) => DropdownMenuItem(
                   value: month,
                   child: Text(
-                    "$month - ${[
-                      '',
-                      'January',
-                      'February',
-                      'March',
-                      'April',
-                      'May',
-                      'June',
-                      'July',
-                      'August',
-                      'September',
-                      'October',
-                      'November',
-                      'December'
-                    ][month]}",
+                    "$month - ${['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][month]}",
                   ),
                 ),
               )

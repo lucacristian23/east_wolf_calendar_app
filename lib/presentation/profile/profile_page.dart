@@ -1,6 +1,4 @@
 
-import 'package:appwrite/appwrite.dart';
-import 'package:appwrite/models.dart' as models;
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
@@ -12,7 +10,6 @@ import 'package:east_wolf_calendar_app/components.dart/components.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class ProfilePage extends StatefulWidget {
-  
   const ProfilePage({super.key});
 
   @override
@@ -25,7 +22,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
-   final user = context.read<LoginCubit>().state.user;
+    final user = context.read<LoginCubit>().state.user;
     if (user != null) {
       loggedInUser = user;
     }
@@ -37,14 +34,16 @@ class _ProfilePageState extends State<ProfilePage> {
       builder: (context) => AlertDialog(
         title: const Text('Confirm Logout'),
         content: const Text('Are you sure you want to log out?'),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Yes, log out'),
           ),
@@ -58,38 +57,38 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _logout(BuildContext context) async {
-  try {
-    // ✅ Sign out the user from Firebase
-    await FirebaseAuth.instance.signOut();
-
-    // ✅ Reset the login cubit state
-    context.read<LoginCubit>().logout();
-
-    // ✅ Navigate to login page
-    if (mounted) context.goNamed('login');
-
-    // Optional: show a success message
-    if (mounted) showInstantSnackBar(context, 'Logged out successfully.');
-  } catch (e) {
-    if (mounted) {
-      showInstantSnackBar(context, 'Logout failed: $e');
+    try {
+      await FirebaseAuth.instance.signOut();
+      context.read<LoginCubit>().logout();
+      if (mounted) context.goNamed('login');
+      if (mounted) showInstantSnackBar(context, 'Logged out successfully.');
+    } catch (e) {
+      if (mounted) {
+        showInstantSnackBar(context, 'Logout failed: $e');
+      }
     }
   }
-}
 
-  /// Calculates total days from both future and past holidays
   int getTotalDays(BuildContext context) {
     final futureHolidays = context.read<DataCubit>().state;
     final pastHolidays = context.read<PastDataCubit>().state;
 
-    int sumDays(List<Holiday> holidays) =>
-        holidays.fold(0, (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1);
+    int sumDays(List<Holiday> holidays) => holidays.fold(
+        0, (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1);
 
     return sumDays(futureHolidays) + sumDays(pastHolidays);
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+
+    // ⭐️ UNIFIED PURPLE THEME COLORS
+    final boxBackgroundColor = isDarkMode 
+        ? const Color(0xFF2A1635) // Deep rich plum for Dark Mode
+        : const Color(0xFFF3E5F5); // Soft Lavender for Light Mode
+
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
@@ -103,6 +102,23 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         actions: [
           IconButton(
+            icon: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 400),
+              transitionBuilder: (child, animation) {
+                return FadeTransition(opacity: animation, child: child);
+              },
+              child: isDarkMode
+                  ? const Icon(
+                      Icons.light_mode_outlined,
+                      key: ValueKey('moonIcon'),
+                    )
+                  : const Icon(key: ValueKey('sun'), Icons.dark_mode_outlined),
+            ),
+            onPressed: () {
+              context.read<ThemeCubit>().toggleTheme();
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',
             onPressed: () => _confirmLogout(context),
@@ -115,17 +131,19 @@ class _ProfilePageState extends State<ProfilePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Email',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               BlocBuilder<LoginCubit, LoginState>(
                 builder: (context, state) {
-                 final user = state.user as User?; 
+                  final user = state.user as User?;
                   return Text(
                     user?.email ?? 'No email set',
-                    style: const TextStyle(fontSize: 14, color: Colors.black87),
+                    style: const TextStyle(fontSize: 14),
                   );
                 },
               ),
@@ -135,7 +153,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // ✅ Reactive StatBubbles: rebuild on any cubit update
                         BlocBuilder<DataCubit, List<Holiday>>(
                           builder: (context, futureHolidays) {
                             return BlocBuilder<PastDataCubit, List<Holiday>>(
@@ -162,25 +179,31 @@ class _ProfilePageState extends State<ProfilePage> {
                                       ],
                                     ),
                                     const SizedBox(height: 20),
+                                    
+                                    // ⭐️ FUTURE HOLIDAYS BOX
                                     HolidaysBox(
                                       title: 'Future Days Off',
                                       data: futureHolidays,
                                       routeName: allFutureDaysRouteName,
-                                      backgroundColorCard:
-                                          const Color.fromARGB(255, 211, 242, 218),
+                                      backgroundColorCard: boxBackgroundColor,
                                     ),
+                                    
                                     const SizedBox(height: 20),
+                                    
                                     if (pastHolidays.isEmpty)
-                                      const Center(
-                                        child: Text('No past holidays booked.'),
+                                      Center(
+                                        child: Text(
+                                          'No past holidays booked.',
+                                          style: theme.textTheme.bodyMedium,
+                                        ),
                                       )
                                     else
+                                      // ⭐️ PAST HOLIDAYS BOX
                                       HolidaysBox(
                                         title: 'Past Days Off',
                                         data: pastHolidays,
                                         routeName: allPastDaysRouteName,
-                                        backgroundColorCard:
-                                            const Color.fromARGB(255, 243, 220, 227),
+                                        backgroundColorCard: boxBackgroundColor,
                                       ),
                                   ],
                                 );
@@ -197,7 +220,3 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 }
-
-
-
-

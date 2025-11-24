@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:go_router/go_router.dart'; 
 import 'firebase_options.dart';
 import 'bloc/bloc.dart';
 
@@ -40,8 +41,24 @@ void main() async {
   );
 }
 
-class MainApp extends StatelessWidget {
+
+class MainApp extends StatefulWidget {
   const MainApp({super.key});
+
+  @override
+  State<MainApp> createState() => _MainAppState();
+}
+
+class _MainAppState extends State<MainApp> {
+  // ⭐️ 1. Hold the router instance so it persists across rebuilds
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    // ⭐️ 2. Initialize it ONLY ONCE here
+    _router = appRouter(context);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +66,7 @@ class MainApp extends StatelessWidget {
       builder: (context, isDarkMode) {
         return MaterialApp.router(
           debugShowCheckedModeBanner: false,
-          routerConfig: appRouter(context),
+          routerConfig: _router,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,

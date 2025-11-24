@@ -1,4 +1,3 @@
-
 import 'package:east_wolf_calendar_app/domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'holiday_card.dart'; // The individual HolidayCard widget
@@ -8,7 +7,7 @@ class HolidaysBox extends StatefulWidget {
   final String title; // e.g., 'Future Days Off' or 'Past Holidays'
   final List<Holiday> data;
   final String urlRoute; // new parameter
-final Color backgroundColorCard;
+  final Color backgroundColorCard;
 
   const HolidaysBox({
     super.key,
@@ -23,13 +22,14 @@ final Color backgroundColorCard;
 }
 
 class _HolidaysBoxState extends State<HolidaysBox> {
- void deleteHoliday(Holiday holiday) {
+  void deleteHoliday(Holiday holiday) {
     setState(() {
-       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Holiday deleted!')),
-        );
-      widget.data.removeWhere((h) =>
-          h.startDate == holiday.startDate && h.endDate == holiday.endDate);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Holiday deleted!')));
+      widget.data.removeWhere(
+        (h) => h.startDate == holiday.startDate && h.endDate == holiday.endDate,
+      );
     });
   }
 
@@ -47,11 +47,7 @@ class _HolidaysBoxState extends State<HolidaysBox> {
         color: Colors.grey[100],
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -74,10 +70,7 @@ class _HolidaysBoxState extends State<HolidaysBox> {
                 onPressed: () => GoRouter.of(context).go(widget.urlRoute),
                 child: const Text(
                   'See all',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.blue,
-                  ),
+                  style: TextStyle(fontSize: 14, color: Colors.blue),
                 ),
               ),
             ],
@@ -88,7 +81,11 @@ class _HolidaysBoxState extends State<HolidaysBox> {
           ...displayedHolidays.map(
             (h) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: HolidayCard(holiday: h, onDelete: deleteHoliday, backgroundColor: widget.backgroundColorCard   ),
+              child: HolidayCard(
+                holiday: h,
+                onDelete: deleteHoliday,
+                backgroundColor: widget.backgroundColorCard,
+              ),
             ),
           ),
         ],

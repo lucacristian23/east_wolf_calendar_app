@@ -33,9 +33,26 @@ class HolidaysBox extends StatefulWidget {
 class _HolidaysBoxState extends State<HolidaysBox> {
   /// Determine the card color based on review/approval status
   Color _getHolidayCardColor(Holiday holiday) {
-    if (!holiday.isReviewed) return Colors.blue.shade100;
-    if (holiday.isApproved) return Colors.green.shade100;
-    return Colors.red.shade100;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    // 1. PENDING (Blue)
+    if (!holiday.isReviewed) {
+      return isDarkMode 
+          ? const Color(0xFF1E3A5F) // Deep Slate Blue (Dark Mode)
+          : const Color(0xFFD4E4F7); // Soft Crisp Blue (Light Mode)
+    }
+    
+    // 2. APPROVED (Green)
+    if (holiday.isApproved) {
+      return isDarkMode
+          ? const Color(0xFF1B4D3E) // Deep Forest/Emerald (Dark Mode)
+          : const Color(0xFFD7F0DD); // Soft Mint Green (Light Mode)
+    }
+    
+    // 3. REJECTED (Red)
+    return isDarkMode 
+        ? const Color(0xFF4A1B1B) // Deep Burgundy (Dark Mode)
+        : const Color(0xFFFAD4D4); // Soft Rose (Light Mode)
   }
 
   /// Delete a holiday from Appwrite and update the proper cubit

@@ -5,7 +5,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 class HolidayCard extends StatelessWidget {
   final Holiday holiday;
   final void Function(Holiday) onDelete;
-  final Color backgroundColor; 
+  final Color backgroundColor;
 
   const HolidayCard({
     super.key,
@@ -29,7 +29,7 @@ class HolidayCard extends StatelessWidget {
         children: [
           //  Edit button
           SlidableAction(
-           onPressed: (_) {},
+            onPressed: (_) {},
             backgroundColor: const Color(0xFFE9881F),
             foregroundColor: Colors.white,
             icon: Icons.edit,
@@ -117,7 +117,7 @@ class HolidayCard extends StatelessWidget {
         child: Container(
           width: double.infinity,
           height: 60,
-          color: backgroundColor, // 
+          color: backgroundColor, //
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -134,7 +134,9 @@ class HolidayCard extends StatelessWidget {
                   Text(
                     startStr,
                     style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.bold),
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
@@ -151,7 +153,9 @@ class HolidayCard extends StatelessWidget {
                   Text(
                     endStr,
                     style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.bold),
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),

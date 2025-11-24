@@ -1,5 +1,4 @@
-import 'package:appwrite/appwrite.dart';
-import 'package:appwrite/models.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
@@ -188,19 +187,47 @@ class CalendarPageState extends State<CalendarPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
-        title: Stack(
-          alignment: Alignment.center,
-          children: [
-            const Center(
-              child: Text(
-                "Calendar",
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-            ),
-            Positioned(
-              right: 0,
+        centerTitle: true,
+        automaticallyImplyLeading: false, // We provide our own leading
+
+        // ⭐️ 1. Theme Toggle on the LEFT (Leading)
+        leading: IconButton(
+          icon: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 400),
+            transitionBuilder: (child, animation) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+            child: isDarkMode
+                ? const Icon(
+                    Icons.light_mode_outlined,
+                    key: ValueKey('moonIcon'),
+                  )
+                : const Icon(
+                    Icons.dark_mode_outlined,
+                    key: ValueKey('sun'),
+                  ),
+          ),
+          onPressed: () {
+            context.read<ThemeCubit>().toggleTheme();
+          },
+        ),
+
+        // ⭐️ 2. Standard Title
+        title: const Text(
+          "Calendar",
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+
+        // ⭐️ 3. Profile Button on the RIGHT (Actions)
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: Center(
               child: CustomButton(
                 onPressed: () => context.pushNamed(profileRouteName),
                 width: 80,
@@ -212,9 +239,8 @@ class CalendarPageState extends State<CalendarPage> {
                 ),
               ),
             ),
-          ],
-        ),
-        automaticallyImplyLeading: false,
+          ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -238,11 +264,21 @@ class CalendarPageState extends State<CalendarPage> {
                     // Combine both lists
                     final allHolidays = [...futureHolidays, ...pastHolidays];
 
-                    return Calendar(
-                      calendarController: _calendarController,
-                      holidays: allHolidays,
-                      firstSelectedDate: firstSelectedDate,
-                      secondSelectedDate: secondSelectedDate,
+                    // ⭐️ 4. Force Calendar Text Color to WHITE in Dark Mode
+                    // We wrap the Calendar in a Theme that overrides text styles
+                    return Theme(
+                      data: theme.copyWith(
+                        textTheme: theme.textTheme.apply(
+                          bodyColor: isDarkMode ? Colors.white : Colors.black,
+                          displayColor: isDarkMode ? Colors.white : Colors.black,
+                        ),
+                      ),
+                      child: Calendar(
+                        calendarController: _calendarController,
+                        holidays: allHolidays,
+                        firstSelectedDate: firstSelectedDate,
+                        secondSelectedDate: secondSelectedDate,
+                      ),
                     );
                   },
                 );

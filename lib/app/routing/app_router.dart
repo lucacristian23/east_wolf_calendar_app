@@ -5,17 +5,18 @@ import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:east_wolf_calendar_app/presentation/presentation.dart';
 
-
 GoRouter appRouter(BuildContext context) {
   return GoRouter(
     debugLogDiagnostics: kDebugMode,
     // Re-evaluates redirect logic whenever Auth state changes
-    refreshListenable: GoRouterRefreshStream(FirebaseAuth.instance.authStateChanges()),
+    refreshListenable: GoRouterRefreshStream(
+      FirebaseAuth.instance.authStateChanges(),
+    ),
     initialLocation: '/',
     redirect: (context, state) {
       final user = FirebaseAuth.instance.currentUser;
       final isLoggedIn = user != null;
-      
+
       // Check if email is verified (default to false if user is null)
       final isVerified = user?.emailVerified ?? false;
 
@@ -28,7 +29,7 @@ GoRouter appRouter(BuildContext context) {
       if (!isLoggedIn) {
         // If trying to access Login or Register, allow it.
         if (isPublicRoute) return null;
-        
+
         // If trying to access a private route (e.g. Calendar), redirect to Login.
         return '/';
       }
@@ -57,11 +58,11 @@ GoRouter appRouter(BuildContext context) {
         path: '/',
         name: 'login',
         builder: (context, state) {
-           // Assuming you pass Account/Client via providers now, or update LoginPage to not require them if using Firebase entirely.
-           // Based on previous context, LoginPage might still expect 'account'. 
-           // If you migrated fully to Firebase, you should update LoginPage constructor.
-           // For now, keeping it const as per your snippet.
-           return const LoginPage(); 
+          // Assuming you pass Account/Client via providers now, or update LoginPage to not require them if using Firebase entirely.
+          // Based on previous context, LoginPage might still expect 'account'.
+          // If you migrated fully to Firebase, you should update LoginPage constructor.
+          // For now, keeping it const as per your snippet.
+          return const LoginPage();
         },
       ),
       GoRoute(

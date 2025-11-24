@@ -34,7 +34,8 @@ class CustomButton extends StatelessWidget {
       height: height ?? 48,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
-          backgroundColor: backgroundColor ?? const Color.fromARGB(255, 116, 159, 224),
+          backgroundColor:
+              backgroundColor ?? const Color.fromARGB(255, 116, 159, 224),
           foregroundColor: foregroundColor ?? colorScheme.onPrimary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(borderRadius ?? 11),

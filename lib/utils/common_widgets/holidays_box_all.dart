@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 class AllHolidaysBox extends StatefulWidget {
   final List<Holiday> data;
-final Color backgroundColorCard;
+  final Color backgroundColorCard;
   const AllHolidaysBox({
     super.key,
     required this.data,
@@ -16,18 +16,16 @@ final Color backgroundColorCard;
 }
 
 class _AllHolidaysBoxState extends State<AllHolidaysBox> {
-
-void deleteHoliday(Holiday holiday) {
+  void deleteHoliday(Holiday holiday) {
     setState(() {
-       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Holiday deleted!')),
-        );
-      widget.data.removeWhere((h) =>
-          h.startDate == holiday.startDate && h.endDate == holiday.endDate);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Holiday deleted!')));
+      widget.data.removeWhere(
+        (h) => h.startDate == holiday.startDate && h.endDate == holiday.endDate,
+      );
     });
   }
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -38,11 +36,7 @@ void deleteHoliday(Holiday holiday) {
         color: Colors.grey[100],
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -52,7 +46,11 @@ void deleteHoliday(Holiday holiday) {
           ...widget.data.map(
             (h) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: HolidayCard(holiday: h, onDelete: deleteHoliday, backgroundColor: widget.backgroundColorCard),
+              child: HolidayCard(
+                holiday: h,
+                onDelete: deleteHoliday,
+                backgroundColor: widget.backgroundColorCard,
+              ),
             ),
           ),
         ],

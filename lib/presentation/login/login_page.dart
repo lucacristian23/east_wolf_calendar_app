@@ -16,7 +16,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   late TextEditingController emailController;
   late TextEditingController passwordController;
-  
+
   bool _isPasswordVisible = false;
   String? _errorMessage; // State to hold the error message
 
@@ -45,8 +45,8 @@ class _LoginPageState extends State<LoginPage> {
       // 1. Sign in with Firebase
       UserCredential credential = await FirebaseAuth.instance
           .signInWithEmailAndPassword(
-            email: emailController.text.trim(), 
-            password: passwordController.text
+            email: emailController.text.trim(),
+            password: passwordController.text,
           );
 
       User? user = credential.user;
@@ -59,9 +59,10 @@ class _LoginPageState extends State<LoginPage> {
       if (!user.emailVerified) {
         // Important: Sign out immediately so they aren't considered "logged in"
         await FirebaseAuth.instance.signOut();
-        
+
         setState(() {
-          _errorMessage = "Email not verified. Please check your inbox and verify your account.";
+          _errorMessage =
+              "Email not verified. Please check your inbox and verify your account.";
         });
         return; // Stop execution
       }
@@ -77,7 +78,7 @@ class _LoginPageState extends State<LoginPage> {
       // 4. Update LoginCubit
       if (context.mounted) {
         context.read<LoginCubit>().setUser(user);
-        
+
         // 5. Navigate according to Firestore role
         if (role == "admin") {
           context.goNamed(adminRouteName);
@@ -85,10 +86,11 @@ class _LoginPageState extends State<LoginPage> {
           context.goNamed(calendarRouteName);
         }
       }
-
     } on FirebaseAuthException catch (e) {
       setState(() {
-        if (e.code == 'user-not-found' || e.code == 'wrong-password' || e.code == 'invalid-credential') {
+        if (e.code == 'user-not-found' ||
+            e.code == 'wrong-password' ||
+            e.code == 'invalid-credential') {
           _errorMessage = "Invalid email or password.";
         } else {
           _errorMessage = e.message;
@@ -146,12 +148,9 @@ class _LoginPageState extends State<LoginPage> {
                 // 1. Logo
                 Align(
                   alignment: Alignment.center,
-                  child: Icon(
-                    Icons.event_available_outlined,
-                    size: 48,
-                  ),
+                  child: Icon(Icons.event_available_outlined, size: 48),
                 ),
-                const SizedBox(height: 16), 
+                const SizedBox(height: 16),
 
                 // 2. Title and Subtitle
                 Center(
@@ -162,7 +161,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16), 
+                const SizedBox(height: 16),
                 Center(
                   child: Text(
                     "Plan your holidays easier than ever before!",
@@ -170,13 +169,10 @@ class _LoginPageState extends State<LoginPage> {
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
-                const SizedBox(height: 52), 
+                const SizedBox(height: 52),
 
                 // 3. Email Field
-                Text(
-                  "Email Address",
-                  style: theme.textTheme.titleMedium,
-                ),
+                Text("Email Address", style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: emailController,
@@ -190,10 +186,7 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 20),
 
                 // 4. Password Field
-                Text(
-                  "Password",
-                  style: theme.textTheme.titleMedium,
-                ),
+                Text("Password", style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: passwordController,
@@ -222,7 +215,9 @@ class _LoginPageState extends State<LoginPage> {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFEBEB), // Light red background
                       borderRadius: BorderRadius.circular(8),
@@ -230,8 +225,10 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.warning_amber_rounded,
-                            color: Colors.red),
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          color: Colors.red,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -270,9 +267,7 @@ class _LoginPageState extends State<LoginPage> {
                   children: [
                     Text(
                       "Don't have an account? ",
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontSize: 18,
-                      ),
+                      style: theme.textTheme.bodyMedium?.copyWith(fontSize: 18),
                     ),
                     TextButton(
                       onPressed: () => context.pushNamed(registrationRouteName),
