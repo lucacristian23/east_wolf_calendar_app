@@ -6,22 +6,44 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'holiday_card.dart';
 
-class AllHolidaysBox extends StatelessWidget {
+class AllHolidaysBox extends StatefulWidget {
   final bool isFuture; // true = future holidays, false = past holidays
 
   const AllHolidaysBox({super.key, required this.isFuture});
 
+  @override
+  State<AllHolidaysBox> createState() => _AllHolidaysBoxState();
+}
+
+class _AllHolidaysBoxState extends State<AllHolidaysBox> {
   /// Determine the color of a holiday card based on its status
   Color _getHolidayCardColor(Holiday holiday) {
-    if (!holiday.isReviewed) return Colors.blue.shade100; // Not reviewed
-    if (holiday.isApproved) return Colors.green.shade100; // Approved
-    return Colors.red.shade100; // Rejected
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    // 1. PENDING (Blue/Indigo)
+    if (!holiday.isReviewed) {
+      return isDarkMode 
+          ? const Color(0xFF283593) // Deep Indigo (Dark Mode) - Fits purple background well
+          : const Color.fromARGB(255, 183, 204, 229); // Soft Crisp Blue (Light Mode)
+    }
+    
+    // 2. APPROVED (Green/Teal)
+    if (holiday.isApproved) {
+      return isDarkMode 
+          ? const Color(0xFF00695C) // Rich Teal (Dark Mode) - Better contrast than forest green
+          : const Color.fromARGB(255, 159, 229, 176); // Soft Mint Green (Light Mode)
+    }
+    
+    // 3. REJECTED (Red/Ruby)
+    return isDarkMode 
+        ? const Color(0xFF880E4F) // Deep Ruby/Burgundy (Dark Mode) - Looks premium on purple
+        : const Color.fromARGB(255, 244, 165, 165); // Soft Rose (Light Mode)
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder(
-      bloc: isFuture
+      bloc: widget.isFuture
           ? context.read<DataCubit>()
           : context.read<PastDataCubit>(),
       builder: (context, List<Holiday> holidays) {
@@ -44,7 +66,7 @@ class AllHolidaysBox extends StatelessWidget {
                 .delete();
 
             // Delete from the correct cubit
-            if (isFuture) {
+            if (widget.isFuture) {
               context.read<DataCubit>().removeHoliday(holiday);
             } else {
               context.read<PastDataCubit>().removeHoliday(holiday);

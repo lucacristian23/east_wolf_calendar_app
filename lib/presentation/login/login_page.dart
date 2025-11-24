@@ -34,7 +34,17 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+bool _isLoading = false;
+
+
   Future<void> login(BuildContext context) async {
+
+ setState(() {
+    _errorMessage = null;
+    _isLoading = true; // show loading spinner
+  });
+
+
     setState(() {
       _errorMessage = null;
     });
@@ -83,7 +93,11 @@ class _LoginPageState extends State<LoginPage> {
       setState(() {
         _errorMessage = e.toString();
       });
-    }
+    } finally {
+    setState(() {
+      _isLoading = false; // hide loading spinner
+    });
+  }
   }
 
   void _onSubmitLogin() {
@@ -229,17 +243,26 @@ class _LoginPageState extends State<LoginPage> {
 
                 const SizedBox(height: 32),
 
-                ElevatedButton(
-                  onPressed: _onSubmitLogin,
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text("Log In"),
-                      SizedBox(width: 8),
-                      Icon(Icons.arrow_forward, size: 20),
-                    ],
-                  ),
-                ),
+               ElevatedButton(
+  onPressed: _isLoading ? null : () => login(context),
+  child: _isLoading
+      ? const SizedBox(
+          width: 24,
+          height: 24,
+          child: CircularProgressIndicator(
+            color: Colors.white,
+            strokeWidth: 2,
+          ),
+        )
+      : Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: const [
+            Text("Log In"),
+            SizedBox(width: 8),
+            Icon(Icons.arrow_forward, size: 20),
+          ],
+        ),
+),
                 const SizedBox(height: 40),
 
                 Row(

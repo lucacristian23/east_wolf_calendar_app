@@ -341,7 +341,7 @@ final isDarkMode =  Theme.of(context).brightness == Brightness.dark;
                 children: [
                   const Text(
                     'Start',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                       style: TextStyle(fontSize: 14, color: Color.fromARGB(137, 252, 252, 252), fontWeight: FontWeight.bold,),
                   ),
                   Text(
                     startStr,
@@ -363,8 +363,10 @@ final isDarkMode =  Theme.of(context).brightness == Brightness.dark;
                 children: [
                   const Text(
                     'Off',
-                    style: TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
+                    style: TextStyle(fontSize: 14, color: Color.fromARGB(137, 252, 252, 252), fontWeight: FontWeight.bold,),
+                   
+                    ),
+                  
                   Text(
                     endStr,
                     style:  TextStyle(

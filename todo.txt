@@ -9,3 +9,22 @@ xhbEJWcrUdeVtPFvhyoz2CjlXqI2
 lucacristian23@gmail.com
 admission314222@gmail.com
 123456
+
+
+
+overlapping holidays guard clause
+loading spinner register
+sa fac iconitele 24 x 24
+la creerea unui user nou, se va face in baza de date un entry gol de profil legat prin user id de userul care si a facut contul, si un parametru
+de is first logged in true, iar in momentul autentificarii daca parametrul este true sa afiseze o pagina in care seteze first name last name age si gender etc, iar apoi
+logged in sa se faca false
+in aceeasi functie din cubit sa se updateze si state ul local si baza de date
+
+documentat cum functioneaza cand fac o cerere de holiday ca prima oara sa fie afisata indiferent prin state ul local, cu scopul de a nu lasa userul sa astepte pana se 
+trimit datele, ca el sa vada schimbarea ui ca se intampla instant
+
+
+
+
+
+co
