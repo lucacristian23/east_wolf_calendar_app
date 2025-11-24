@@ -19,7 +19,15 @@ class Calendar extends StatelessWidget {
     this.secondSelectedDate,
   });
 
-  bool _isWithinSelectedRange(DateTime date) {
+  
+
+  @override
+  Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.of(context).size.height;
+    //  1. Get the current theme brightness
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+bool isWithinSelectedRange(DateTime date) {
     if (firstSelectedDate == null || secondSelectedDate == null) return false;
     final start = firstSelectedDate!.isBefore(secondSelectedDate!)
         ? firstSelectedDate!
@@ -29,12 +37,6 @@ class Calendar extends StatelessWidget {
         : secondSelectedDate!;
     return !date.isBefore(start) && !date.isAfter(end);
   }
-
-  @override
-  Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    //  1. Get the current theme brightness
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     Widget buildDayWidget(BuildContext context, DayValues dayValues) {
       final date = dayValues.day;
@@ -99,7 +101,10 @@ class Calendar extends StatelessWidget {
 
       // Selected date logic
       if (firstSelectedDate != null) {
-        if (secondSelectedDate != null && _isWithinSelectedRange(date)) {
+        if (secondSelectedDate != null &&
+            isWithinSelectedRange(
+              date,
+            )) {
           if (date == firstSelectedDate || date == secondSelectedDate) {
             backgroundColor = const Color(0xFF5A9BD8);
             textColor = Colors.white;
