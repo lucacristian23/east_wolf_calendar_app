@@ -35,7 +35,7 @@ class _HolidaysBoxState extends State<HolidaysBox> {
     // 1. PENDING (Blue)
     if (!holiday.isReviewed) {
       return isDarkMode
-          ? const Color(0xFF1E3A5F) // Deep Slate Blue (Dark Mode)
+          ? const Color.fromARGB(255, 192, 219, 255) // Deep Slate Blue (Dark Mode)
           : const Color(0xFFD4E4F7); // Soft Crisp Blue (Light Mode)
     }
 
@@ -116,18 +116,23 @@ class _HolidaysBoxState extends State<HolidaysBox> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                widget.title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+             Text(
+  widget.title,
+  style: TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.bold,
+    color: Theme.of(context).brightness == Brightness.dark
+        ? Colors.grey.shade300
+        : Colors.white,
+  ),
+),
               TextButton(
                 onPressed: () => context.pushNamed(widget.routeName),
-                child: const Text(
+                child:  Text(
                   'See all',
-                  style: TextStyle(fontSize: 14, color: Colors.blue),
+                  style: TextStyle(fontSize: 14,  color: Theme.of(context).brightness == Brightness.dark
+        ? Colors.grey.shade300
+        : Colors.white,),
                 ),
               ),
             ],

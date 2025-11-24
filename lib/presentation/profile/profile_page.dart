@@ -2,6 +2,7 @@ import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
+import 'package:east_wolf_calendar_app/utils/functions/getTotalDays/get_total_days.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -68,26 +69,14 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  int getTotalDays(BuildContext context) {
-    final futureHolidays = context.read<DataCubit>().state;
-    final pastHolidays = context.read<PastDataCubit>().state;
-
-    int sumDays(List<Holiday> holidays) => holidays.fold(
-      0,
-      (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1,
-    );
-
-    return sumDays(futureHolidays) + sumDays(pastHolidays);
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
 
     final boxBackgroundColor = isDarkMode
-        ? const Color(0xFF2A1635) // Deep rich plum for Dark Mode
-        : const Color(0xFFF3E5F5); // Soft Lavender for Light Mode
+        ? theme.colorScheme.primary
+        : theme.colorScheme.primary;
 
     return Scaffold(
       appBar: AppBar(
