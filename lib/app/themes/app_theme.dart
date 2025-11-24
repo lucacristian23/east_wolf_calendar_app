@@ -13,7 +13,9 @@ class AppTheme {
   static const Color _lightIconColor = Color(0xFF8A8A8E); // For form icons
 
   // --- Dark Theme Colors ---
-  static const Color _darkPrimary = Color(0xFF8B5CFF); // A slightly brighter purple
+  static const Color _darkPrimary = Color(
+    0xFF8B5CFF,
+  ); // A slightly brighter purple
   static const Color _darkScaffoldBackground = Color(0xFF121212);
   static const Color _darkAppBarBackground = Color(0xFF121212);
   static const Color _darkTextFieldFill = Color(0xFF1E1E1E); // Dark surface
@@ -35,10 +37,7 @@ class AppTheme {
       fontFamily: _fontFamily,
       fontWeight: FontWeight.w600,
     ),
-    bodyMedium: TextStyle(
-      color: _lightSecondaryText,
-      fontFamily: _fontFamily,
-    ),
+    bodyMedium: TextStyle(color: _lightSecondaryText, fontFamily: _fontFamily),
     labelLarge: TextStyle(
       // For button text
       fontSize: 16,
@@ -59,10 +58,7 @@ class AppTheme {
       fontFamily: _fontFamily,
       fontWeight: FontWeight.w600,
     ),
-    bodyMedium: TextStyle(
-      color: _darkSecondaryText,
-      fontFamily: _fontFamily,
-    ),
+    bodyMedium: TextStyle(color: _darkSecondaryText, fontFamily: _fontFamily),
     labelLarge: TextStyle(
       // For button text
       fontSize: 16,
@@ -106,10 +102,7 @@ class AppTheme {
     ),
 
     // --- Icon Theme (for logo) ---
-    iconTheme: const IconThemeData(
-      color: _lightPrimary,
-      size: 48,
-    ),
+    iconTheme: const IconThemeData(color: _lightPrimary, size: 48),
 
     // --- Input Decoration Theme (Text Fields) ---
     inputDecorationTheme: InputDecorationTheme(
@@ -117,7 +110,7 @@ class AppTheme {
       fillColor: _lightTextFieldFill,
       prefixIconColor: _lightIconColor,
       suffixIconColor: _lightIconColor,
-      hintStyle: TextStyle(color: Color.fromARGB(255, 37, 30, 30),),
+      hintStyle: TextStyle(color: Color.fromARGB(255, 37, 30, 30)),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -138,9 +131,7 @@ class AppTheme {
         backgroundColor: _lightPrimary,
         foregroundColor: Colors.white,
         minimumSize: const Size(double.infinity, 56),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         elevation: 0,
         textStyle: _lightTextTheme.labelLarge,
       ),
@@ -173,19 +164,16 @@ class AppTheme {
       ),
     ),
 
- snackBarTheme: SnackBarThemeData(
+    snackBarTheme: SnackBarThemeData(
       backgroundColor: const Color(0xFF333333), // Dark, charcoal color
       contentTextStyle: _lightTextTheme.bodyMedium?.copyWith(
         color: Colors.white, // Light text on dark background
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       behavior: SnackBarBehavior.floating, // Floating, rounded
-     
+
       elevation: 4,
     ),
-
   );
 
   // --- --- --- --- ---
@@ -224,10 +212,7 @@ class AppTheme {
     ),
 
     // --- Icon Theme (for logo) ---
-    iconTheme: const IconThemeData(
-      color: _darkPrimary,
-      size: 48,
-    ),
+    iconTheme: const IconThemeData(color: _darkPrimary, size: 48),
 
     // --- Input Decoration Theme (Text Fields) ---
     inputDecorationTheme: InputDecorationTheme(
@@ -235,7 +220,7 @@ class AppTheme {
       fillColor: _darkTextFieldFill,
       prefixIconColor: _darkIconColor,
       suffixIconColor: _darkIconColor,
-      hintStyle: TextStyle(color:Color.fromARGB(255, 255, 252, 252)),
+      hintStyle: TextStyle(color: Color.fromARGB(255, 255, 252, 252)),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -256,9 +241,7 @@ class AppTheme {
         backgroundColor: _darkPrimary,
         foregroundColor: Colors.white,
         minimumSize: const Size(double.infinity, 56),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         elevation: 0,
         textStyle: _darkTextTheme.labelLarge,
       ),
@@ -291,27 +274,14 @@ class AppTheme {
       ),
     ),
 
-
-
-
- snackBarTheme: SnackBarThemeData(
+    snackBarTheme: SnackBarThemeData(
       backgroundColor: const Color(0xFFECECEC), // Light, "inverse" color
       contentTextStyle: _darkTextTheme.bodyMedium?.copyWith(
         color: Colors.black87, // Dark text on light background
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       behavior: SnackBarBehavior.floating, // Floating, rounded
       elevation: 4,
     ),
-
-
-
-
-
-
   );
 }
-
-

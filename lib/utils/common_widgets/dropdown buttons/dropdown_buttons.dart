@@ -1,11 +1,10 @@
- import 'package:flutter/material.dart';
-
+import 'package:flutter/material.dart';
 
 class DropdownButtons extends StatelessWidget {
   final DateTime currentMonth;
   final List<int> years;
   final void Function(int year) onUpdateCalendar;
-  final double? width; // optional parameter to control width
+  final double? width;
 
   const DropdownButtons({
     super.key,
@@ -21,14 +20,12 @@ class DropdownButtons extends StatelessWidget {
       child: SizedBox(
         width: width, // if null, it will size automatically
         child: DropdownButton<int>(
-          isExpanded: true, // makes dropdown text expand to fit width
+          isExpanded: true,
           value: currentMonth.year,
           items: years
               .map(
-                (year) => DropdownMenuItem(
-                  value: year,
-                  child: Text(year.toString()),
-                ),
+                (year) =>
+                    DropdownMenuItem(value: year, child: Text(year.toString())),
               )
               .toList(),
           onChanged: (year) {

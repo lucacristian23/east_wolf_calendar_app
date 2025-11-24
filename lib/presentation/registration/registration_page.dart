@@ -1,4 +1,3 @@
-import 'package:east_wolf_calendar_app/app/routing/routes.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -38,7 +37,6 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  // ✅ Register Logic (Firebase)
   Future<void> register(
     String email,
     String password,
@@ -66,11 +64,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
     try {
       // 2. Create User in Firebase Auth
-      UserCredential userCredential =
-          await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      UserCredential userCredential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(email: email, password: password);
 
       User? user = userCredential.user;
 
@@ -83,7 +78,7 @@ class _RegisterPageState extends State<RegisterPage> {
         'createdAt': FieldValue.serverTimestamp(),
       });
 
-      // ⭐️ 4. Send Verification Email (Activation Logic)
+      //  4. Send Verification Email (Activation Logic)
       if (!user.emailVerified) {
         await user.sendEmailVerification();
       }
@@ -93,10 +88,9 @@ class _RegisterPageState extends State<RegisterPage> {
       if (mounted) {
         // Sign out immediately so they can't access the app until they login again
         await FirebaseAuth.instance.signOut();
-        
+
         _showVerificationDialog(context, email);
       }
-
     } on FirebaseAuthException catch (e) {
       setState(() {
         if (e.code == 'email-already-in-use') {
@@ -114,11 +108,11 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  // ⭐️ Helper to show the verification dialog
+  //  Helper to show the verification dialog
   void _showVerificationDialog(BuildContext context, String email) {
     showDialog(
       context: context,
-      barrierDismissible: false, // Force them to read it
+      barrierDismissible: false,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text("Verify your email"),
@@ -188,10 +182,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 // 1. Icon / Logo
                 Align(
                   alignment: Alignment.center,
-                  child: Icon(
-                    Icons.event_available_outlined,
-                    size: 48,
-                  ),
+                  child: Icon(Icons.event_available_outlined, size: 48),
                 ),
                 const SizedBox(height: 16),
 
@@ -208,7 +199,6 @@ class _RegisterPageState extends State<RegisterPage> {
                 const SizedBox(height: 8),
                 Center(
                   child: Text(
-                    // ⭐️ UPDATED TEXT HERE
                     "Create your free account in seconds.",
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleMedium?.copyWith(
@@ -220,10 +210,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 const SizedBox(height: 40),
 
                 // 3. Email Field
-                Text(
-                  "Email Address",
-                  style: theme.textTheme.titleMedium,
-                ),
+                Text("Email Address", style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: emailController,
@@ -236,10 +223,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 const SizedBox(height: 20),
 
                 // 4. Password Field
-                Text(
-                  "Password",
-                  style: theme.textTheme.titleMedium,
-                ),
+                Text("Password", style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: passwordController,
@@ -309,7 +293,9 @@ class _RegisterPageState extends State<RegisterPage> {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFEBEB), // Light red background
                       borderRadius: BorderRadius.circular(8),
@@ -317,8 +303,10 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.warning_amber_rounded,
-                            color: Colors.red),
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          color: Colors.red,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -358,9 +346,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   children: [
                     Text(
                       "Already have an account? ",
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontSize: 17,
-                      ),
+                      style: theme.textTheme.bodyMedium?.copyWith(fontSize: 17),
                     ),
                     TextButton(
                       onPressed: () {

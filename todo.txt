@@ -6,6 +6,3 @@ xhbEJWcrUdeVtPFvhyoz2CjlXqI2
 
 
 
-final displayedHolidays = data.length > 2
-    ? data.sublist(data.length - 2).reversed.toList() // reverse the last 2
-    : data.reversed.toList(); // if 2 or fewer, also show most recent first

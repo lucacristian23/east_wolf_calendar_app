@@ -1,4 +1,3 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
@@ -32,7 +31,6 @@ class CalendarPageState extends State<CalendarPage> {
   DateTime? secondSelectedDate;
   TextEditingController reasonController = TextEditingController();
 
-  // final List<int> _months = List.generate(12, (index) => index + 1);
   late DateTime _initialMinDate;
   late int _initialYear;
   final List<int> _years = List.generate(
@@ -68,13 +66,13 @@ class CalendarPageState extends State<CalendarPage> {
     if (userId == null) return;
 
     try {
-      // 1️⃣ Load holidays from Firestore
+      // 1. Load holidays from Firestore
       final querySnapshot = await FirebaseFirestore.instance
           .collection('holidays')
           .where('userId', isEqualTo: userId)
           .get();
 
-      // 2️⃣ Convert docs → Holiday
+      // 2. Convert docs → Holiday
       final holidays = querySnapshot.docs.map((doc) {
         final data = doc.data();
 
@@ -88,7 +86,7 @@ class CalendarPageState extends State<CalendarPage> {
         );
       }).toList();
 
-      // 3️⃣ Split into future + past holidays
+      // 3. Split into future + past holidays
       final now = DateTime.now();
 
       final futureHolidays = holidays
@@ -101,7 +99,7 @@ class CalendarPageState extends State<CalendarPage> {
           .where((h) => h.endDate.isBefore(now))
           .toList();
 
-      // 4️⃣ Update cubits
+      // 4. Update cubits
       final dataCubit = context.read<DataCubit>();
       final pastDataCubit = context.read<PastDataCubit>();
 
@@ -149,7 +147,7 @@ class CalendarPageState extends State<CalendarPage> {
 
           // Case 3: Second click
           if (secondSelectedDate == null) {
-            // ✅ New behavior: if user taps the same date again → treat as one-day holiday
+            // New behavior: if user taps the same date again → treat as one-day holiday
             if (date == firstSelectedDate) {
               secondSelectedDate = date;
               alreadySelected = true;
@@ -193,9 +191,8 @@ class CalendarPageState extends State<CalendarPage> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        automaticallyImplyLeading: false, // We provide our own leading
+        automaticallyImplyLeading: false,
 
-        // ⭐️ 1. Theme Toggle on the LEFT (Leading)
         leading: IconButton(
           icon: AnimatedSwitcher(
             duration: const Duration(milliseconds: 400),
@@ -207,23 +204,18 @@ class CalendarPageState extends State<CalendarPage> {
                     Icons.light_mode_outlined,
                     key: ValueKey('moonIcon'),
                   )
-                : const Icon(
-                    Icons.dark_mode_outlined,
-                    key: ValueKey('sun'),
-                  ),
+                : const Icon(Icons.dark_mode_outlined, key: ValueKey('sun')),
           ),
           onPressed: () {
             context.read<ThemeCubit>().toggleTheme();
           },
         ),
 
-        // ⭐️ 2. Standard Title
         title: const Text(
           "Calendar",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
 
-        // ⭐️ 3. Profile Button on the RIGHT (Actions)
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
@@ -264,13 +256,13 @@ class CalendarPageState extends State<CalendarPage> {
                     // Combine both lists
                     final allHolidays = [...futureHolidays, ...pastHolidays];
 
-                    // ⭐️ 4. Force Calendar Text Color to WHITE in Dark Mode
-                    // We wrap the Calendar in a Theme that overrides text styles
                     return Theme(
                       data: theme.copyWith(
                         textTheme: theme.textTheme.apply(
                           bodyColor: isDarkMode ? Colors.white : Colors.black,
-                          displayColor: isDarkMode ? Colors.white : Colors.black,
+                          displayColor: isDarkMode
+                              ? Colors.white
+                              : Colors.black,
                         ),
                       ),
                       child: Calendar(
@@ -286,10 +278,7 @@ class CalendarPageState extends State<CalendarPage> {
             ),
 
             const SizedBox(height: 16),
-            // PrevAndNextButtons(
-            //   previousMonth: _previousMonth,
-            //   nextMonth: _nextMonth,
-            // ),
+           
             const SizedBox(height: 16),
 
             if (firstSelectedDate != null && secondSelectedDate != null) ...[

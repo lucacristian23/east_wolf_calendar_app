@@ -1,5 +1,5 @@
 class Holiday {
-  final String id; // Appwrite document ID
+  final String id;
   final DateTime startDate;
   final DateTime endDate;
   final String reason;
@@ -11,34 +11,10 @@ class Holiday {
     required this.startDate,
     required this.endDate,
     required this.reason,
-    this.isReviewed = false, // default to false
-    this.isApproved = false, // default to false
+    this.isReviewed = false,
+    this.isApproved = false,
   });
 
-  // Optional: create from Appwrite document
-  factory Holiday.fromMap(Map<String, dynamic> map, String id) {
-    return Holiday(
-      id: id,
-      startDate: DateTime.parse(map['startDate']),
-      endDate: DateTime.parse(map['endDate']),
-      reason: map['reason'] ?? '',
-      isReviewed: map['isReviewed'] ?? false,
-      isApproved: map['isApproved'] ?? false,
-    );
-  }
-
-  // Optional: convert to map for Appwrite updates
-  Map<String, dynamic> toMap() {
-    return {
-      'startDate': startDate.toIso8601String(),
-      'endDate': endDate.toIso8601String(),
-      'reason': reason,
-      'isReviewed': isReviewed,
-      'isApproved': isApproved,
-    };
-  }
-
-  // ✅ Corrected: copyWith is INSIDE the class
   Holiday copyWith({
     String? id,
     DateTime? startDate,

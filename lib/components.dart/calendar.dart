@@ -33,7 +33,7 @@ class Calendar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
-    // ⭐️ 1. Get the current theme brightness
+    //  1. Get the current theme brightness
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     Widget buildDayWidget(BuildContext context, DayValues dayValues) {
@@ -41,7 +41,7 @@ class Calendar extends StatelessWidget {
 
       // Default colors
       Color backgroundColor = Colors.transparent;
-      // ⭐️ 2. Set default text color based on theme
+      //  2. Set default text color based on theme
       Color textColor = isDarkMode ? Colors.white : Colors.black87;
       BorderRadius borderRadius = BorderRadius.circular(6);
 
@@ -67,8 +67,8 @@ class Calendar extends StatelessWidget {
           if (!h.isReviewed) {
             backgroundColor = (isStart || isEnd)
                 ? Theme.of(context).colorScheme.primary
-                : Theme.of(context).colorScheme.primary.withOpacity(0.3);
-            // ⭐️ 3. Ensure text is white if it's a start/end OR if we are in dark mode
+                : Theme.of(context).colorScheme.primary.withValues(alpha: 0.3);
+            //  3. Ensure text is white if it's a start/end OR if we are in dark mode
             textColor = (isStart || isEnd)
                 ? Colors.white
                 : (isDarkMode ? Colors.white : Colors.black87);
@@ -136,7 +136,7 @@ class Calendar extends StatelessWidget {
             child: Text(
               '${date.day}',
               style: TextStyle(
-                color: isPast ? textColor.withOpacity(0.5) : textColor,
+                color: isPast ? textColor.withValues(alpha: 0.5) : textColor,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -187,5 +187,3 @@ class Calendar extends StatelessWidget {
     );
   }
 }
-
-

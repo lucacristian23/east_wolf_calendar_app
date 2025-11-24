@@ -58,10 +58,6 @@ GoRouter appRouter(BuildContext context) {
         path: '/',
         name: 'login',
         builder: (context, state) {
-          // Assuming you pass Account/Client via providers now, or update LoginPage to not require them if using Firebase entirely.
-          // Based on previous context, LoginPage might still expect 'account'.
-          // If you migrated fully to Firebase, you should update LoginPage constructor.
-          // For now, keeping it const as per your snippet.
           return const LoginPage();
         },
       ),

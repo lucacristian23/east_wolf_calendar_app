@@ -6,21 +6,17 @@ class HolidayAdminCard extends StatelessWidget {
   final HolidayRecord holiday;
   final void Function(HolidayRecord) onApprove;
   final void Function(HolidayRecord) onReject;
- 
-
-
 
   const HolidayAdminCard({
     super.key,
     required this.holiday,
     required this.onApprove,
     required this.onReject,
-   
   });
 
   @override
   Widget build(BuildContext context) {
-// 🟦 Determine background color based on status
+    // Determine background color based on status
     Color backgroundColor;
     if (!holiday.isReviewed) {
       backgroundColor = Colors.blue.shade100; // pending
@@ -29,7 +25,6 @@ class HolidayAdminCard extends StatelessWidget {
     } else {
       backgroundColor = Colors.red.shade100; // rejected
     }
-
 
     final startStr =
         '${holiday.startDate.day}/${holiday.startDate.month}/${holiday.startDate.year}';
@@ -42,7 +37,7 @@ class HolidayAdminCard extends StatelessWidget {
         motion: const DrawerMotion(),
         extentRatio: 0.5,
         children: [
-          // ✅ Approve
+          // Approve
           SlidableAction(
             onPressed: (_) => onApprove(holiday),
             backgroundColor: Colors.green,
@@ -50,7 +45,7 @@ class HolidayAdminCard extends StatelessWidget {
             icon: Icons.check_circle,
           ),
 
-          // ❌ Reject
+          //  Reject
           SlidableAction(
             onPressed: (_) => onReject(holiday),
             backgroundColor: Colors.red,
@@ -79,7 +74,10 @@ class HolidayAdminCard extends StatelessWidget {
                   Text(
                     'User: ${holiday.email}',
                     style: const TextStyle(
-                        fontSize: 12, color: Colors.black54, overflow: TextOverflow.ellipsis),
+                      fontSize: 12,
+                      color: Colors.black54,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   Text(
                     holiday.reason,
@@ -93,17 +91,19 @@ class HolidayAdminCard extends StatelessWidget {
               ),
             ),
 
-            // 📅 Dates
+            //  Dates
             Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('From: $startStr',
-                    style: const TextStyle(
-                        fontSize: 12, color: Colors.black54)),
-                Text('To: $endStr',
-                    style: const TextStyle(
-                        fontSize: 12, color: Colors.black54)),
+                Text(
+                  'From: $startStr',
+                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+                Text(
+                  'To: $endStr',
+                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                ),
               ],
             ),
           ],

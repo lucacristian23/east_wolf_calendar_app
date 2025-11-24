@@ -1,8 +1,7 @@
-
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
-import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils.dart/snackbar_utils.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -74,7 +73,9 @@ class _ProfilePageState extends State<ProfilePage> {
     final pastHolidays = context.read<PastDataCubit>().state;
 
     int sumDays(List<Holiday> holidays) => holidays.fold(
-        0, (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1);
+      0,
+      (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1,
+    );
 
     return sumDays(futureHolidays) + sumDays(pastHolidays);
   }
@@ -84,8 +85,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
 
-    // ⭐️ UNIFIED PURPLE THEME COLORS
-    final boxBackgroundColor = isDarkMode 
+    final boxBackgroundColor = isDarkMode
         ? const Color(0xFF2A1635) // Deep rich plum for Dark Mode
         : const Color(0xFFF3E5F5); // Soft Lavender for Light Mode
 
@@ -140,7 +140,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 4),
               BlocBuilder<LoginCubit, LoginState>(
                 builder: (context, state) {
-                  final user = state.user as User?;
+                  final user = context.read<LoginCubit>().state.user;
                   return Text(
                     user?.email ?? 'No email set',
                     style: const TextStyle(fontSize: 14),
@@ -164,7 +164,8 @@ class _ProfilePageState extends State<ProfilePage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceEvenly,
                                       children: [
                                         StatBubble(
                                           color: Colors.red,
@@ -179,17 +180,17 @@ class _ProfilePageState extends State<ProfilePage> {
                                       ],
                                     ),
                                     const SizedBox(height: 20),
-                                    
-                                    // ⭐️ FUTURE HOLIDAYS BOX
+
+                                    //  FUTURE HOLIDAYS BOX
                                     HolidaysBox(
                                       title: 'Future Days Off',
                                       data: futureHolidays,
                                       routeName: allFutureDaysRouteName,
                                       backgroundColorCard: boxBackgroundColor,
                                     ),
-                                    
+
                                     const SizedBox(height: 20),
-                                    
+
                                     if (pastHolidays.isEmpty)
                                       Center(
                                         child: Text(
@@ -198,7 +199,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                         ),
                                       )
                                     else
-                                      // ⭐️ PAST HOLIDAYS BOX
+                                      // PAST HOLIDAYS BOX
                                       HolidaysBox(
                                         title: 'Past Days Off',
                                         data: pastHolidays,

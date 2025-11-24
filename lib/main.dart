@@ -1,21 +1,17 @@
-
 import 'package:east_wolf_calendar_app/app/routing/app_router.dart';
 import 'package:east_wolf_calendar_app/app/themes/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:go_router/go_router.dart'; 
+import 'package:go_router/go_router.dart';
 import 'firebase_options.dart';
 import 'bloc/bloc.dart';
-
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Create LoginCubit
   final loginCubit = LoginCubit();
@@ -41,7 +37,6 @@ void main() async {
   );
 }
 
-
 class MainApp extends StatefulWidget {
   const MainApp({super.key});
 
@@ -50,13 +45,13 @@ class MainApp extends StatefulWidget {
 }
 
 class _MainAppState extends State<MainApp> {
-  // ⭐️ 1. Hold the router instance so it persists across rebuilds
+  //  1. Hold the router instance so it persists across rebuilds
   late final GoRouter _router;
 
   @override
   void initState() {
     super.initState();
-    // ⭐️ 2. Initialize it ONLY ONCE here
+    //  2. Initialize it ONLY ONCE here
     _router = appRouter(context);
   }
 

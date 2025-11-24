@@ -34,9 +34,7 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  // ✅ Login method
   Future<void> login(BuildContext context) async {
-    // Clear previous errors
     setState(() {
       _errorMessage = null;
     });
@@ -55,7 +53,7 @@ class _LoginPageState extends State<LoginPage> {
         throw Exception("User login failed.");
       }
 
-      // ⭐️ 2. Check if Email is Verified
+      //  2. Check if Email is Verified
       if (!user.emailVerified) {
         // Important: Sign out immediately so they aren't considered "logged in"
         await FirebaseAuth.instance.signOut();
@@ -209,7 +207,6 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
 
-                // ⭐️ 5. Error Message Box (Matches Registration Design)
                 if (_errorMessage != null) ...[
                   const SizedBox(height: 16),
                   Container(
@@ -219,7 +216,7 @@ class _LoginPageState extends State<LoginPage> {
                       vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFEBEB), // Light red background
+                      color: const Color(0xFFFFEBEB),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: Colors.red),
                     ),
@@ -247,7 +244,6 @@ class _LoginPageState extends State<LoginPage> {
 
                 const SizedBox(height: 32),
 
-                // 6. Log In Button
                 ElevatedButton(
                   onPressed: _onSubmitLogin,
                   child: const Row(
@@ -261,7 +257,6 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 40),
 
-                // 7. Bottom Links
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

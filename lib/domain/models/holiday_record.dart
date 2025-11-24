@@ -23,7 +23,7 @@ class HolidayRecord {
   return HolidayRecord(
     id: id,
     userId: map['userId'] ?? '',
-   email: map['email'] as String? ?? '', // <-- add this
+   email: map['email'] as String? ?? '', 
     startDate: DateTime.parse(map['startDate']),
     endDate: DateTime.parse(map['endDate']),
     reason: map['reason'] ?? '',

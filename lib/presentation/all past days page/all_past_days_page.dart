@@ -1,4 +1,3 @@
-
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/domain.dart';
 import 'package:flutter/material.dart';

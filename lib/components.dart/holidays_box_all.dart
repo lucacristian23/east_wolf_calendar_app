@@ -1,14 +1,13 @@
-import 'package:east_wolf_calendar_app/app/routing/routing.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
-import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils.dart/snackbar_utils.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'holiday_card.dart';
 
 class AllHolidaysBox extends StatelessWidget {
-  final bool isFuture; // true → future holidays, false → past holidays
+  final bool isFuture; // true = future holidays, false = past holidays
 
   const AllHolidaysBox({super.key, required this.isFuture});
 
@@ -22,26 +21,17 @@ class AllHolidaysBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder(
-      bloc: isFuture ? context.read<DataCubit>() : context.read<PastDataCubit>(),
+      bloc: isFuture
+          ? context.read<DataCubit>()
+          : context.read<PastDataCubit>(),
       builder: (context, List<Holiday> holidays) {
-// 🔹 Debug: print each holiday in the cubit
-      debugPrint('------ ${isFuture ? "Future" : "Past"} Holidays ------');
-      for (var h in holidays) {
-        debugPrint(
-            'Holiday id: ${h.id}, start: ${h.startDate}, end: ${h.endDate}, reviewed: ${h.isReviewed}, approved: ${h.isApproved}');
-      }
-      debugPrint('---------------------------------------');
-
-
-
         if (holidays.isEmpty) {
           return const Center(child: Text("No holidays found."));
         }
 
-        /// Delete function updated for Firebase
         Future<void> deleteHoliday(Holiday holiday) async {
           try {
-            // ✅ Prevent deleting approved holidays
+            //  Prevent deleting approved holidays
             if (holiday.isApproved) {
               showInstantSnackBar(context, 'Holiday deleted!');
               return;

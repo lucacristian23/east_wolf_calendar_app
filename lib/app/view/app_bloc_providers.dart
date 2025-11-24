@@ -10,19 +10,13 @@ class AppBlocProviders extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(
-          create: (_) =>
-              LoginCubit(),
-        ),
+        BlocProvider(create: (_) => LoginCubit()),
         BlocProvider(
           create: (_) => DataCubit(), //
         ),
-         BlocProvider(
+        BlocProvider(
           create: (_) => PastDataCubit(), //
         ),
-       
-        
-        
       ],
       child: child,
     );

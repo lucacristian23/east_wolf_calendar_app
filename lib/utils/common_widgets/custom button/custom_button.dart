@@ -2,7 +2,8 @@
 import 'package:flutter/material.dart';
 
 class CustomButton extends StatelessWidget {
-  final String text;
+  final String? text;
+  final Widget? child;
   final double? width;
   final double? height;
   final double? borderRadius;
@@ -14,7 +15,8 @@ class CustomButton extends StatelessWidget {
 
   const CustomButton({
     super.key,
-    required this.text,
+    this.text,
+    this.child,
     required this.onPressed,
     this.width,
     this.height,
@@ -23,20 +25,25 @@ class CustomButton extends StatelessWidget {
     this.fontWeight,
     this.backgroundColor,
     this.foregroundColor,
-  });
+  }) : assert(
+         text != null || child != null,
+         'Either text or child must be provided',
+       );
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final bgColor = backgroundColor ?? theme.colorScheme.primary;
+    final fgColor = foregroundColor ?? theme.colorScheme.onPrimary;
 
     return SizedBox(
       width: width ?? 160,
       height: height ?? 48,
       child: ElevatedButton(
+        onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor:
-              backgroundColor ?? const Color.fromARGB(255, 116, 159, 224),
-          foregroundColor: foregroundColor ?? colorScheme.onPrimary,
+          backgroundColor: bgColor,
+          foregroundColor: fgColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(borderRadius ?? 11),
           ),
@@ -46,17 +53,17 @@ class CustomButton extends StatelessWidget {
             fontWeight: fontWeight ?? FontWeight.w600,
           ),
         ),
-        onPressed: onPressed,
-        child: Center(
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: fontSize ?? 16,
-              fontWeight: fontWeight ?? FontWeight.w600,
+        child:
+            child ??
+            Text(
+              text!,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: fontSize ?? 16,
+                fontWeight: fontWeight ?? FontWeight.w600,
+                color: fgColor,
+              ),
             ),
-          ),
-        ),
       ),
     );
   }
