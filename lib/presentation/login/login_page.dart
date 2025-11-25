@@ -45,9 +45,7 @@ bool _isLoading = false;
   });
 
 
-    setState(() {
-      _errorMessage = null;
-    });
+   
 
     try {
       // 1. Sign in with Firebase

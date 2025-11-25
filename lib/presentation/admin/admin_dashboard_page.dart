@@ -99,11 +99,14 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.logout),
-          tooltip: 'Logout',
-          onPressed: () => _confirmLogout(context),
-        ),
+        leading:IconButton(
+  icon: const Icon(
+    Icons.logout,
+    size: 30,
+  ),
+  tooltip: 'Logout',
+  onPressed: () => _confirmLogout(context),
+),
         title: const Text("All Holidays (Admin)"),
       ),
       body: Column(

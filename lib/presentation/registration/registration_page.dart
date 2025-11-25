@@ -37,6 +37,12 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
+
+
+bool _isLoading = false;
+
+
+
   Future<void> register(
     String email,
     String password,
@@ -45,6 +51,7 @@ class _RegisterPageState extends State<RegisterPage> {
   ) async {
     setState(() {
       _errorMessage = null;
+       _isLoading = true; 
     });
 
     // 1. Local Validation
@@ -106,6 +113,11 @@ class _RegisterPageState extends State<RegisterPage> {
         _errorMessage = "ERROR: $e";
       });
     }
+     finally {
+    setState(() {
+      _isLoading = false; // hide loading spinner
+    });
+  }
   }
 
   //  Helper to show the verification dialog
@@ -326,17 +338,26 @@ class _RegisterPageState extends State<RegisterPage> {
                 const SizedBox(height: 32),
 
                 // 7. Sign Up Button
-                ElevatedButton(
-                  onPressed: _onSubmitRegister,
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text("Sign Up"),
-                      SizedBox(width: 8),
-                      Icon(Icons.arrow_forward, size: 20),
-                    ],
-                  ),
-                ),
+               ElevatedButton(
+  onPressed: _isLoading ? null : () => _onSubmitRegister(),
+  child: _isLoading
+      ? const SizedBox(
+          width: 24,
+          height: 24,
+          child: CircularProgressIndicator(
+            color: Colors.white,
+            strokeWidth: 2,
+          ),
+        )
+      : Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: const [
+            Text("Sign Up"),
+            SizedBox(width: 8),
+            Icon(Icons.arrow_forward, size: 20),
+          ],
+        ),
+),
 
                 const SizedBox(height: 40),
 

@@ -82,36 +82,47 @@ class _ProfilePageState extends State<ProfilePage> {
       appBar: AppBar(
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () => Navigator.pop(context),
-        ),
+  icon: const Icon(
+    Icons.arrow_back_ios_new,
+    size: 24,
+  ),
+  onPressed: () => Navigator.pop(context),
+),
         title: const Text(
           "Profile",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
         actions: [
           IconButton(
-            icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 400),
-              transitionBuilder: (child, animation) {
-                return FadeTransition(opacity: animation, child: child);
-              },
-              child: isDarkMode
-                  ? const Icon(
-                      Icons.light_mode_outlined,
-                      key: ValueKey('moonIcon'),
-                    )
-                  : const Icon(key: ValueKey('sun'), Icons.dark_mode_outlined),
-            ),
-            onPressed: () {
-              context.read<ThemeCubit>().toggleTheme();
-            },
+  icon: AnimatedSwitcher(
+    duration: const Duration(milliseconds: 400),
+    transitionBuilder: (child, animation) {
+      return FadeTransition(opacity: animation, child: child);
+    },
+    child: isDarkMode
+        ? const Icon(
+            Icons.light_mode_outlined,
+            key: ValueKey('moonIcon'),
+            size: 24,
+          )
+        : const Icon(
+            Icons.dark_mode_outlined,
+            key: ValueKey('sun'),
+            size: 24,
           ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-            onPressed: () => _confirmLogout(context),
-          ),
+  ),
+  onPressed: () {
+    context.read<ThemeCubit>().toggleTheme();
+  },
+),
+IconButton(
+  icon: const Icon(
+    Icons.logout,
+    size: 24,
+  ),
+  tooltip: 'Logout',
+  onPressed: () => _confirmLogout(context),
+),
         ],
       ),
       body: Padding(

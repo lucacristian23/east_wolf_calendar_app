@@ -13,9 +13,12 @@ class AllPastDaysPage extends StatelessWidget {
       appBar: AppBar(
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () => Navigator.pop(context),
-        ),
+  icon: const Icon(
+    Icons.arrow_back_ios_new,
+    size: 24,
+  ),
+  onPressed: () => Navigator.pop(context),
+),
         title: const Text(
           "All Future Holidays",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),

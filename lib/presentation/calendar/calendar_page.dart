@@ -200,11 +200,16 @@ class CalendarPageState extends State<CalendarPage> {
               return FadeTransition(opacity: animation, child: child);
             },
             child: isDarkMode
-                ? const Icon(
-                    Icons.light_mode_outlined,
-                    key: ValueKey('moonIcon'),
-                  )
-                : const Icon(Icons.dark_mode_outlined, key: ValueKey('sun')),
+    ? const Icon(
+        Icons.light_mode_outlined,
+        key: ValueKey('moonIcon'),
+        size: 24,
+      )
+    : const Icon(
+        Icons.dark_mode_outlined,
+        key: ValueKey('sun'),
+        size: 24,
+      )
           ),
           onPressed: () {
             context.read<ThemeCubit>().toggleTheme();
