@@ -12,7 +12,7 @@ admission314222@gmail.com
 
 
 
-overlapping holidays guard clause
+
 la creerea unui user nou, se va face in baza de date un entry gol de profil legat prin user id de userul care si a facut contul, si un parametru
 de is first logged in true, iar in momentul autentificarii daca parametrul este true sa afiseze o pagina in care seteze first name last name age si gender etc, iar apoi
 logged in sa se faca false

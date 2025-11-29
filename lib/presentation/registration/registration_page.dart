@@ -80,10 +80,18 @@ bool _isLoading = false;
 
       // 3. Create User Document in Firestore
       await FirebaseFirestore.instance.collection("users").doc(user.uid).set({
-        'email': email,
-        'role': 'user',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+  'firstName': '',
+  'lastName': '',
+  'birthday': null,                  // No birthday yet
+  'gender': 'unspecified',           // Default option
+  'avatarUrl': null,                 // Can be added later
+
+  'role': 'user',
+  'profileCompleted': false,         // Becomes true when user fills details
+
+  'createdAt': FieldValue.serverTimestamp(),
+  'updatedAt': FieldValue.serverTimestamp(),
+});
 
       //  4. Send Verification Email (Activation Logic)
       if (!user.emailVerified) {

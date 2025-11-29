@@ -103,6 +103,11 @@ GoRouter appRouter(BuildContext context) {
         name: 'registration',
         builder: (context, state) => const RegisterPage(),
       ),
+        GoRoute(
+        path: '/profileCompletation',
+        name: 'profileCompletation',
+        builder: (context, state) => const ProfileCompletationPage(),
+      ),
     ],
   );
 }

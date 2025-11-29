@@ -76,46 +76,21 @@ class _ConfirmButtonState extends State<ConfirmButton> {
             return;
           }
 
-          try {
-            // Get current Firebase user
-            final user = FirebaseAuth.instance.currentUser;
+        final error = await dataCubit.addHoliday(
+  startDate: widget.firstSelectedDate!,
+  endDate: widget.secondSelectedDate!,
+  reason: widget.reasonController.text.trim(),
+);
 
-            if (user == null) {
-              showInstantSnackBar(context, 'No logged-in user.');
-              return;
-            }
+if (!context.mounted) return;
 
-            // Save holiday to Firestore
-            final docRef = await FirebaseFirestore.instance
-                .collection('holidays')
-                .add({
-                  'userId': user.uid,
-                  'email': user.email ?? '',
-                  'startDate': widget.firstSelectedDate!.toIso8601String(),
-                  'endDate': widget.secondSelectedDate!.toIso8601String(),
-                  'reason': widget.reasonController.text.trim(),
-                  'isReviewed': false,
-                  'isApproved': false,
-                });
+if (error != null) {
+  showInstantSnackBar(context, error);
+  return;
+}
 
-            if (!mounted) return;
-
-            // Add holiday locally
-            final newHoliday = Holiday(
-              id: docRef.id,
-              startDate: widget.firstSelectedDate!,
-              endDate: widget.secondSelectedDate!,
-              reason: widget.reasonController.text.trim(),
-            );
-
-            dataCubit.updateData([...dataCubit.state, newHoliday]);
-
-            widget.reasonController.clear();
-            showInstantSnackBar(context, 'Holiday added!');
-          } catch (e) {
-            if (!mounted) return;
-            showInstantSnackBar(context, 'Error adding holiday: $e');
-          }
+widget.reasonController.clear();
+showInstantSnackBar(context, 'Holiday added!');
         },
       ),
     );
