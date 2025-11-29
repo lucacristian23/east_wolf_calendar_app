@@ -3,10 +3,8 @@ import 'package:east_wolf_calendar_app/utils/common_widgets/custom%20button/cust
 import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 class ConfirmButton extends StatefulWidget {
   final DateTime? firstSelectedDate;

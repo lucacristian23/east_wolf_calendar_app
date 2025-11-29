@@ -20,16 +20,16 @@ class Calendar extends StatelessWidget {
     this.secondSelectedDate,
   });
 
-  bool _isDateInsideHoliday(DateTime date) {
-    for (final h in holidays) {
-      final start = DateTime(h.startDate.year, h.startDate.month, h.startDate.day);
-      final end = DateTime(h.endDate.year, h.endDate.month, h.endDate.day);
-      if (!date.isBefore(start) && !date.isAfter(end)) {
-        return true;
-      }
-    }
-    return false;
-  }
+  // bool _isDateInsideHoliday(DateTime date) {
+  //   for (final h in holidays) {
+  //     final start = DateTime(h.startDate.year, h.startDate.month, h.startDate.day);
+  //     final end = DateTime(h.endDate.year, h.endDate.month, h.endDate.day);
+  //     if (!date.isBefore(start) && !date.isAfter(end)) {
+  //       return true;
+  //     }
+  //   }
+  //   return false;
+  // }
 
   bool _isWithinSelectedRange(DateTime date) {
     if (firstSelectedDate == null || secondSelectedDate == null) return false;

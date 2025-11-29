@@ -50,12 +50,32 @@ class DataCubit extends Cubit<List<Holiday>> {
     }
   }
 
-  // Remove holiday
-  void removeHoliday(Holiday holiday) {
+
+ // DELETE a holiday (Firestore + Local State)
+Future<String?> deleteHoliday(Holiday holiday) async {
+  try {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      return "No logged-in user.";
+    }
+
+    // ---- DELETE FROM FIRESTORE ----
+    await FirebaseFirestore.instance
+        .collection('holidays')
+        .doc(holiday.id)
+        .delete();
+
+    // ---- REMOVE LOCALLY ----
     emit(
-      state.where((h) => !(h.startDate == holiday.startDate && h.endDate == holiday.endDate)).toList(),
+      state.where((h) => h.id != holiday.id).toList(),
     );
+
+    return null; // success
+  } catch (e) {
+    return "Error deleting holiday: $e";
   }
+}
 
   // Update holiday at an index
   void updateHolidayAtIndex(int index, Holiday updatedHoliday) {

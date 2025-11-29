@@ -18,60 +18,89 @@ GoRouter appRouter(BuildContext context) {
       final user = FirebaseAuth.instance.currentUser;
       final isLoggedIn = user != null;
 
-      // Check if email is verified (default to false if user is null)
-      final isVerified = user?.emailVerified ?? false;
-
-      // Check current location
+      // Check current location variables
       final isLoggingIn = state.matchedLocation == '/';
       final isRegistering = state.matchedLocation == '/registration';
       final isPublicRoute = isLoggingIn || isRegistering;
 
+      // ------------------------------------------------------
       // 1. User is NOT Logged In
+      // ------------------------------------------------------
       if (!isLoggedIn) {
-        // If trying to access Login or Register, allow it.
         if (isPublicRoute) return null;
-
-        // If trying to access a private route (e.g. Calendar), redirect to Login.
         return '/';
       }
 
-      // 2. User IS Logged In, but NOT Verified
+      // ------------------------------------------------------
+      // 2. User IS Logged In, but Email NOT Verified
+      // ------------------------------------------------------
+      final isVerified = user.emailVerified;
       if (!isVerified) {
-        // If they are on a public route (Login/Register), let them stay there.
-        // This allows them to see the "Check your inbox" dialog or sign out.
         if (isPublicRoute) return null;
-
-        // If they try to force access to a private route, kick them back to Login.
         return '/';
       }
 
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
+      // ------------------------------------------------------
+      // 3. Fetch User Data (Role & Profile Completion)
+      // ------------------------------------------------------
+      // We fetch this here to determine where they are allowed to go
+      final userDoc = await FirebaseFirestore.instance
           .collection("users")
           .doc(user.uid)
           .get();
 
-      final role = userDoc['role'] ?? "user";
+      // Safely access data
+      final userData = userDoc.data();
+      final role = userData?['role'] ?? "user";
+      
+      // Check the boolean field from your screenshot
+      final bool profileCompleted = userData?['profileCompleted'] ?? false;
 
-      if (role == "admin") {
-        return '/admin'; // Already on /registration
+      // ------------------------------------------------------
+      // 4. Check Profile Completion Status
+      // ------------------------------------------------------
+      final isOnCompletionPage = state.matchedLocation == '/profileCompletation';
+
+      if (!profileCompleted) {
+        // If profile is NOT completed, force them to the completion page.
+        // If they are already there, allow it (return null).
+        if (isOnCompletionPage) return null;
+        
+        return '/profileCompletation';
       }
 
-      // 3. User IS Logged In AND Verified
-      // If they are on Login/Register, redirect them to the Calendar (Home).
+      // If profile IS completed, prevent them from accessing the completion page again.
+      if (isOnCompletionPage) {
+        // Redirect to their dashboard if they try to go back to completion page
+        return role == "admin" ? '/admin' : '/calendar';
+      }
+
+      // ------------------------------------------------------
+      // 5. Role Based Redirection
+      // ------------------------------------------------------
+      if (role == "admin") {
+        // If user is admin, send to admin dashboard.
+        // We check matchedLocation to prevent an infinite redirect loop.
+        if (state.matchedLocation == '/admin') return null;
+        return '/admin';
+      }
+
+      // ------------------------------------------------------
+      // 6. Default User Redirection (Calendar)
+      // ------------------------------------------------------
+      // If they are on a public route (Login/Register), send to Calendar.
       if (isPublicRoute) {
         return '/calendar';
       }
 
-      // Allow access to private routes
+      // Allow access to other private routes (Profile, etc.)
       return null;
     },
     routes: [
       GoRoute(
         path: '/',
         name: 'login',
-        builder: (context, state) {
-          return const LoginPage();
-        },
+        builder: (context, state) => const LoginPage(),
       ),
       GoRoute(
         path: '/admin',
@@ -103,7 +132,8 @@ GoRouter appRouter(BuildContext context) {
         name: 'registration',
         builder: (context, state) => const RegisterPage(),
       ),
-        GoRoute(
+      // Ensure you have created this page widget
+      GoRoute(
         path: '/profileCompletation',
         name: 'profileCompletation',
         builder: (context, state) => const ProfileCompletationPage(),

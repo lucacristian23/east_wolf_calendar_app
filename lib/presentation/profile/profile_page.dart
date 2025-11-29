@@ -1,13 +1,17 @@
+import 'dart:io';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
-import 'package:east_wolf_calendar_app/utils/functions/getTotalDays/get_total_days.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:east_wolf_calendar_app/components.dart/components.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -18,6 +22,7 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   User? loggedInUser;
+  bool _isUploading = false; // ⭐️ State to track image upload
 
   @override
   void initState() {
@@ -25,6 +30,65 @@ class _ProfilePageState extends State<ProfilePage> {
     final user = context.read<LoginCubit>().state.user;
     if (user != null) {
       loggedInUser = user;
+    }
+  }
+
+  // ⭐️ New Function: Pick and Update Profile Photo
+  Future<void> _updateProfilePhoto(String userId) async {
+    final picker = ImagePicker();
+    try {
+      final XFile? pickedFile = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 75,
+      );
+
+      if (pickedFile == null) return;
+
+      setState(() {
+        _isUploading = true;
+      });
+
+      final File imageFile = File(pickedFile.path);
+      
+      // Upload to Firebase Storage
+      final storageRef = FirebaseStorage.instance
+          .ref()
+          .child('user_avatars')
+          .child('$userId.jpg'); // Overwrite existing file
+
+      // Robust upload: wait for completion
+      final uploadTask = storageRef.putFile(imageFile);
+      final snapshot = await uploadTask.whenComplete(() => null);
+      
+      // Get URL
+      final downloadUrl = await snapshot.ref.getDownloadURL();
+
+      // Update Firestore
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .update({'avatarUrl': downloadUrl});
+
+      if (mounted) {
+        showInstantSnackBar(context, 'Profile photo updated!');
+      }
+
+    } catch (e) {
+      if (mounted) {
+        showInstantSnackBar(
+          context, 
+          'Failed to update photo: $e',
+          backgroundColor: Colors.red
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUploading = false;
+        });
+      }
     }
   }
 
@@ -69,155 +133,244 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  int getTotalDays(BuildContext context) {
+    final futureHolidays = context.read<DataCubit>().state;
+    final pastHolidays = context.read<PastDataCubit>().state;
+
+    int sumDays(List<Holiday> holidays) => holidays.fold(
+        0, (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1);
+
+    return sumDays(futureHolidays) + sumDays(pastHolidays);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
 
-    final boxBackgroundColor = isDarkMode
-        ? theme.colorScheme.primary
-        : theme.colorScheme.primary;
+    final boxBackgroundColor = isDarkMode 
+        ? const Color(0xFF2A1635) 
+        : const Color(0xFFF3E5F5);
+
+    final currentUser = FirebaseAuth.instance.currentUser;
 
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
         leading: IconButton(
-  icon: const Icon(
-    Icons.arrow_back_ios_new,
-    size: 24,
-  ),
-  onPressed: () => Navigator.pop(context),
-),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            size: 24,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: const Text(
           "Profile",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
         actions: [
           IconButton(
-  icon: AnimatedSwitcher(
-    duration: const Duration(milliseconds: 400),
-    transitionBuilder: (child, animation) {
-      return FadeTransition(opacity: animation, child: child);
-    },
-    child: isDarkMode
-        ? const Icon(
-            Icons.light_mode_outlined,
-            key: ValueKey('moonIcon'),
-            size: 24,
-          )
-        : const Icon(
-            Icons.dark_mode_outlined,
-            key: ValueKey('sun'),
-            size: 24,
+            icon: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 400),
+              transitionBuilder: (child, animation) {
+                return FadeTransition(opacity: animation, child: child);
+              },
+              child: isDarkMode
+                  ? const Icon(
+                      Icons.light_mode_outlined,
+                      key: ValueKey('moonIcon'),
+                      size: 24,
+                    )
+                  : const Icon(
+                      Icons.dark_mode_outlined,
+                      key: ValueKey('sun'),
+                      size: 24,
+                    ),
+            ),
+            onPressed: () {
+              context.read<ThemeCubit>().toggleTheme();
+            },
           ),
-  ),
-  onPressed: () {
-    context.read<ThemeCubit>().toggleTheme();
-  },
-),
-IconButton(
-  icon: const Icon(
-    Icons.logout,
-    size: 24,
-  ),
-  tooltip: 'Logout',
-  onPressed: () => _confirmLogout(context),
-),
+          IconButton(
+            icon: const Icon(
+              Icons.logout,
+              size: 24,
+            ),
+            tooltip: 'Logout',
+            onPressed: () => _confirmLogout(context),
+          ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Email',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 4),
-              BlocBuilder<LoginCubit, LoginState>(
-                builder: (context, state) {
-                  final user = context.read<LoginCubit>().state.user;
-                  return Text(
-                    user?.email ?? 'No email set',
-                    style: const TextStyle(fontSize: 14),
-                  );
-                },
-              ),
-              const SizedBox(height: 30),
-              loggedInUser == null
-                  ? const Center(child: Text('No user logged in.'))
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        BlocBuilder<DataCubit, List<Holiday>>(
-                          builder: (context, futureHolidays) {
-                            return BlocBuilder<PastDataCubit, List<Holiday>>(
-                              builder: (context, pastHolidays) {
-                                final daysTook = getTotalDays(context);
-                                final daysLeft = 21 - daysTook;
+      body: currentUser == null 
+          ? const Center(child: Text("No user logged in"))
+          : SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              child: Column(
+                children: [
+                  StreamBuilder<DocumentSnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(currentUser.uid)
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      String firstName = "";
+                      String lastName = "";
+                      String? avatarUrl;
 
-                                return Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceEvenly,
-                                      children: [
-                                        StatBubble(
-                                          color: Colors.red,
-                                          number: daysTook,
-                                          label: 'Days Took',
+                      if (snapshot.hasData && snapshot.data!.exists) {
+                        final data = snapshot.data!.data() as Map<String, dynamic>;
+                        firstName = data['firstName'] ?? "";
+                        lastName = data['lastName'] ?? "";
+                        avatarUrl = data['avatarUrl'];
+                      }
+
+                      return Column(
+                        children: [
+                          // ⭐️ Editable Avatar Stack
+                          GestureDetector(
+                            onTap: _isUploading 
+                                ? null 
+                                : () => _updateProfilePhoto(currentUser.uid),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                // The Image
+                                CircleAvatar(
+                                  radius: 50,
+                                  backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+                                  backgroundImage: avatarUrl != null 
+                                      ? NetworkImage(avatarUrl) 
+                                      : null,
+                                  child: _isUploading
+                                      ? const CircularProgressIndicator()
+                                      : (avatarUrl == null
+                                          ? Icon(
+                                              Icons.person,
+                                              size: 50,
+                                              color: theme.colorScheme.primary,
+                                            )
+                                          : null),
+                                ),
+                                
+                                // The Camera Badge
+                                if (!_isUploading)
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(6),
+                                      decoration: BoxDecoration(
+                                        color: theme.colorScheme.primary,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: theme.scaffoldBackgroundColor,
+                                          width: 2,
                                         ),
-                                        StatBubble(
-                                          color: Colors.blue,
-                                          number: daysLeft,
-                                          label: 'Days Left',
-                                        ),
-                                      ],
+                                      ),
+                                      child: const Icon(
+                                        Icons.camera_alt,
+                                        size: 16,
+                                        color: Colors.white,
+                                      ),
                                     ),
-                                    const SizedBox(height: 20),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          
+                          // Full Name
+                          Text(
+                            "$firstName $lastName".trim().isEmpty 
+                                ? "User" 
+                                : "$firstName $lastName",
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 22,
+                            ),
+                          ),
+                          
+                          const SizedBox(height: 4),
+                          
+                          // Email
+                          Text(
+                            currentUser.email ?? '',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: isDarkMode ? Colors.white70 : Colors.grey[700],
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
 
-                                    //  FUTURE HOLIDAYS BOX
+                  const SizedBox(height: 30),
+
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      BlocBuilder<DataCubit, List<Holiday>>(
+                        builder: (context, futureHolidays) {
+                          return BlocBuilder<PastDataCubit, List<Holiday>>(
+                            builder: (context, pastHolidays) {
+                              final daysTook = getTotalDays(context);
+                              final daysLeft = 21 - daysTook;
+
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceEvenly,
+                                    children: [
+                                      StatBubble(
+                                        color: Colors.red,
+                                        number: daysTook,
+                                        label: 'Days Took',
+                                      ),
+                                      StatBubble(
+                                        color: Colors.blue,
+                                        number: daysLeft,
+                                        label: 'Days Left',
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 20),
+
+                                  HolidaysBox(
+                                    title: 'Future Days Off',
+                                    data: futureHolidays,
+                                    routeName: allFutureDaysRouteName,
+                                    backgroundColorCard: boxBackgroundColor,
+                                  ),
+
+                                  const SizedBox(height: 20),
+
+                                  if (pastHolidays.isEmpty)
+                                    Center(
+                                      child: Text(
+                                        'No past holidays booked.',
+                                        style: theme.textTheme.bodyMedium,
+                                      ),
+                                    )
+                                  else
                                     HolidaysBox(
-                                      title: 'Future Days Off',
-                                      data: futureHolidays,
-                                      routeName: allFutureDaysRouteName,
+                                      title: 'Past Days Off',
+                                      data: pastHolidays,
+                                      routeName: allPastDaysRouteName,
                                       backgroundColorCard: boxBackgroundColor,
                                     ),
-
-                                    const SizedBox(height: 20),
-
-                                    if (pastHolidays.isEmpty)
-                                      Center(
-                                        child: Text(
-                                          'No past holidays booked.',
-                                          style: theme.textTheme.bodyMedium,
-                                        ),
-                                      )
-                                    else
-                                      // PAST HOLIDAYS BOX
-                                      HolidaysBox(
-                                        title: 'Past Days Off',
-                                        data: pastHolidays,
-                                        routeName: allPastDaysRouteName,
-                                        backgroundColorCard: boxBackgroundColor,
-                                      ),
-                                  ],
-                                );
-                              },
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-            ],
-          ),
-        ),
-      ),
+                                ],
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
     );
   }
 }
