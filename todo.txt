@@ -25,7 +25,11 @@ trimit datele, ca el sa vada schimbarea ui ca se intampla instant
 
 
 
-
+ // if (widget.title.contains('Future')) {
+      //   context.read<DataCubit>().removeHoliday(holiday);
+      // } else {
+      //   context.read<PastDataCubit>().removeHoliday(holiday);
+      // }
 
 
 

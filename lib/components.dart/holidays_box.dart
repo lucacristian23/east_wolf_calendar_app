@@ -13,7 +13,7 @@ class HolidaysBox extends StatefulWidget {
   final String routeName;
   final Color backgroundColorCard;
   final Future<void> Function()? onHolidayDeleted;
-
+final bool isFuture; 
   const HolidaysBox({
     super.key,
     required this.title,
@@ -21,6 +21,7 @@ class HolidaysBox extends StatefulWidget {
     required this.routeName,
     required this.backgroundColorCard,
     this.onHolidayDeleted,
+     this.isFuture = true,
   });
 
   @override
@@ -52,34 +53,39 @@ class _HolidaysBoxState extends State<HolidaysBox> {
         : const Color.fromARGB(255, 244, 165, 165); // Soft Rose (Light Mode)
   }
   /// Delete a holiday from Appwrite and update the proper cubit
-  Future<void> deleteHoliday(BuildContext context, Holiday holiday) async {
+    Future<void> deleteHoliday(Holiday holiday) async {
     try {
-      // Prevent deleting approved holidays
+      // 1. Validation: Prevent deleting approved holidays
       if (holiday.isApproved) {
-        showInstantSnackBar(context, 'Holiday deleted!');
+        showInstantSnackBar(
+          context, 
+          "Approved holidays cannot be deleted.",
+          backgroundColor: Colors.orange,
+        );
         return;
       }
 
-      // Delete from Firestore
-      await FirebaseFirestore.instance
-          .collection('holidays')
-          .doc(holiday.id)
-          .delete();
-
-      // Remove from the correct cubit
-      if (widget.title.contains('Future')) {
+      // 2. Call the correct Cubit
+      // We simply await the function. If it fails, it should throw an exception
+      // which will be caught by the catch block below.
+     if (widget.title.contains('Future')) {
         context.read<DataCubit>().removeHoliday(holiday);
       } else {
         context.read<PastDataCubit>().removeHoliday(holiday);
       }
 
-      showInstantSnackBar(context, 'Holiday deleted!');
-
-      if (widget.onHolidayDeleted != null) {
-        await widget.onHolidayDeleted!();
+      // 3. Handle Success
+      if (mounted) {
+        showInstantSnackBar(context, "Holiday deleted!");
       }
     } catch (e) {
-      showInstantSnackBar(context, 'Failed to delete holiday: $e');
+      if (mounted) {
+        showInstantSnackBar(
+          context, 
+          "Failed to delete holiday: $e", 
+          backgroundColor: Colors.red,
+        );
+      }
     }
   }
 
@@ -146,10 +152,9 @@ final isDarkMode =  Theme.of(context).brightness == Brightness.dark;
               padding: const EdgeInsets.only(bottom: 12),
               child: HolidayCard(
                 holiday: h,
-                onDelete: (holiday) {
-                  deleteHoliday(context, holiday);
-                },
+                onDelete: deleteHoliday,
                 backgroundColor: _getHolidayCardColor(h),
+                isFuture: widget.isFuture,
               ),
             ),
           ),

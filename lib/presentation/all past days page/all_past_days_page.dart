@@ -20,7 +20,7 @@ class AllPastDaysPage extends StatelessWidget {
   onPressed: () => Navigator.pop(context),
 ),
         title: const Text(
-          "All Future Holidays",
+          "All Past Holidays",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
       ),

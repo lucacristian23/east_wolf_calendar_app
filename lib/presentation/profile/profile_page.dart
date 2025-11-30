@@ -342,6 +342,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                     data: futureHolidays,
                                     routeName: allFutureDaysRouteName,
                                     backgroundColorCard: boxBackgroundColor,
+                                      isFuture: true,
                                   ),
 
                                   const SizedBox(height: 20),
@@ -359,6 +360,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                       data: pastHolidays,
                                       routeName: allPastDaysRouteName,
                                       backgroundColorCard: boxBackgroundColor,
+                                      isFuture: false,
                                     ),
                                 ],
                               );

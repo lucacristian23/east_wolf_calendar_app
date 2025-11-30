@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io'; // ⭐️ Import for File
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart'; // ⭐️ Import for Storage
 import 'package:flutter/material.dart';
@@ -40,6 +41,48 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
     _birthdayController.dispose();
     _errorTimer?.cancel();
     super.dispose();
+  }
+
+  // ⭐️ Logout Logic (Copied from ProfilePage)
+  Future<void> _confirmLogout(BuildContext context) async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm Logout'),
+        content: const Text('Are you sure you want to log out?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Yes, log out'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldLogout == true) {
+      await _logout(context);
+    }
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    try {
+      await FirebaseAuth.instance.signOut();
+      if (mounted) context.read<LoginCubit>().logout();
+      if (mounted) context.goNamed('login');
+      if (mounted) showInstantSnackBar(context, 'Logged out successfully.');
+    } catch (e) {
+      if (mounted) {
+        showInstantSnackBar(context, 'Logout failed: $e');
+      }
+    }
   }
 
   Future<void> _pickImage() async {
@@ -123,14 +166,10 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
 
       String? avatarUrl;
 
-      // ⭐️ 2. Updated Upload Logic
       if (_selectedImage != null) {
         try {
-          // Debugging: Print bucket to console to verify configuration
-          debugPrint("Target Bucket: ${FirebaseStorage.instance.bucket}");
-
           if (!await _selectedImage!.exists()) {
-            throw Exception("Selected file path is invalid.");
+            throw Exception("Selected file does not exist on device.");
           }
 
           final String extension = _selectedImage!.path.split('.').last;
@@ -140,12 +179,13 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
               .child('user_avatars')
               .child('${user.uid}.$extension');
 
-          // Simply put the file without complex metadata for now
-          // This reduces permission errors
-          final UploadTask uploadTask = storageRef.putFile(_selectedImage!);
+          // Explicitly set content type
+          final metadata = SettableMetadata(
+            contentType: 'image/jpeg', 
+          );
 
-          // Wait for the task to complete
-          final TaskSnapshot taskSnapshot = await uploadTask;
+          final UploadTask uploadTask = storageRef.putFile(_selectedImage!, metadata);
+          final TaskSnapshot taskSnapshot = await uploadTask.whenComplete(() => null);
 
           // Check if upload actually succeeded
           if (taskSnapshot.state == TaskState.success) {
@@ -159,7 +199,6 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
         }
       }
 
-      // 3. Update Firestore Document
       await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
@@ -233,6 +272,7 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
         centerTitle: true,
         automaticallyImplyLeading: false,
         actions: [
+          // Theme Toggle
           IconButton(
             icon: AnimatedSwitcher(
               duration: const Duration(milliseconds: 400),
@@ -249,6 +289,12 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
             onPressed: () {
               context.read<ThemeCubit>().toggleTheme();
             },
+          ),
+          // ⭐️ Logout Button
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Logout',
+            onPressed: () => _confirmLogout(context),
           ),
         ],
       ),

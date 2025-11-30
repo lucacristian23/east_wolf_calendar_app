@@ -52,7 +52,7 @@ class DataCubit extends Cubit<List<Holiday>> {
 
 
  // DELETE a holiday (Firestore + Local State)
-Future<String?> deleteHoliday(Holiday holiday) async {
+Future<String?> removeHoliday(Holiday holiday) async {
   try {
     final user = FirebaseAuth.instance.currentUser;
 

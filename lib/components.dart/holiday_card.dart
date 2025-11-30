@@ -10,12 +10,14 @@ class HolidayCard extends StatelessWidget {
   final Holiday holiday;
   final void Function(Holiday) onDelete;
   final Color backgroundColor;
+  final bool isFuture; // ⭐️ 1. New property
 
   const HolidayCard({
     super.key,
     required this.holiday,
     required this.onDelete,
     required this.backgroundColor,
+    this.isFuture = true, // ⭐️ 2. Default value is true
   });
 
   Future<void> _showEditHolidayModal(
@@ -141,92 +143,108 @@ class HolidayCard extends StatelessWidget {
             ),
             ElevatedButton(
               child: const Text('Save'),
-            onPressed: () async {
-  try {
-    final start = DateTime(
-      int.parse(startYearController.text),
-      int.parse(startMonthController.text),
-      int.parse(startDayController.text),
-    );
-    final end = DateTime(
-      int.parse(endYearController.text),
-      int.parse(endMonthController.text),
-      int.parse(endDayController.text),
-    );
-    final updatedReason = reasonController.text.trim();
+              onPressed: () async {
+                try {
+                  final start = DateTime(
+                    int.parse(startYearController.text),
+                    int.parse(startMonthController.text),
+                    int.parse(startDayController.text),
+                  );
+                  final end = DateTime(
+                    int.parse(endYearController.text),
+                    int.parse(endMonthController.text),
+                    int.parse(endDayController.text),
+                  );
+                  final updatedReason = reasonController.text.trim();
 
-    // Guard clause 1: Start date after end date
-    if (start.isAfter(end)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Start date cannot be after end date.')),
-      );
-      return;
-    }
+                  // Guard clause 1: Start date after end date
+                  if (start.isAfter(end)) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                          content: Text('Start date cannot be after end date.')),
+                    );
+                    return;
+                  }
 
-    // Guard clause 2: Start date in the past
-    final today = DateTime.now();
-    if (start.isBefore(DateTime(today.year, today.month, today.day))) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Start date cannot be in the past.')),
-      );
-      return;
-    }
+                  // Guard clause 2: Start date in the past
+                  final today = DateTime.now();
+                  if (start.isBefore(
+                      DateTime(today.year, today.month, today.day))) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                          content: Text('Start date cannot be in the past.')),
+                    );
+                    return;
+                  }
 
-    // Guard clause 3: Exceeding holiday limit
-    int currentUsedDays = getTotalDays(context);
+                  // Guard clause 3: Exceeding holiday limit
+                  int currentUsedDays = getTotalDays(context);
 
-    // Subtract days from the holiday being edited
-    final oldHolidayDays = holiday.endDate.difference(holiday.startDate).inDays + 1;
-    currentUsedDays -= oldHolidayDays;
+                  // Subtract days from the holiday being edited
+                  final oldHolidayDays =
+                      holiday.endDate.difference(holiday.startDate).inDays + 1;
+                  currentUsedDays -= oldHolidayDays;
 
-    // Days for the new edited holiday
-    final newHolidayDays = end.difference(start).inDays + 1;
+                  // Days for the new edited holiday
+                  final newHolidayDays = end.difference(start).inDays + 1;
 
-    if (currentUsedDays + newHolidayDays > 21) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Editing this holiday would exceed your available holidays.')),
-      );
-      return;
-    }
+                  if (currentUsedDays + newHolidayDays > 21) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                          content: Text(
+                              'Editing this holiday would exceed your available holidays.')),
+                    );
+                    return;
+                  }
 
-    final updatedHoliday = holiday.copyWith(
-      startDate: start,
-      endDate: end,
-      reason: updatedReason,
-    );
+                  final updatedHoliday = holiday.copyWith(
+                    startDate: start,
+                    endDate: end,
+                    reason: updatedReason,
+                  );
 
-    // Update Firebase here
-    await FirebaseFirestore.instance
-        .collection('holidays')
-        .doc(holiday.id)
-        .update({
-      'startDate': start.toIso8601String(),
-      'endDate': end.toIso8601String(),
-      'reason': updatedReason,
-    });
+                  // Update Firebase here
+                  await FirebaseFirestore.instance
+                      .collection('holidays')
+                      .doc(holiday.id)
+                      .update({
+                    'startDate': start.toIso8601String(),
+                    'endDate': end.toIso8601String(),
+                    'reason': updatedReason,
+                  });
 
-    final isPast = end.isBefore(today);
+                  final isPast = end.isBefore(today);
 
-    final pastCubit = context.read<PastDataCubit>();
-    final futureCubit = context.read<DataCubit>();
+                  final pastCubit = context.read<PastDataCubit>();
+                  final futureCubit = context.read<DataCubit>();
 
-    if (isPast) {
-      final index = pastCubit.state.indexWhere((h) => h.id == holiday.id);
-      if (index == -1) throw Exception('Holiday not found in PastDataCubit!');
-      pastCubit.updateHolidayAtIndex(index, updatedHoliday);
-    } else {
-      final index = futureCubit.state.indexWhere((h) => h.id == holiday.id);
-      if (index == -1) throw Exception('Holiday not found in DataCubit!');
-      futureCubit.updateHolidayAtIndex(index, updatedHoliday);
-    }
+                  if (isPast) {
+                    final index = pastCubit.state
+                        .indexWhere((h) => h.id == holiday.id);
+                    if (index == -1) {
+                      throw Exception('Holiday not found in PastDataCubit!');
+                    }
+                    pastCubit.updateHolidayAtIndex(index, updatedHoliday);
+                  } else {
+                    final index = futureCubit.state
+                        .indexWhere((h) => h.id == holiday.id);
+                    if (index == -1) {
+                      throw Exception('Holiday not found in DataCubit!');
+                    }
+                    futureCubit.updateHolidayAtIndex(index, updatedHoliday);
+                  }
 
-    Navigator.of(dialogContext).pop();
-  } catch (e) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Failed to update holiday: $e')),
-    );
-  }
-},
+                  if (context.mounted) {
+                    Navigator.of(dialogContext).pop();
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Failed to update holiday: $e')),
+                    );
+                  }
+                }
+              },
             ),
           ],
         );
@@ -266,11 +284,86 @@ class HolidayCard extends StatelessWidget {
     final endStr =
         '${holiday.endDate.day}/${holiday.endDate.month}/${holiday.endDate.year}';
 
-final isDarkMode =  Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
+    // ⭐️ 3. Define card content separately
+    final cardContent = ClipRRect(
+      borderRadius: const BorderRadius.only(
+        topLeft: Radius.circular(8),
+        bottomLeft: Radius.circular(8),
+      ),
+      child: Container(
+        width: double.infinity,
+        height: 60,
+        color: backgroundColor,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // Start date
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Start',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Color.fromARGB(137, 252, 252, 252),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  startStr,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: isDarkMode
+                        ? const Color.fromARGB(255, 238, 234, 234)
+                        : const Color.fromARGB(255, 0, 0, 0),
+                  ),
+                ),
+              ],
+            ),
 
+            // End date
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Text(
+                  'Off',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Color.fromARGB(137, 252, 252, 252),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  endStr,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: isDarkMode
+                        ? const Color.fromARGB(255, 238, 234, 234)
+                        : const Color.fromARGB(255, 0, 0, 0),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // ⭐️ 4. If not future, simply return content (No Slidable)
+    if (!isFuture) {
+      return cardContent;
+    }
+
+    // ⭐️ 5. If future, allow sliding for edit/delete
     return Slidable(
-      key: ValueKey(holiday.id), // Use the unique ID for the key
+      key: ValueKey(holiday.id),
       endActionPane: ActionPane(
         motion: const DrawerMotion(),
         extentRatio: 0.4,
@@ -321,68 +414,7 @@ final isDarkMode =  Theme.of(context).brightness == Brightness.dark;
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(8),
-          bottomLeft: Radius.circular(8),
-        ),
-        child: Container(
-          width: double.infinity,
-          height: 60,
-          color: backgroundColor,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Start date
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Start',
-                       style: TextStyle(fontSize: 14, color: Color.fromARGB(137, 252, 252, 252), fontWeight: FontWeight.bold,),
-                  ),
-                  Text(
-                    startStr,
-                    style:  TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color:  isDarkMode
-        ? const Color.fromARGB(255, 238, 234, 234)
-        : const Color.fromARGB(255, 0, 0, 0),
-                    ),
-                  ),
-                ],
-              ),
-
-              // End date
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text(
-                    'Off',
-                    style: TextStyle(fontSize: 14, color: Color.fromARGB(137, 252, 252, 252), fontWeight: FontWeight.bold,),
-                   
-                    ),
-                  
-                  Text(
-                    endStr,
-                    style:  TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color:  isDarkMode
-        ? const Color.fromARGB(255, 238, 234, 234)
-        :  const Color.fromARGB(255, 0, 0, 0),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+      child: cardContent,
     );
   }
 }
