@@ -7,6 +7,7 @@ const allFutureDaysRoutePath = '/allFutureDays';
 const allPastDaysRoutePath = '/allPastDays';
 const registrationRoutePath = '/registration';
 const profileCompletationPath = '/profileCompletation';
+const officePresencePath = '/officePresence';
 //////////////////////////
 //////////////////////////
 //////////////////////////
@@ -23,3 +24,4 @@ const allFutureDaysRouteName = 'allFutureDays';
 const allPastDaysRouteName = 'allPastDays';
 const registrationRouteName = 'registration';
 const profileCompletationName = 'profileCompletation';
+const officePresenceName = 'officePresence';

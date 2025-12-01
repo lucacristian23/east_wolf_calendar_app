@@ -138,6 +138,11 @@ GoRouter appRouter(BuildContext context) {
         name: 'profileCompletation',
         builder: (context, state) => const ProfileCompletationPage(),
       ),
+       GoRoute(
+        path: '/officePresence',
+        name: 'officePresence',
+        builder: (context, state) => const ProfileCompletationPage(),
+      ),
     ],
   );
 }

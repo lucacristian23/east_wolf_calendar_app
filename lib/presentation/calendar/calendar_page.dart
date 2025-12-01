@@ -217,41 +217,77 @@ class CalendarPageState extends State<CalendarPage> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        automaticallyImplyLeading: false,
-        leading: IconButton(
-          icon: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 400),
-            transitionBuilder: (child, animation) {
-              return FadeTransition(opacity: animation, child: child);
-            },
-            child: isDarkMode
-                ? const Icon(
-                    Icons.light_mode_outlined,
-                    key: ValueKey('moonIcon'),
-                    size: 24,
-                  )
-                : const Icon(
-                    Icons.dark_mode_outlined,
-                    key: ValueKey('sun'),
-                    size: 24,
-                  ),
-          ),
-          onPressed: () {
-            context.read<ThemeCubit>().toggleTheme();
-          },
+        automaticallyImplyLeading: false, // We customize the leading area
+        
+        // ⭐️ 1. Leading Width: Increased to fit two buttons
+        leadingWidth: 100, 
+      
+        leading: Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            // Theme Toggle Button
+            IconButton(
+              icon: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 400),
+                transitionBuilder: (child, animation) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
+                child: isDarkMode
+                    ? const Icon(
+                        Icons.light_mode_outlined,
+                        key: ValueKey('moonIcon'),
+                        size: 24,
+                      )
+                    : const Icon(
+                        Icons.dark_mode_outlined,
+                        key: ValueKey('sun'),
+                        size: 24,
+                      ),
+              ),
+              onPressed: () {
+                context.read<ThemeCubit>().toggleTheme();
+              },
+            ),
+            
+            // Office Presence Button (Smaller)
+            SizedBox(
+              width: 40, 
+              height: 40,
+              child: CustomButton(
+                onPressed: () {
+                  // Ensure route name matches your router setup
+                  // If you have a constant 'officePresenceName', use it here
+                  context.pushNamed('officePresence'); 
+                },
+                width: 40,
+                borderRadius: 20, // Circular/Pill
+                child: const Icon(
+                  Icons.meeting_room_outlined,
+                  size: 20,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
         ),
+
+        // ⭐️ 2. Title
         title: const Text(
           "Calendar",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
+
+        // ⭐️ 3. Profile Button (Smaller)
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
-            child: Center(
+            child: SizedBox(
+              width: 40,
+              height: 40,
               child: CustomButton(
                 onPressed: () => context.pushNamed(profileRouteName),
-                width: 80,
-                borderRadius: 22,
+                width: 40,
+                borderRadius: 20,
                 child: const Icon(
                   Icons.person_outline,
                   size: 20,
