@@ -7,5 +7,5 @@ export 'holiday_admin_card.dart';
 export 'holiday_card.dart';
 export 'holidays_box_all.dart';
 export 'holidays_box.dart';
-export '../utils/common_widgets/reason_input.dart';
+export '../utils/common_widgets/reason input/reason_input.dart';
 export 'stat_bubble.dart';

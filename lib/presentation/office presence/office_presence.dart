@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
+import 'package:east_wolf_calendar_app/components.dart/employee_card.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -300,14 +301,11 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
 
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 12),
-                              child: _EmployeeCard(
+                              child: EmployeeCard(
                                 name: fullName.isEmpty ? 'Unknown' : fullName,
                                 time: time,
                                 note: note,
                                 avatarUrl: avatarUrl,
-                                isDarkMode: isDarkMode,
-                                cardColor: cardColor,
-                                textColor: textColor,
                               ),
                             );
                           },
@@ -614,7 +612,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                               controller: noteController,
                               decoration: InputDecoration(
                                 hintText:
-                                    "Add a note (e.g., bringing donuts 🍩)",
+                                    "Add a note...",
                                 hintStyle: TextStyle(
                                   color: isDarkMode
                                       ? Colors.white38
@@ -662,6 +660,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new),
           onPressed: () => Navigator.of(context).pop(),
+          iconSize: 25,
         ),
         title: const Text(
           "Office Schedule",
@@ -669,12 +668,21 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
         ),
         actions: [
           IconButton(
-            icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 400),
-              child: isDarkMode
-                  ? const Icon(Icons.light_mode_outlined, key: ValueKey('moon'))
-                  : const Icon(Icons.dark_mode_outlined, key: ValueKey('sun')),
-            ),
+           icon: AnimatedSwitcher(
+  duration: const Duration(milliseconds: 400),
+  child: isDarkMode
+      ? const Icon(
+          Icons.light_mode_outlined,
+          key: ValueKey('moon'),
+          size: 25,
+        )
+      : const Icon(
+          Icons.dark_mode_outlined,
+          key: ValueKey('sun'),
+          size: 25,
+        ),
+),
+
             onPressed: () {
               context.read<ThemeCubit>().toggleTheme();
             },
@@ -1008,120 +1016,120 @@ class _AvatarPreviewStack extends StatelessWidget {
   }
 }
 
-class _EmployeeCard extends StatelessWidget {
-  final String name;
-  final String time;
-  final String note;
-  final String? avatarUrl;
-  final bool isDarkMode;
-  final Color cardColor;
-  final Color textColor;
+// class _EmployeeCard extends StatelessWidget {
+//   final String name;
+//   final String time;
+//   final String note;
+//   final String? avatarUrl;
+//   final bool isDarkMode;
+//   final Color cardColor;
+//   final Color textColor;
 
-  const _EmployeeCard({
-    required this.name,
-    required this.time,
-    required this.note,
-    this.avatarUrl,
-    required this.isDarkMode,
-    required this.cardColor,
-    required this.textColor,
-  });
+//   const _EmployeeCard({
+//     required this.name,
+//     required this.time,
+//     required this.note,
+//     this.avatarUrl,
+//     required this.isDarkMode,
+//     required this.cardColor,
+//     required this.textColor,
+//   });
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDarkMode ? 0.2 : 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // ⭐️ Avatar
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: Theme.of(
-              context,
-            ).colorScheme.primary.withOpacity(0.1),
-            backgroundImage: avatarUrl != null
-                ? NetworkImage(avatarUrl!)
-                : null,
-            onBackgroundImageError: (_, __) {}, // Prevent crash on 403
-            child: avatarUrl == null
-                ? Text(
-                    name.isNotEmpty ? name[0].toUpperCase() : '?',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  )
-                : null,
-          ),
-          const SizedBox(width: 16),
-          // ⭐️ Info
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: textColor,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.access_time_rounded,
-                      size: 14,
-                      color: isDarkMode ? Colors.white54 : Colors.grey[600],
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      "Arriving at $time",
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDarkMode ? Colors.white54 : Colors.grey[600],
-                      ),
-                    ),
-                  ],
-                ),
-                if (note.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isDarkMode ? Colors.black26 : Colors.grey[100],
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      note,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                        color: isDarkMode ? Colors.white70 : Colors.black87,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+//   @override
+//   Widget build(BuildContext context) {
+//     return Container(
+//       padding: const EdgeInsets.all(12),
+//       decoration: BoxDecoration(
+//         color: cardColor,
+//         borderRadius: BorderRadius.circular(16),
+//         boxShadow: [
+//           BoxShadow(
+//             color: Colors.black.withOpacity(isDarkMode ? 0.2 : 0.05),
+//             blurRadius: 6,
+//             offset: const Offset(0, 2),
+//           ),
+//         ],
+//       ),
+//       child: Row(
+//         children: [
+//           // ⭐️ Avatar
+//           CircleAvatar(
+//             radius: 24,
+//             backgroundColor: Theme.of(
+//               context,
+//             ).colorScheme.primary.withOpacity(0.1),
+//             backgroundImage: avatarUrl != null
+//                 ? NetworkImage(avatarUrl!)
+//                 : null,
+//             onBackgroundImageError: (_, __) {}, // Prevent crash on 403
+//             child: avatarUrl == null
+//                 ? Text(
+//                     name.isNotEmpty ? name[0].toUpperCase() : '?',
+//                     style: TextStyle(
+//                       fontWeight: FontWeight.bold,
+//                       color: Theme.of(context).colorScheme.primary,
+//                     ),
+//                   )
+//                 : null,
+//           ),
+//           const SizedBox(width: 16),
+//           // ⭐️ Info
+//           Expanded(
+//             child: Column(
+//               crossAxisAlignment: CrossAxisAlignment.start,
+//               children: [
+//                 Text(
+//                   name,
+//                   style: TextStyle(
+//                     fontSize: 16,
+//                     fontWeight: FontWeight.bold,
+//                     color: textColor,
+//                   ),
+//                 ),
+//                 const SizedBox(height: 4),
+//                 Row(
+//                   children: [
+//                     Icon(
+//                       Icons.access_time_rounded,
+//                       size: 14,
+//                       color: isDarkMode ? Colors.white54 : Colors.grey[600],
+//                     ),
+//                     const SizedBox(width: 4),
+//                     Text(
+//                       "Arriving at $time",
+//                       style: TextStyle(
+//                         fontSize: 12,
+//                         color: isDarkMode ? Colors.white54 : Colors.grey[600],
+//                       ),
+//                     ),
+//                   ],
+//                 ),
+//                 if (note.isNotEmpty) ...[
+//                   const SizedBox(height: 6),
+//                   Container(
+//                     padding: const EdgeInsets.symmetric(
+//                       horizontal: 8,
+//                       vertical: 4,
+//                     ),
+//                     decoration: BoxDecoration(
+//                       color: isDarkMode ? Colors.black26 : Colors.grey[100],
+//                       borderRadius: BorderRadius.circular(6),
+//                     ),
+//                     child: Text(
+//                       note,
+//                       style: TextStyle(
+//                         fontSize: 12,
+//                         fontStyle: FontStyle.italic,
+//                         color: isDarkMode ? Colors.white70 : Colors.black87,
+//                       ),
+//                     ),
+//                   ),
+//                 ],
+//               ],
+//             ),
+//           ),
+//         ],
+//       ),
+//     );
+//   }
+// }
