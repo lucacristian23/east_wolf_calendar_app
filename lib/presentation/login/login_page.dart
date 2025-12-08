@@ -118,11 +118,16 @@ bool _isLoading = false;
                 return FadeTransition(opacity: animation, child: child);
               },
               child: isDarkMode
-                  ? const Icon(
-                      Icons.light_mode_outlined,
-                      key: ValueKey('moonIcon'),
-                    )
-                  : const Icon(key: ValueKey('sun'), Icons.dark_mode_outlined),
+    ? const Icon(
+        Icons.light_mode_outlined,
+        key: ValueKey('moonIcon'),
+        size: 25,
+      )
+    : const Icon(
+        Icons.dark_mode_outlined,
+        key: ValueKey('sun'),
+        size: 25,
+      )
             ),
             onPressed: () {
               context.read<ThemeCubit>().toggleTheme();

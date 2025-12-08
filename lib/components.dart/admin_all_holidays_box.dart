@@ -97,7 +97,8 @@ class _AllHolidaysAdminBoxState extends State<AllHolidaysAdminBox> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.grey[100],
+        // ⭐️ FIX: Use the passed parameter instead of hardcoded Colors.grey[100]
+        color: widget.backgroundColorCard,
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [
           BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),

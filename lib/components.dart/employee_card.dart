@@ -40,21 +40,62 @@ class EmployeeCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Avatar
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
-            backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl!) : null,
-            onBackgroundImageError: (_, __) {}, // Prevent crash
-            child: avatarUrl == null
-                ? Text(
-                    name.isNotEmpty ? name[0].toUpperCase() : '?',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.primary,
+          // Avatar with Loading State
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: theme.colorScheme.primary.withOpacity(0.1),
+            ),
+            child: ClipOval(
+              child: avatarUrl != null
+                  ? Image.network(
+                      avatarUrl!,
+                      fit: BoxFit.cover,
+                      width: 48,
+                      height: 48,
+                      // ⭐️ Shows spinner while downloading
+                      // We use frameBuilder to handle the initial "empty" frame
+                      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                        if (wasSynchronouslyLoaded) return child;
+                        if (frame == null) {
+                          // Image hasn't started decoding yet -> Show Spinner
+                          return const Center(
+                            child: SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
+                            ),
+                          );
+                        }
+                        return child; // Image frame is ready
+                      },
+                      // ⭐️ Fallback if error occurs
+                      errorBuilder: (context, error, stackTrace) => Center(
+                        child: Text(
+                          name.isNotEmpty ? name[0].toUpperCase() : '?',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                    )
+                  : Center(
+                      child: Text(
+                        name.isNotEmpty ? name[0].toUpperCase() : '?',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.primary,
+                          fontSize: 18,
+                        ),
+                      ),
                     ),
-                  )
-                : null,
+            ),
           ),
           const SizedBox(width: 16),
           

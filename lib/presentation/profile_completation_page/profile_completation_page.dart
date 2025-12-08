@@ -43,7 +43,7 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
     super.dispose();
   }
 
-  // ⭐️ Logout Logic (Copied from ProfilePage)
+  // ⭐️ Logout Logic
   Future<void> _confirmLogout(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
@@ -166,6 +166,7 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
 
       String? avatarUrl;
 
+      // Image Upload
       if (_selectedImage != null) {
         try {
           if (!await _selectedImage!.exists()) {
@@ -179,7 +180,6 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
               .child('user_avatars')
               .child('${user.uid}.$extension');
 
-          // Explicitly set content type
           final metadata = SettableMetadata(
             contentType: 'image/jpeg', 
           );
@@ -187,7 +187,6 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
           final UploadTask uploadTask = storageRef.putFile(_selectedImage!, metadata);
           final TaskSnapshot taskSnapshot = await uploadTask.whenComplete(() => null);
 
-          // Check if upload actually succeeded
           if (taskSnapshot.state == TaskState.success) {
              avatarUrl = await taskSnapshot.ref.getDownloadURL();
           } else {
@@ -199,6 +198,7 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
         }
       }
 
+      // Update Firestore
       await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
@@ -212,9 +212,23 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
+      // ⭐️ CHECK ROLE BEFORE NAVIGATING
+      // We fetch the updated user doc to check if they are an admin or regular user
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+      
+      final role = userDoc.data()?['role'] ?? 'user';
+
       if (mounted) {
-        context.go('/calendar');
+        if (role == 'admin') {
+          context.go('/admin'); // Send admins to dashboard
+        } else {
+          context.go('/calendar'); // Send regular users to calendar
+        }
       }
+
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -272,7 +286,6 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
         centerTitle: true,
         automaticallyImplyLeading: false,
         actions: [
-          // Theme Toggle
           IconButton(
             icon: AnimatedSwitcher(
               duration: const Duration(milliseconds: 400),
@@ -290,7 +303,6 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
               context.read<ThemeCubit>().toggleTheme();
             },
           ),
-          // ⭐️ Logout Button
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
+import 'package:east_wolf_calendar_app/components.dart/day_card.dart';
 import 'package:east_wolf_calendar_app/components.dart/employee_card.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -53,59 +54,55 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     return isDarkMode ? Colors.white : Colors.black87;
   }
 
-  Future<void> _submitPresence({
-    required BuildContext context,
-    required DateTime date,
-    required TimeOfDay time,
-    required String note,
-  }) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
+  // Future<void> _submitPresence({
+  //   required BuildContext context,
+  //   required DateTime date,
+  //   required TimeOfDay time,
+  //   required String note,
+  // }) async {
+  //   final user = FirebaseAuth.instance.currentUser;
+  //   if (user == null) return;
 
-    // 1. OPTIMISTIC UPDATE: Show Success immediately
-    // Removed Navigator.pop(context) so the modal stays open
-    showInstantSnackBar(context, "You're on the list! 🏢");
-                                                                               //De unde stie in punctul asta sa arate presence ul in interfata??
-                                                                               //Nu ar trebui sa citesc userul din login cubit???
-    // 2. Background Operation
-    try {
-      final userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .get();
+  //   showInstantSnackBar(context, "You're on the list! 🏢");
 
-      final userData = userDoc.data();
-      final firstName = userData?['firstName'] ?? '';
-      final lastName = userData?['lastName'] ?? '';
-      final avatarUrl = userData?['avatarUrl'];
+  //   try {
+  //     final userDoc = await FirebaseFirestore.instance
+  //         .collection('users')
+  //         .doc(user.uid)
+  //         .get();
 
-      final dateString = DateFormat('yyyy-MM-dd').format(date);
-      final docId = '${user.uid}_$dateString';
+  //     final userData = userDoc.data();
+  //     final firstName = userData?['firstName'] ?? '';
+  //     final lastName = userData?['lastName'] ?? '';
+  //     final avatarUrl = userData?['avatarUrl'];
 
-      await FirebaseFirestore.instance
-          .collection('office_presence')
-          .doc(docId)
-          .set({
-            'userId': user.uid,
-            'date': Timestamp.fromDate(date),
-            'dateString': dateString,
-            'arrivalTime': time.format(context),
-            'note': note.trim(),
-            'createdAt': FieldValue.serverTimestamp(),
-            'userFirstName': firstName,
-            'userLastName': lastName,
-            'userAvatarUrl': avatarUrl,
-          });
-    } catch (e) {
-      if (mounted) {
-        showInstantSnackBar(
-          context,
-          "Failed to sync presence: $e",
-          backgroundColor: Colors.red,
-        );
-      }
-    }
-  }
+  //     final dateString = DateFormat('yyyy-MM-dd').format(date);
+  //     final docId = '${user.uid}_$dateString';
+
+  //     await FirebaseFirestore.instance
+  //         .collection('office_presence')
+  //         .doc(docId)
+  //         .set({
+  //       'userId': user.uid,
+  //       'date': Timestamp.fromDate(date),
+  //       'dateString': dateString,
+  //       'arrivalTime': time.format(context),
+  //       'note': note.trim(),
+  //       'createdAt': FieldValue.serverTimestamp(),
+  //       'userFirstName': firstName,
+  //       'userLastName': lastName,
+  //       'userAvatarUrl': avatarUrl,
+  //     });
+  //   } catch (e) {
+  //     if (mounted) {
+  //       showInstantSnackBar(
+  //         context,
+  //         "Failed to sync presence: $e",
+  //         backgroundColor: Colors.red,
+  //       );
+  //     }
+  //   }
+  // }
 
   Future<void> _updatePresenceTime({
     required BuildContext context,
@@ -119,7 +116,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
 
     try {
       final docId = '${user.uid}_$dateString';
-
       await FirebaseFirestore.instance
           .collection('office_presence')
           .doc(docId)
@@ -129,6 +125,34 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
         showInstantSnackBar(
           context,
           "Failed to update time: $e",
+          backgroundColor: Colors.red,
+        );
+      }
+    }
+  }
+
+  // ⭐️ NEW: Update Note Function
+  Future<void> _updatePresenceNote({
+    required BuildContext context,
+    required String dateString,
+    required String newNote,
+  }) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    showInstantSnackBar(context, "Note updated!");
+
+    try {
+      final docId = '${user.uid}_$dateString';
+      await FirebaseFirestore.instance
+          .collection('office_presence')
+          .doc(docId)
+          .update({'note': newNote.trim()});
+    } catch (e) {
+      if (mounted) {
+        showInstantSnackBar(
+          context,
+          "Failed to update note: $e",
           backgroundColor: Colors.red,
         );
       }
@@ -163,7 +187,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     }
   }
 
-  // ⭐️ NEW: Confirmation Dialog Logic
   Future<void> _confirmCancelPresence(
     BuildContext context,
     String dateString,
@@ -200,11 +223,51 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     }
   }
 
+  // ⭐️ Helper to show Note Editor Dialog
+  Future<void> _showNoteEditor(
+    BuildContext context,
+    String currentNote,
+    String dateString,
+  ) async {
+    final controller = TextEditingController(text: currentNote);
+
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Update Note"),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            hintText: "e.g., bringing donuts 🍩",
+            border: OutlineInputBorder(),
+          ),
+          maxLines: 3,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              _updatePresenceNote(
+                context: context,
+                dateString: dateString,
+                newNote: controller.text,
+              );
+              Navigator.pop(context);
+            },
+            child: const Text("Save"),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showDayDetails(BuildContext context, DateTime date) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
     final backgroundColor = isDarkMode ? const Color(0xFF1C1C1E) : Colors.white;
-    final cardColor = _getCardColor(isDarkMode);
     final textColor = _getTextColor(isDarkMode);
 
     final dateString = DateFormat('yyyy-MM-dd').format(date);
@@ -230,7 +293,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
               ),
               child: Column(
                 children: [
-                  // 1. Header
+                  // Header
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Column(
@@ -256,7 +319,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                     ),
                   ),
 
-                  // 2. Employee List
+                  // Employee List
                   Expanded(
                     child: StreamBuilder<QuerySnapshot>(
                       stream: FirebaseFirestore.instance
@@ -314,7 +377,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                     ),
                   ),
 
-                  // 3. User Announce HUD
+                  // User Announce HUD
                   StreamBuilder<DocumentSnapshot>(
                     stream: currentUser != null
                         ? FirebaseFirestore.instance
@@ -331,7 +394,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                         final data =
                             userSnapshot.data!.data() as Map<String, dynamic>;
                         final myTime = data['arrivalTime'];
-                        final myNote = data['note'];
+                        final myNote = data['note'] ?? ''; // Ensure not null
 
                         return Container(
                           padding: EdgeInsets.only(
@@ -380,6 +443,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                               ),
                               const SizedBox(height: 12),
 
+                              // Time Row
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 12,
@@ -419,7 +483,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                                         size: 20,
                                       ),
                                       color: theme.colorScheme.primary,
-                                      tooltip: "Edit Arrival Time",
+                                      tooltip: "Edit Time",
                                       onPressed: () async {
                                         final TimeOfDay? picked =
                                             await showTimePicker(
@@ -439,26 +503,80 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                                 ),
                               ),
 
-                              if (myNote != null && myNote.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 4),
-                                  child: Text(
-                                    "Note: $myNote",
-                                    style: TextStyle(
-                                      color: textColor.withOpacity(0.7),
-                                      fontStyle: FontStyle.italic,
-                                    ),
-                                  ),
+                              const SizedBox(height: 8),
+
+                              // ⭐️ Note Row (Added)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
                                 ),
-                              ],
+                                decoration: BoxDecoration(
+                                  color: isDarkMode
+                                      ? Colors.black26
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.notes_rounded,
+                                            size: 20,
+                                            color: textColor,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              myNote.isEmpty
+                                                  ? "Add a note..."
+                                                  : myNote,
+                                              style: TextStyle(
+                                                color: myNote.isEmpty
+                                                    ? textColor.withOpacity(0.5)
+                                                    : textColor,
+                                                fontWeight: myNote.isEmpty
+                                                    ? FontWeight.normal
+                                                    : FontWeight.w600,
+                                                fontSize: 16,
+                                                fontStyle: myNote.isEmpty
+                                                    ? FontStyle.italic
+                                                    : FontStyle.normal,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.edit_rounded,
+                                        size: 20,
+                                      ),
+                                      color: theme.colorScheme.primary,
+                                      tooltip: "Edit Note",
+                                      onPressed: () {
+                                        _showNoteEditor(
+                                          context,
+                                          myNote,
+                                          dateString,
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
 
                               const SizedBox(height: 16),
                               SizedBox(
                                 width: double.infinity,
                                 child: OutlinedButton.icon(
                                   onPressed: () {
-                                    // ⭐️ Call Confirmation Dialog
                                     _confirmCancelPresence(context, dateString);
                                   },
                                   style: OutlinedButton.styleFrom(
@@ -518,7 +636,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                             const SizedBox(height: 16),
                             Row(
                               children: [
-                                // Time Picker
                                 Expanded(
                                   flex: 2,
                                   child: InkWell(
@@ -572,17 +689,23 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                // Join Button
                                 Expanded(
                                   flex: 3,
                                   child: ElevatedButton(
-                                    onPressed: () {
-                                      _submitPresence(
-                                        context: context,
-                                        date: date,
-                                        time: selectedTime,
-                                        note: noteController.text,
-                                      );
+                                    onPressed: () async {
+                                      final dataCubit = context
+                                          .read<DataCubit>();
+                                      final error = await dataCubit
+                                          .submitOfficePresence(
+                                            context: context,
+                                            date: date,
+                                            time: selectedTime,
+                                            note: noteController.text,
+                                          );
+                                      if (error != null) {
+                                        showInstantSnackBar(context, error);
+                                        return;
+                                      }
                                     },
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: theme.primaryColor,
@@ -607,12 +730,11 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                               ],
                             ),
                             const SizedBox(height: 12),
-                            // Note Field
                             TextField(
                               controller: noteController,
                               decoration: InputDecoration(
                                 hintText:
-                                    "Add a note...",
+                                    "Add a note (e.g., bringing donuts 🍩)",
                                 hintStyle: TextStyle(
                                   color: isDarkMode
                                       ? Colors.white38
@@ -658,9 +780,8 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
       appBar: AppBar(
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
+          icon: const Icon(Icons.arrow_back_ios_new, size: 25),
           onPressed: () => Navigator.of(context).pop(),
-          iconSize: 25,
         ),
         title: const Text(
           "Office Schedule",
@@ -668,21 +789,20 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
         ),
         actions: [
           IconButton(
-           icon: AnimatedSwitcher(
-  duration: const Duration(milliseconds: 400),
-  child: isDarkMode
-      ? const Icon(
-          Icons.light_mode_outlined,
-          key: ValueKey('moon'),
-          size: 25,
-        )
-      : const Icon(
-          Icons.dark_mode_outlined,
-          key: ValueKey('sun'),
-          size: 25,
-        ),
-),
-
+            icon: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 400),
+              child: isDarkMode
+                  ? const Icon(
+                      Icons.light_mode_outlined,
+                      key: ValueKey('moon'),
+                      size: 25,
+                    )
+                  : const Icon(
+                      Icons.dark_mode_outlined,
+                      key: ValueKey('sun'),
+                      size: 25,
+                    ),
+            ),
             onPressed: () {
               context.read<ThemeCubit>().toggleTheme();
             },
@@ -696,15 +816,27 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
             _buildSectionHeader("Current Week", textColor),
             const SizedBox(height: 12),
             ..._currentWeekDays.map(
-              (date) =>
-                  _buildDayCard(date, theme, isDarkMode, cardColor, textColor),
+              (date) => DayCard(
+                date: date,
+                theme: theme,
+                isDarkMode: isDarkMode,
+                cardColor: cardColor,
+                textColor: textColor,
+                onTap: () => _showDayDetails(context, date),
+              ),
             ),
             const SizedBox(height: 32),
             _buildSectionHeader("Next Week", textColor),
             const SizedBox(height: 12),
             ..._nextWeekDays.map(
-              (date) =>
-                  _buildDayCard(date, theme, isDarkMode, cardColor, textColor),
+              (date) => DayCard(
+                date: date,
+                theme: theme,
+                isDarkMode: isDarkMode,
+                cardColor: cardColor,
+                textColor: textColor,
+                onTap: () => _showDayDetails(context, date),
+              ),
             ),
             const SizedBox(height: 40),
           ],
@@ -726,410 +858,4 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
       ),
     );
   }
-
-  Widget _buildDayCard(
-    DateTime date,
-    ThemeData theme,
-    bool isDarkMode,
-    Color cardColor,
-    Color textColor,
-  ) {
-    final dayName = DateFormat('EEEE').format(date);
-    final dayNumber = DateFormat('d').format(date);
-    final monthName = DateFormat('MMM').format(date);
-
-    final isToday =
-        DateTime.now().day == date.day &&
-        DateTime.now().month == date.month &&
-        DateTime.now().year == date.year;
-
-    final highlightColor = theme.colorScheme.primary;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: isToday ? Border.all(color: highlightColor, width: 2) : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDarkMode ? 0.3 : 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => _showDayDetails(context, date),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Row(
-              children: [
-                // Date Column
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isToday
-                        ? highlightColor.withOpacity(0.1)
-                        : (isDarkMode ? Colors.black12 : Colors.grey[100]),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        monthName.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: isToday
-                              ? highlightColor
-                              : (isDarkMode
-                                    ? Colors.white70
-                                    : Colors.grey[600]),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        dayNumber,
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w900,
-                          color: isToday ? highlightColor : textColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 20),
-
-                // Info / Facepile Column
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        dayName,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: textColor,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      // ⭐️ LIVE PREVIEW STREAM
-                      StreamBuilder<QuerySnapshot>(
-                        stream: FirebaseFirestore.instance
-                            .collection('office_presence')
-                            .where(
-                              'dateString',
-                              isEqualTo: DateFormat('yyyy-MM-dd').format(date),
-                            )
-                            .snapshots(),
-                        builder: (context, snapshot) {
-                          if (!snapshot.hasData ||
-                              snapshot.data!.docs.isEmpty) {
-                            return Row(
-                              children: [
-                                Icon(
-                                  Icons.people_outline_rounded,
-                                  size: 16,
-                                  color: isDarkMode
-                                      ? Colors.white54
-                                      : Colors.grey,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  "No one yet",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: isDarkMode
-                                        ? Colors.white54
-                                        : Colors.grey,
-                                  ),
-                                ),
-                              ],
-                            );
-                          }
-
-                          final docs = snapshot.data!.docs;
-                          final count = docs.length;
-
-                          return Row(
-                            children: [
-                              _AvatarPreviewStack(
-                                docs: docs,
-                                maxAvatars: 3,
-                                totalCount: count,
-                                isDarkMode: isDarkMode,
-                                theme: theme,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                "$count going",
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDarkMode
-                                      ? Colors.white70
-                                      : Colors.grey[800],
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 16,
-                  color: isDarkMode ? Colors.white24 : Colors.black12,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
-
-// ⭐️ Facepile Stack
-class _AvatarPreviewStack extends StatelessWidget {
-  final List<QueryDocumentSnapshot> docs;
-  final int maxAvatars;
-  final int totalCount;
-  final bool isDarkMode;
-  final ThemeData theme;
-
-  const _AvatarPreviewStack({
-    required this.docs,
-    required this.maxAvatars,
-    required this.totalCount,
-    required this.isDarkMode,
-    required this.theme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Take up to max avatars
-    final displayDocs = docs.take(maxAvatars).toList();
-    // Do we need a +N indicator?
-    final showIndicator = totalCount > maxAvatars;
-
-    double width = 0;
-    if (displayDocs.isNotEmpty) {
-      width = 26.0 + (displayDocs.length - 1) * 18.0;
-      if (showIndicator) width += 18.0;
-    }
-
-    return SizedBox(
-      height: 26,
-      width: width + 10, // slight buffer
-      child: Stack(
-        children: [
-          for (int i = 0; i < displayDocs.length; i++) ...[
-            Positioned(
-              left: i * 18.0,
-              child: _buildAvatarCircle(displayDocs[i]),
-            ),
-          ],
-          if (showIndicator)
-            Positioned(
-              left: displayDocs.length * 18.0,
-              child: _buildIndicatorCircle(totalCount - maxAvatars),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAvatarCircle(QueryDocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
-    final url = data['userAvatarUrl'] as String?;
-    final name = (data['userFirstName'] as String?) ?? '?';
-
-    return Container(
-      width: 26,
-      height: 26,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: isDarkMode
-              ? const Color(0xFF2C2C2E)
-              : Colors.white, // Match card color for cutout effect
-          width: 2,
-        ),
-        image: url != null
-            ? DecorationImage(
-                image: NetworkImage(url),
-                fit: BoxFit.cover,
-                // Add error builder to prevent 403 crashes on avatars
-                onError: (exception, stackTrace) => {},
-              )
-            : null,
-        color: theme.colorScheme.primary.withOpacity(0.2),
-      ),
-      alignment: Alignment.center,
-      child: url == null
-          ? Text(
-              name.isNotEmpty ? name[0] : '?',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.primary,
-              ),
-            )
-          : null,
-    );
-  }
-
-  Widget _buildIndicatorCircle(int remaining) {
-    return Container(
-      width: 26,
-      height: 26,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: isDarkMode ? Colors.grey[700] : Colors.grey[200],
-        border: Border.all(
-          color: isDarkMode ? const Color(0xFF2C2C2E) : Colors.white,
-          width: 2,
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        '+$remaining',
-        style: TextStyle(
-          fontSize: 9,
-          fontWeight: FontWeight.bold,
-          color: isDarkMode ? Colors.white : Colors.black87,
-        ),
-      ),
-    );
-  }
-}
-
-// class _EmployeeCard extends StatelessWidget {
-//   final String name;
-//   final String time;
-//   final String note;
-//   final String? avatarUrl;
-//   final bool isDarkMode;
-//   final Color cardColor;
-//   final Color textColor;
-
-//   const _EmployeeCard({
-//     required this.name,
-//     required this.time,
-//     required this.note,
-//     this.avatarUrl,
-//     required this.isDarkMode,
-//     required this.cardColor,
-//     required this.textColor,
-//   });
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Container(
-//       padding: const EdgeInsets.all(12),
-//       decoration: BoxDecoration(
-//         color: cardColor,
-//         borderRadius: BorderRadius.circular(16),
-//         boxShadow: [
-//           BoxShadow(
-//             color: Colors.black.withOpacity(isDarkMode ? 0.2 : 0.05),
-//             blurRadius: 6,
-//             offset: const Offset(0, 2),
-//           ),
-//         ],
-//       ),
-//       child: Row(
-//         children: [
-//           // ⭐️ Avatar
-//           CircleAvatar(
-//             radius: 24,
-//             backgroundColor: Theme.of(
-//               context,
-//             ).colorScheme.primary.withOpacity(0.1),
-//             backgroundImage: avatarUrl != null
-//                 ? NetworkImage(avatarUrl!)
-//                 : null,
-//             onBackgroundImageError: (_, __) {}, // Prevent crash on 403
-//             child: avatarUrl == null
-//                 ? Text(
-//                     name.isNotEmpty ? name[0].toUpperCase() : '?',
-//                     style: TextStyle(
-//                       fontWeight: FontWeight.bold,
-//                       color: Theme.of(context).colorScheme.primary,
-//                     ),
-//                   )
-//                 : null,
-//           ),
-//           const SizedBox(width: 16),
-//           // ⭐️ Info
-//           Expanded(
-//             child: Column(
-//               crossAxisAlignment: CrossAxisAlignment.start,
-//               children: [
-//                 Text(
-//                   name,
-//                   style: TextStyle(
-//                     fontSize: 16,
-//                     fontWeight: FontWeight.bold,
-//                     color: textColor,
-//                   ),
-//                 ),
-//                 const SizedBox(height: 4),
-//                 Row(
-//                   children: [
-//                     Icon(
-//                       Icons.access_time_rounded,
-//                       size: 14,
-//                       color: isDarkMode ? Colors.white54 : Colors.grey[600],
-//                     ),
-//                     const SizedBox(width: 4),
-//                     Text(
-//                       "Arriving at $time",
-//                       style: TextStyle(
-//                         fontSize: 12,
-//                         color: isDarkMode ? Colors.white54 : Colors.grey[600],
-//                       ),
-//                     ),
-//                   ],
-//                 ),
-//                 if (note.isNotEmpty) ...[
-//                   const SizedBox(height: 6),
-//                   Container(
-//                     padding: const EdgeInsets.symmetric(
-//                       horizontal: 8,
-//                       vertical: 4,
-//                     ),
-//                     decoration: BoxDecoration(
-//                       color: isDarkMode ? Colors.black26 : Colors.grey[100],
-//                       borderRadius: BorderRadius.circular(6),
-//                     ),
-//                     child: Text(
-//                       note,
-//                       style: TextStyle(
-//                         fontSize: 12,
-//                         fontStyle: FontStyle.italic,
-//                         color: isDarkMode ? Colors.white70 : Colors.black87,
-//                       ),
-//                     ),
-//                   ),
-//                 ],
-//               ],
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
