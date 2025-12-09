@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
@@ -22,7 +21,7 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   User? loggedInUser;
-  bool _isUploading = false; // ⭐️ State to track image upload
+  bool _isUploading = false; //State to track image upload
 
   @override
   void initState() {
@@ -33,7 +32,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // ⭐️ New Function: Pick and Update Profile Photo
+  // Pick and Update Profile Photo
   Future<void> _updateProfilePhoto(String userId) async {
     final picker = ImagePicker();
     try {
@@ -226,7 +225,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
                       return Column(
                         children: [
-                          // ⭐️ Editable Avatar Stack
+                          // Editable Avatar Stack
                           GestureDetector(
                             onTap: _isUploading 
                                 ? null 

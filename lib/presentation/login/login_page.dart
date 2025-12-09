@@ -98,9 +98,6 @@ bool _isLoading = false;
   }
   }
 
-  void _onSubmitLogin() {
-    login(context);
-  }
 
   @override
   Widget build(BuildContext context) {

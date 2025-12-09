@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:east_wolf_calendar_app/components.dart/avatar_preview_stack';
+import 'package:east_wolf_calendar_app/components.dart/components.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 

@@ -18,7 +18,7 @@ class DropdownButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: SizedBox(
-        width: width, // if null, it will size automatically
+        width: width,
         child: DropdownButton<int>(
           isExpanded: true,
           value: currentMonth.year,

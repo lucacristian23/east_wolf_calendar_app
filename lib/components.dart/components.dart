@@ -1,5 +1,6 @@
 export 'admin_all_holidays_box.dart';
 export 'calendar.dart';
+export 'avatar_preview_stack.dart';
 export '../utils/common_widgets/confirm button/confirm_button.dart';
 export '../utils/common_widgets/custom button/custom_button.dart';
 export '../utils/common_widgets/dropdown buttons/dropdown_buttons.dart';

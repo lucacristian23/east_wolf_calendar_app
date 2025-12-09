@@ -1,14 +1,14 @@
 import 'dart:async';
-import 'dart:io'; // ⭐️ Import for File
+import 'dart:io'; 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart'; // ⭐️ Import for Storage
+import 'package:firebase_storage/firebase_storage.dart'; 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart'; // ⭐️ Import for Image Picker
+import 'package:image_picker/image_picker.dart'; 
 import 'package:intl/intl.dart';
 
 class ProfileCompletationPage extends StatefulWidget {
@@ -43,7 +43,6 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
     super.dispose();
   }
 
-  // ⭐️ Logout Logic
   Future<void> _confirmLogout(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
@@ -212,8 +211,6 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
-      // ⭐️ CHECK ROLE BEFORE NAVIGATING
-      // We fetch the updated user doc to check if they are an admin or regular user
       final userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)

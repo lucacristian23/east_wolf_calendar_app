@@ -115,7 +115,7 @@ class CalendarPageState extends State<CalendarPage> {
     return DateTime(date.year + 1, 1, 0);
   }
 
-  // ⭐️ RESTORED HELPER METHOD 1
+  // RESTORED HELPER METHOD 1
   bool _isDateInsideAnyHoliday(DateTime date, List<Holiday> allHolidays) {
     for (final h in allHolidays) {
       // Normalize dates to remove time components for accurate comparison
@@ -129,7 +129,7 @@ class CalendarPageState extends State<CalendarPage> {
     return false;
   }
 
-  // ⭐️ RESTORED HELPER METHOD 2
+  //  RESTORED HELPER METHOD 2
   bool _doesRangeOverlapAnyHoliday(
       DateTime start, DateTime end, List<Holiday> allHolidays) {
     final rangeStart = DateTime(start.year, start.month, start.day);
@@ -155,7 +155,7 @@ class CalendarPageState extends State<CalendarPage> {
       minDate: effectiveMinDate,
       maxDate: getLastDayOfYear(month),
       onDayTapped: (date) {
-        // ⭐️ Access cubits to get current holidays for validation
+        // Access cubits to get current holidays for validation
         final futureHolidays = context.read<DataCubit>().state;
         final pastHolidays = context.read<PastDataCubit>().state;
         final allHolidays = [...futureHolidays, ...pastHolidays];
@@ -395,8 +395,7 @@ class _HudButton extends StatelessWidget {
           alignment: Alignment.center,
           child: Icon(
             icon,
-            color: Colors.white, // Icons always white on dark bar
-            size: 26,
+            color: Colors.white, 
           ),
         ),
       ),
