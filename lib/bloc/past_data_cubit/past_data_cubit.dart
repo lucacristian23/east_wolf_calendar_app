@@ -9,33 +9,31 @@ class PastDataCubit extends Cubit<List<Holiday>> {
   // Update the whole list
   void updateData(List<Holiday> data) => emit(data);
 
-  // Add a new holiday
-  void addHoliday(Holiday holiday) => emit([...state, holiday]);
 
   // Remove a holiday
  Future<String?> removeHoliday(Holiday holiday) async {
-  try {
-    final user = FirebaseAuth.instance.currentUser;
+   // 1. Capture State 
+    final previousState = [...state];
 
-    if (user == null) {
-      return "No logged-in user.";
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return "No logged-in user.";
+
+      // 2. OPTIMISTIC UPDATE: Remove immediately
+      emit(state.where((h) => h.id != holiday.id).toList());
+
+      // 3. Perform Async DB Operation
+      await FirebaseFirestore.instance
+          .collection('holidays')
+          .doc(holiday.id)
+          .delete();
+
+      return null; // Success
+    } catch (e) {
+      // 4. FAILURE: Rollback (Add it back)
+      emit(previousState);
+      return "Error deleting holiday: $e";
     }
-
-    // ---- DELETE FROM FIRESTORE ----
-    await FirebaseFirestore.instance
-        .collection('holidays')
-        .doc(holiday.id)
-        .delete();
-
-    // ---- REMOVE LOCALLY ----
-    emit(
-      state.where((h) => h.id != holiday.id).toList(),
-    );
-
-    return null; // success
-  } catch (e) {
-    return "Error deleting holiday: $e";
-  }
 }
   void updateHolidayAtIndex(int index, Holiday updatedHoliday) {
     final updatedList = List<Holiday>.from(state);

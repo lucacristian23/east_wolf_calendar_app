@@ -24,7 +24,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   bool _isLoading = true;
   String? _errorMessage;
 
-  // ⭐️ Filter State
+  // Filter State
   String _selectedFilter = 'All'; // All, Pending, Approved, Rejected
   String _selectedSort = 'Latest'; // Latest, Earliest
   String? _selectedUserId; // null means "All Users"
@@ -62,7 +62,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     }
   }
 
-  // ⭐️ Core Filter Logic
+  // Filter Logic
   void _applyFilters() {
     List<HolidayRecord> temp = List.from(_allHolidays);
 

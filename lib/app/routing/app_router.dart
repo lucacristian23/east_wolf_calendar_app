@@ -44,7 +44,7 @@ GoRouter appRouter(BuildContext context) {
       final role = userData?['role'] ?? "user";
       final bool profileCompleted = userData?['profileCompleted'] ?? false;
 
-      // ⭐️ 4. CHECK ROLE FIRST (Fix for Admins)
+      // 4. Check if the User is Admin
       // If user is admin, send them straight to dashboard.
       // They bypass the profile completion check.
       if (role == "admin") {
@@ -52,7 +52,7 @@ GoRouter appRouter(BuildContext context) {
         return '/admin';
       }
 
-      // ⭐️ 5. Check Profile Completion (Only for regular users)
+      // 5. Check Profile Completion (Only for regular users)
       final isOnCompletionPage = state.matchedLocation == '/profileCompletation';
 
       if (!profileCompleted) {

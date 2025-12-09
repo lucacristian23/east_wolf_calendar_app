@@ -11,7 +11,7 @@ class DataCubit extends Cubit<List<Holiday>> {
   // Update whole list
   void updateData(List<Holiday> data) => emit(data);
 
-  // Add a new holiday (Firestore + Local State)
+  // Add a new holiday (Local State and then Firebase for an Optimistic Approach)
    Future<String?> addHoliday({
     required DateTime startDate,
     required DateTime endDate,
@@ -20,11 +20,11 @@ class DataCubit extends Cubit<List<Holiday>> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return "No logged-in user.";
 
-    // 1. Capture Current State (For Rollback)
+    // 1. Capture Current State 
     final previousState = [...state];
 
     // 2. Create Temporary Item
-    // We use a temp ID so the list can render immediately.
+    // We use a temp ID so the list can render immediately for an Optimistic Approach .
     final tempId = 'temp_${DateTime.now().millisecondsSinceEpoch}';
     final tempHoliday = Holiday(
       id: tempId,
@@ -72,9 +72,9 @@ class DataCubit extends Cubit<List<Holiday>> {
     }
   }
 
- // DELETE a holiday (Firestore + Local State)
+ // DELETE a holiday (Local State and then Firebase for an Optimistic Approach)
 Future<String?> removeHoliday(Holiday holiday) async {
- // 1. Capture State for Rollback
+ // 1. Capture State 
     final previousState = [...state];
 
     try {
@@ -184,13 +184,13 @@ Future<String?> submitOfficePresence({
     required DateTime date,
     required TimeOfDay time,
     required String note,
-    required BuildContext context, // Needed for TimeOfDay.format, strictly speaking logic shouldn't depend on context but for TimeOfDay it's acceptable in simple apps
+    required BuildContext context,
   }) async {
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return "No user logged in";
 
-      // 1. Fetch User Profile (Logic moved from UI)
+      // 1. Fetch User Profile 
       final userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
