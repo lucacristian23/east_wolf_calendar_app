@@ -2,6 +2,8 @@ class HolidayRecord {
   final String id;
   final String userId;
   final String email;
+  final String firstName; 
+  final String lastName;
   final DateTime startDate;
   final DateTime endDate;
   final String reason;
@@ -12,6 +14,8 @@ class HolidayRecord {
     required this.id,
     required this.userId,
      required this.email,
+     required this.firstName, // 
+    required this.lastName, 
     required this.startDate,
     required this.endDate,
     required this.reason,
@@ -23,7 +27,9 @@ class HolidayRecord {
   return HolidayRecord(
     id: id,
     userId: map['userId'] ?? '',
-   email: map['email'] as String? ?? '', 
+    email: map['email'] as String? ?? '',
+    firstName: map['firstName'] as String? ?? '',
+    lastName: map['lastName'] as String? ?? '',
     startDate: DateTime.parse(map['startDate']),
     endDate: DateTime.parse(map['endDate']),
     reason: map['reason'] ?? '',

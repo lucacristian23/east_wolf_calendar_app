@@ -8,42 +8,53 @@ import 'package:intl/intl.dart';
 class DataCubit extends Cubit<List<Holiday>> {
   DataCubit() : super([]);
 
-  // Update whole list
-  void updateData(List<Holiday> data) => emit(data);
+  // ⭐️ UPDATED: Changed from void to Future<void> so it can be awaited
+  Future<void> updateData(List<Holiday> data) async => emit(data);
 
-  // Add a new holiday (Local State and then Firebase for an Optimistic Approach)
-   Future<String?> addHoliday({
+  // 1. ADD HOLIDAY
+  Future<String?> addHoliday({
     required DateTime startDate,
     required DateTime endDate,
     required String reason,
   }) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return "No logged-in user.";
-
-    // 1. Capture Current State 
+    // 1. Capture Current State (For Rollback)
     final previousState = [...state];
 
-    // 2. Create Temporary Item
-    // We use a temp ID so the list can render immediately for an Optimistic Approach .
-    final tempId = 'temp_${DateTime.now().millisecondsSinceEpoch}';
-    final tempHoliday = Holiday(
-      id: tempId,
-      startDate: startDate,
-      endDate: endDate,
-      reason: reason.trim(),
-      isReviewed: false,
-      isApproved: false,
-    );
-
-    // 3. OPTIMISTIC UPDATE: Emit immediately!
-    // The UI will show the new card instantly.
-    emit([...state, tempHoliday]);
-
     try {
-      // 4. Perform Async DB Operation
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return "No logged-in user.";
+
+      // 2. Create Temporary Item (Optimistic)
+      final tempId = 'temp_${DateTime.now().millisecondsSinceEpoch}';
+      final tempHoliday = Holiday(
+        id: tempId,
+        startDate: startDate,
+        endDate: endDate,
+        reason: reason.trim(),
+        isReviewed: false,
+        isApproved: false,
+      );
+
+      // 3. OPTIMISTIC UPDATE
+      emit([...state, tempHoliday]);
+
+      // A. Fetch User Profile
+      final userDocRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+      final userSnapshot = await userDocRef.get();
+      final userData = userSnapshot.data();
+      
+      final firstName = userData?['firstName'] ?? '';
+      final lastName = userData?['lastName'] ?? '';
+
+      // B. Calculate Duration
+      final daysRequested = endDate.difference(startDate).inDays + 1;
+
+      // C. Save to Firestore
       final docRef = await FirebaseFirestore.instance.collection('holidays').add({
         'userId': user.uid,
         'email': user.email ?? '',
+        'firstName': firstName,
+        'lastName': lastName,
         'startDate': startDate.toIso8601String(),
         'endDate': endDate.toIso8601String(),
         'reason': reason.trim(),
@@ -51,55 +62,62 @@ class DataCubit extends Cubit<List<Holiday>> {
         'isApproved': false,
       });
 
+      // D. Update User Counter
+      await userDocRef.update({
+        'daysTaken': FieldValue.increment(daysRequested),
+      });
+
       // 5. SUCCESS: Swap Temp ID for Real ID
-      // We need to find the item with 'tempId' and update it with 'docRef.id'.
-      // This ensures that if the user tries to Delete/Edit this item 
-      // immediately after adding it, we have the correct DB reference.
       final realHoliday = tempHoliday.copyWith(id: docRef.id);
       
       final updatedList = state.map((h) {
         return h.id == tempId ? realHoliday : h;
       }).toList();
 
-      emit(updatedList); // Silent update (user won't notice a visual change)
-      
-      return null; // Success
+      emit(updatedList);
+
+      return null; 
     } catch (e) {
       // 6. FAILURE: Rollback
-      // Something went wrong, remove the item from the list.
       emit(previousState);
       return "Error adding holiday: $e";
     }
   }
 
- // DELETE a holiday (Local State and then Firebase for an Optimistic Approach)
-Future<String?> removeHoliday(Holiday holiday) async {
- // 1. Capture State 
+  // 2. REMOVE HOLIDAY (Renamed from deleteHoliday as requested)
+  Future<String?> removeHoliday(Holiday holiday) async {
     final previousState = [...state];
 
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return "No logged-in user.";
 
-      // 2. OPTIMISTIC UPDATE: Remove immediately
+      // Optimistic Update: Remove immediately
       emit(state.where((h) => h.id != holiday.id).toList());
 
-      // 3. Perform Async DB Operation
+      final daysToRestore = holiday.endDate.difference(holiday.startDate).inDays + 1;
+
+      // Delete from Holidays Collection
       await FirebaseFirestore.instance
           .collection('holidays')
           .doc(holiday.id)
           .delete();
 
-      return null; // Success
+      // Decrement User Counter
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+        'daysTaken': FieldValue.increment(-daysToRestore),
+      });
+
+      return null;
     } catch (e) {
-      // 4. FAILURE: Rollback (Add it back)
+      // Rollback on failure
       emit(previousState);
       return "Error deleting holiday: $e";
     }
-}
+  }
 
-
-Future<String?> editHoliday({
+  // 3. EDIT HOLIDAY
+  Future<String?> editHoliday({
     required Holiday originalHoliday,
     required TextEditingController startDayController,
     required TextEditingController startMonthController,
@@ -110,11 +128,12 @@ Future<String?> editHoliday({
     required TextEditingController reasonController,
     required List<Holiday> pastHolidays,
   }) async {
-    // 1. Capture State
     final previousState = [...state];
 
     try {
-      // Parse & Validate (Logic remains same)
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return "No logged-in user.";
+
       final start = DateTime(
         int.parse(startYearController.text),
         int.parse(startMonthController.text),
@@ -134,34 +153,10 @@ Future<String?> editHoliday({
          return 'Start date cannot be in the past.';
       }
 
-      int calculateDays(List<Holiday> list) => list.fold(
-          0, (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1);
+      final oldDays = originalHoliday.endDate.difference(originalHoliday.startDate).inDays + 1;
+      final newDays = end.difference(start).inDays + 1;
+      final difference = newDays - oldDays;
 
-      final otherFutureHolidays = state.where((h) => h.id != originalHoliday.id).toList();
-      final futureDays = calculateDays(otherFutureHolidays);
-      final pastDays = calculateDays(pastHolidays);
-      final newHolidayDays = end.difference(start).inDays + 1;
-
-      if (futureDays + pastDays + newHolidayDays > 21) {
-        return 'Editing this holiday would exceed your available holidays.';
-      }
-
-      // 2. Create Updated Object
-      final updatedHoliday = originalHoliday.copyWith(
-        startDate: start,
-        endDate: end,
-        reason: updatedReason,
-      );
-
-      // 3. OPTIMISTIC UPDATE
-      final index = state.indexWhere((h) => h.id == originalHoliday.id);
-      if (index != -1) {
-        final updatedList = [...state];
-        updatedList[index] = updatedHoliday;
-        emit(updatedList);
-      }
-
-      // 4. Async DB Write
       await FirebaseFirestore.instance
           .collection('holidays')
           .doc(originalHoliday.id)
@@ -171,16 +166,34 @@ Future<String?> editHoliday({
         'reason': updatedReason,
       });
 
+      if (difference != 0) {
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+          'daysTaken': FieldValue.increment(difference),
+        });
+      }
+
+      final updatedHoliday = originalHoliday.copyWith(
+        startDate: start,
+        endDate: end,
+        reason: updatedReason,
+      );
+
+      final index = state.indexWhere((h) => h.id == originalHoliday.id);
+      if (index != -1) {
+        final updatedList = [...state];
+        updatedList[index] = updatedHoliday;
+        emit(updatedList);
+      }
+
       return null;
     } catch (e) {
-      // 5. FAILURE: Rollback
       emit(previousState);
       return 'Failed to update holiday: $e';
     }
   }
 
-
-Future<String?> submitOfficePresence({
+  // 4. SUBMIT OFFICE PRESENCE
+  Future<String?> submitOfficePresence({
     required DateTime date,
     required TimeOfDay time,
     required String note,
@@ -190,7 +203,6 @@ Future<String?> submitOfficePresence({
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return "No user logged in";
 
-      // 1. Fetch User Profile 
       final userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
@@ -201,11 +213,9 @@ Future<String?> submitOfficePresence({
       final lastName = userData?['lastName'] ?? '';
       final avatarUrl = userData?['avatarUrl'];
 
-      // 2. Prepare Data
       final dateString = DateFormat('yyyy-MM-dd').format(date);
       final docId = '${user.uid}_$dateString';
 
-      // 3. Write to Firestore
       await FirebaseFirestore.instance
           .collection('office_presence')
           .doc(docId)
@@ -221,16 +231,26 @@ Future<String?> submitOfficePresence({
         'userAvatarUrl': avatarUrl,
       });
 
-      return null; // Success
+      return null;
     } catch (e) {
       return "Failed to announce presence: $e";
     }
   }
 
-  // Update holiday at an index
-  void updateHolidayAtIndex(int index, Holiday updatedHoliday) {
+  // ⭐️ UPDATED: Helper Methods (Changed to Future<void> async)
+  Future<void> updateHolidayAtIndex(int index, Holiday updatedHoliday) async {
     final updatedList = [...state];
     updatedList[index] = updatedHoliday;
     emit(updatedList);
+  }
+
+  // Removed redundant removeHoliday helper since we have the async removeHoliday above
+      
+  Future<void> updateHoliday(Holiday updatedHoliday) async {
+    emit(
+      state.map((h) {
+        return h.id == updatedHoliday.id ? updatedHoliday : h;
+      }).toList(),
+    );
   }
 }

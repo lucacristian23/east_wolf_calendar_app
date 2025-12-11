@@ -152,7 +152,7 @@ class HolidayAdminCard extends StatelessWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  holiday.email,
+                                  holiday.firstName + ' ' + holiday.lastName,
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
