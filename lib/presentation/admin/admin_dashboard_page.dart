@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
@@ -39,9 +40,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Future<void> _fetchHolidays() async {
     setState(() => _isLoading = true);
     try {
-      final querySnapshot = await FirebaseFirestore.instance
-          .collection('holidays')
-          .get();
+      final querySnapshot =
+          await FirebaseFirestore.instance.collection('holidays').get();
 
       final holidays = querySnapshot.docs
           .map((doc) => HolidayRecord.fromMap(doc.data(), doc.id))
@@ -101,6 +101,76 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     });
   }
 
+  // ⭐️ Logic: Approve Holiday
+  Future<void> _approveHoliday(HolidayRecord holiday) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('holidays')
+          .doc(holiday.id)
+          .update({'isReviewed': true, 'isApproved': true});
+
+      if (mounted) {
+        setState(() {
+          final index = _allHolidays.indexWhere((h) => h.id == holiday.id);
+          if (index != -1) {
+            final old = _allHolidays[index];
+            _allHolidays[index] = HolidayRecord(
+              id: old.id,
+              userId: old.userId,
+              email: old.email,
+              firstName: old.firstName,
+              lastName: old.lastName,
+              startDate: old.startDate,
+              endDate: old.endDate,
+              reason: old.reason,
+              isReviewed: true,
+              isApproved: true,
+            );
+            _applyFilters();
+          }
+        });
+        showInstantSnackBar(context, '✅ Holiday approved!');
+      }
+    } catch (e) {
+      if (mounted) showInstantSnackBar(context, '❌ Error: $e');
+    }
+  }
+
+  // ⭐️ Logic: Reject Holiday
+  Future<void> _rejectHoliday(HolidayRecord holiday) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('holidays')
+          .doc(holiday.id)
+          .update({'isReviewed': true, 'isApproved': false});
+
+      if (mounted) {
+        setState(() {
+          final index = _allHolidays.indexWhere((h) => h.id == holiday.id);
+          if (index != -1) {
+            final old = _allHolidays[index];
+            _allHolidays[index] = HolidayRecord(
+              id: old.id,
+              userId: old.userId,
+              email: old.email,
+              firstName: old.firstName,
+              lastName: old.lastName,
+              startDate: old.startDate,
+              endDate: old.endDate,
+              reason: old.reason,
+              isReviewed: true,
+              isApproved: false,
+            );
+            _applyFilters();
+          }
+        });
+        showInstantSnackBar(context, '🚫 Holiday rejected!');
+      }
+    } catch (e) {
+      if (mounted) showInstantSnackBar(context, '❌ Error: $e');
+    }
+  }
+
   Future<void> _confirmLogout(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
@@ -140,6 +210,168 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         showInstantSnackBar(context, 'Logout failed: $e');
       }
     }
+  }
+
+  // ⭐️ RESTORED: User Stats HUD
+  Widget _buildUserStatsHeader(BuildContext context) {
+    if (_selectedUserId == null) return const SizedBox.shrink();
+
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+    final cardColor = isDarkMode ? const Color(0xFF2C2C2E) : Colors.white;
+    final textColor = isDarkMode ? Colors.white : Colors.black87;
+
+    return StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(_selectedUserId)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData || !snapshot.data!.exists) {
+          return const SizedBox.shrink();
+        }
+
+        final data = snapshot.data!.data() as Map<String, dynamic>;
+        final firstName = data['firstName'] ?? '';
+        final lastName = data['lastName'] ?? '';
+        final avatarUrl = data['avatarUrl'];
+        final birthdayTs = data['birthday'] as Timestamp?;
+        
+        // Calculate days taken from the loaded holiday list
+        final userHolidays = _allHolidays.where((h) => h.userId == _selectedUserId && h.isApproved).toList();
+        final daysTaken = userHolidays.fold(0, (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1);
+        
+        const totalDays = 21;
+        final daysLeft = totalDays - daysTaken;
+
+        String birthdayString = 'Not set';
+        if (birthdayTs != null) {
+          birthdayString = DateFormat('d MMM yyyy').format(birthdayTs.toDate());
+        }
+
+        return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(isDarkMode ? 0.3 : 0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              // Avatar
+              CircleAvatar(
+                radius: 30,
+                backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+                backgroundImage:
+                    avatarUrl != null ? NetworkImage(avatarUrl) : null,
+                child: avatarUrl == null
+                    ? Text(
+                        firstName.isNotEmpty ? firstName[0].toUpperCase() : '?',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.primary,
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 16),
+              
+              // Info
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$firstName $lastName',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(Icons.cake, size: 14, color: Colors.grey[600]),
+                        const SizedBox(width: 4),
+                        Text(
+                          birthdayString,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // Stats
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _buildStatBadge(
+                    context, 
+                    label: "Taken", 
+                    value: daysTaken.toString(), 
+                    color: Colors.red.shade400
+                  ),
+                  const SizedBox(height: 8),
+                  _buildStatBadge(
+                    context, 
+                    label: "Left", 
+                    value: daysLeft.toString(), 
+                    color: Colors.blue.shade400
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildStatBadge(BuildContext context, {required String label, required String value, required Color color}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withOpacity(0.5)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            "$label: ",
+            style: TextStyle(
+              fontSize: 12,
+              color: color,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -197,13 +429,11 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             },
           ),
 
-          // ⭐️ 2. User Filter Dropdown (StreamBuilder)
+          // 2. User Filter Dropdown
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             child: StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('users')
-                  .snapshots(),
+              stream: FirebaseFirestore.instance.collection('users').snapshots(),
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
                   return const SizedBox(
@@ -214,7 +444,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
                 // Extract users list for dropdown
                 final users = snapshot.data!.docs;
-
+                
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
@@ -226,9 +456,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       isExpanded: true,
                       hint: const Text("Filter by User"),
                       value: _selectedUserId,
-                      dropdownColor: isDarkMode
-                          ? Colors.grey[800]
-                          : Colors.white,
+                      dropdownColor: isDarkMode ? Colors.grey[800] : Colors.white,
                       items: [
                         const DropdownMenuItem(
                           value: null,
@@ -237,14 +465,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                         ...users.map((doc) {
                           final data = doc.data() as Map<String, dynamic>;
                           final firstName = data['firstName'] ?? 'Unknown';
-                          final lastName = data['lastName'] ?? '';
-                          // Optional: use firstName/lastName if available
+                           final lastName = data['lastName'] ?? '';
                           return DropdownMenuItem<String>(
                             value: doc.id, // User UID
-                            child: Text(
-                              firstName + " " + lastName,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            child: Text("$firstName $lastName", overflow: TextOverflow.ellipsis),
                           );
                         }),
                       ],
@@ -321,7 +545,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   darkModeColor: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: 16),
-                // Divider-ish
                 Container(width: 1, height: 24, color: Colors.grey),
                 const SizedBox(width: 16),
                 AdminFilterChip(
@@ -355,28 +578,33 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
           const SizedBox(height: 12),
 
-          // 4. Holiday List
+          // ⭐️ 4. User Stats HUD (Only shows if user selected)
+          _buildUserStatsHeader(context),
+
+          const SizedBox(height: 4),
+
+          // 5. Holiday List
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _errorMessage != null
-                ? Center(child: Text("Error: $_errorMessage"))
-                : _filteredHolidays.isEmpty
-                ? Center(
-                    child: Text(
-                      'No holidays found.',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  )
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: AllHolidaysAdminBox(
-                      data: _filteredHolidays,
-                      backgroundColorCard: isDarkMode
-                          ? const Color(0xFF2C2C2E)
-                          : Colors.orange.shade50,
-                    ),
-                  ),
+                    ? Center(child: Text("Error: $_errorMessage"))
+                    : _filteredHolidays.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No holidays found.',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          )
+                        : SingleChildScrollView(
+                            padding: const EdgeInsets.all(16),
+                            child: AllHolidaysAdminBox(
+                              data: _filteredHolidays,
+                              backgroundColorCard: isDarkMode
+                                  ? const Color(0xFF2C2C2E)
+                                  : Colors.orange.shade50,
+                            ),
+                          ),
           ),
         ],
       ),
