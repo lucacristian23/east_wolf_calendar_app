@@ -58,8 +58,9 @@ class DayCard extends StatelessWidget {
               children: [
                 // Date Column
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  // ⭐️ FIXED WIDTH: Ensures single (9) and double (10) digits take same space
+                  width: 62, 
+                  padding: const EdgeInsets.symmetric(vertical: 8), // Removed horizontal padding
                   decoration: BoxDecoration(
                     color: isToday
                         ? highlightColor.withOpacity(0.1)
@@ -76,7 +77,7 @@ class DayCard extends StatelessWidget {
                           color: isToday
                               ? highlightColor
                               : (isDarkMode
-                                  ? Colors.white70
+                                  ? const Color.fromARGB(179, 153, 39, 39)
                                   : Colors.grey[600]),
                         ),
                       ),
@@ -108,7 +109,7 @@ class DayCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      // ⭐️ LIVE PREVIEW STREAM (Moved inside the card)
+                      // ⭐️ LIVE PREVIEW STREAM
                       StreamBuilder<QuerySnapshot>(
                         stream: FirebaseFirestore.instance
                             .collection('office_presence')

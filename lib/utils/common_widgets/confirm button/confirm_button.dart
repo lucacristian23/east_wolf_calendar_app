@@ -1,4 +1,5 @@
 
+import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/custom%20button/custom_button.dart';
 import 'package:east_wolf_calendar_app/bloc/data_cubit/data_cubit.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
@@ -23,11 +24,17 @@ class ConfirmButton extends StatefulWidget {
 }
 
 class _ConfirmButtonState extends State<ConfirmButton> {
+  // ⭐️ UPDATED: Calculates total days excluding Rejected ones
   int getTotalDays(List<Holiday> holidays) {
-    return holidays.fold(
-      0,
-      (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1,
-    );
+    return holidays.fold(0, (sum, h) {
+      // If Reviewed AND Not Approved -> Rejected. Skip it.
+      if (h.isReviewed && !h.isApproved) {
+        return sum;
+      }
+      
+      // Otherwise (Approved or Pending), count it.
+      return sum + h.endDate.difference(h.startDate).inDays + 1;
+    });
   }
 
   @override
@@ -37,8 +44,6 @@ class _ConfirmButtonState extends State<ConfirmButton> {
       child: CustomButton(
         text: 'Confirm',
         onPressed: () async {
-          //  Capture cubits *before* any async gap
-
           final dataCubit = context.read<DataCubit>();
 
           // 1. Validate date selection
@@ -57,14 +62,20 @@ class _ConfirmButtonState extends State<ConfirmButton> {
             return;
           }
 
-          // 3. Check remaining days
-          final totalTakenDays = getTotalDays(dataCubit.state);
-          final requestedDays =
+          // 3. Check remaining days (using corrected math)
+          // We need to check BOTH future and past lists to be accurate with the profile
+          final futureHolidays = dataCubit.state;
+          final pastHolidays = context.read<PastDataCubit>().state;
+          
+          final int totalTakenDays = getTotalDays(futureHolidays) + getTotalDays(pastHolidays);
+
+          final int requestedDays =
               widget.secondSelectedDate!
                   .difference(widget.firstSelectedDate!)
                   .inDays +
               1;
-          final remainingDays = 21 - totalTakenDays;
+              
+          final int remainingDays = 21 - totalTakenDays;
 
           if (requestedDays > remainingDays) {
             showInstantSnackBar(
@@ -74,21 +85,23 @@ class _ConfirmButtonState extends State<ConfirmButton> {
             return;
           }
 
-        final error = await dataCubit.addHoliday(
-  startDate: widget.firstSelectedDate!,
-  endDate: widget.secondSelectedDate!,
-  reason: widget.reasonController.text.trim(),
-);
+          // 4. Submit
+          final error = await dataCubit.addHoliday(
+            startDate: widget.firstSelectedDate!,
+            endDate: widget.secondSelectedDate!,
+            reason: widget.reasonController.text.trim(),
+          );
 
-if (!context.mounted) return;
+          if (!context.mounted) return;
 
-if (error != null) {
-  showInstantSnackBar(context, error);
-  return;
-}
+          if (error != null) {
+            showInstantSnackBar(context, error);
+            return;
+          }
 
-widget.reasonController.clear();
-showInstantSnackBar(context, 'Holiday added!');
+          // Success
+          widget.reasonController.clear();
+          showInstantSnackBar(context, 'Holiday added!');
         },
       ),
     );

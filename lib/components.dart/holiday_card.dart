@@ -1,9 +1,13 @@
-
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/models.dart';
+import 'package:east_wolf_calendar_app/utils/functions/getTotalDays/get_total_days.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+
+
+
+
 
 class HolidayCard extends StatelessWidget {
   final Holiday holiday;
@@ -143,34 +147,121 @@ class HolidayCard extends StatelessWidget {
             ElevatedButton(
               child: const Text('Save'),
               onPressed: () async {
-                // ⭐️ CALL THE CUBIT FUNCTION WITH CONTROLLERS ⭐️
-                
-                // We need past holidays to validate the 21-day limit
-                final pastHolidays = context.read<PastDataCubit>().state;
+                try {
+                  final start = DateTime(
+                    int.parse(startYearController.text),
+                    int.parse(startMonthController.text),
+                    int.parse(startDayController.text),
+                  );
+                  final end = DateTime(
+                    int.parse(endYearController.text),
+                    int.parse(endMonthController.text),
+                    int.parse(endDayController.text),
+                  );
 
-                final error = await context.read<DataCubit>().editHoliday(
-                      originalHoliday: holiday,
-                      startDayController: startDayController,
-                      startMonthController: startMonthController,
-                      startYearController: startYearController,
-                      endDayController: endDayController,
-                      endMonthController: endMonthController,
-                      endYearController: endYearController,
-                      reasonController: reasonController,
-                      pastHolidays: pastHolidays,
+                  // Guard clause 1: Start date after end date
+                  if (start.isAfter(end)) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                          content:
+                              Text('Start date cannot be after end date.')),
                     );
+                    return;
+                  }
 
-                if (context.mounted) {
-                  if (error == null) {
-                    // Success
-                    Navigator.of(dialogContext).pop();
+                  // Guard clause 2: Start date in the past
+                  final today = DateTime.now();
+                  if (start.isBefore(
+                      DateTime(today.year, today.month, today.day))) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Holiday updated successfully!')),
+                      const SnackBar(
+                          content: Text('Start date cannot be in the past.')),
                     );
-                  } else {
-                    // Failure
+                    return;
+                  }
+
+                  // ⭐️ Guard clause 3: Check against exact Profile availability
+                  print('\n========== DEBUG: GUARD CLAUSE 3 START ==========');
+                  
+                  // 1. Calculate old duration (the holiday we are about to modify)
+                  int oldDuration = 0;
+                  // Only count it if it wasn't rejected.
+                  if (!(holiday.isReviewed && !holiday.isApproved)) {
+                    oldDuration =
+                        holiday.endDate.difference(holiday.startDate).inDays + 1;
+                  }
+                  print('DEBUG: Holiday ID being edited: ${holiday.id}');
+                  print('DEBUG: Is Rejected? ${holiday.isReviewed && !holiday.isApproved}');
+                  print('DEBUG: Old Duration (to subtract): $oldDuration days');
+
+                  // 2. Get TOTAL days taken currently (This comes from the helper that sums everything in state)
+                  final int totalDaysTaken = getTotalDays(context);
+                  print('DEBUG: Total Days Taken (from helper): $totalDaysTaken days');
+
+                  // 3. Calculate what the total would be WITHOUT this holiday
+                  final int daysTakenByOthers = totalDaysTaken - oldDuration;
+                  print('DEBUG: Days Taken by Others (Total - Old): $daysTakenByOthers days');
+
+                  // 4. Calculate available days for this edit
+                  final int availableDays = 21 - daysTakenByOthers;
+                  print('DEBUG: Max Allowance: 21 days');
+                  print('DEBUG: Available Days for THIS edit (21 - Others): $availableDays days');
+
+                  // 5. Calculate new duration
+                  final int newDuration = end.difference(start).inDays + 1;
+                  print('DEBUG: Proposed New Start: $start');
+                  print('DEBUG: Proposed New End: $end');
+                  print('DEBUG: Proposed New Duration: $newDuration days');
+
+                  // 6. Compare
+                  print('DEBUG: CHECK -> Is $newDuration > $availableDays ?');
+                  
+                  if (newDuration > availableDays) {
+                    print('DEBUG: RESULT -> REJECTED. Limit exceeded.');
+                    print('==================================================\n');
+                    
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(error)),
+                      SnackBar(
+                          content: Text(
+                              'You have $availableDays days available. This edit requires $newDuration days.')),
+                    );
+                    return;
+                  }
+                  
+                  print('DEBUG: RESULT -> APPROVED. Proceeding to save.');
+                  print('==================================================\n');
+
+                  // ⭐️ CALL THE CUBIT FUNCTION
+                  final pastHolidays = context.read<PastDataCubit>().state;
+                  final error = await context.read<DataCubit>().editHoliday(
+                        originalHoliday: holiday,
+                        startDayController: startDayController,
+                        startMonthController: startMonthController,
+                        startYearController: startYearController,
+                        endDayController: endDayController,
+                        endMonthController: endMonthController,
+                        endYearController: endYearController,
+                        reasonController: reasonController,
+                        pastHolidays: pastHolidays,
+                      );
+
+                  if (context.mounted) {
+                    if (error == null) {
+                      Navigator.of(dialogContext).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text('Holiday updated successfully!')),
+                      );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(error)),
+                      );
+                    }
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Failed to update holiday: $e')),
                     );
                   }
                 }
@@ -216,6 +307,7 @@ class HolidayCard extends StatelessWidget {
 
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
+    // ⭐️ 1. Define the card content separately (The visual part)
     final cardContent = ClipRRect(
       borderRadius: const BorderRadius.only(
         topLeft: Radius.circular(8),
@@ -285,12 +377,13 @@ class HolidayCard extends StatelessWidget {
       ),
     );
 
-    // If not future, simply return content (No Slidable)
+    // ⭐️ 2. Check if it is a future holiday
+    // If NOT future (past), return just the visual card (Unslidable)
     if (!isFuture) {
       return cardContent;
     }
 
-    // If future, allow sliding for edit/delete
+    // ⭐️ 3. If FUTURE, wrap in Slidable to allow actions
     return Slidable(
       key: ValueKey(holiday.id),
       endActionPane: ActionPane(
@@ -347,23 +440,3 @@ class HolidayCard extends StatelessWidget {
     );
   }
 }
-// Debug helper
-    // void debugHolidayUpdate(String cubitName, List<Holiday> state, Holiday updatedHoliday) {
-
-    //   for (int i = 0; i < state.length; i++) {
-    //     final h = state[i];
-
-    //   }
-
-    //   final index = state.indexWhere((h) => h.id == updatedHoliday.id);
-    //   if (index == -1) {
-
-    //   } else {
-    //     final oldHoliday = state[index];
-    //     print('✅ Found at index $index');
-    //     print('Before: Start=${oldHoliday.startDate}, End=${oldHoliday.endDate}, Reason=${oldHoliday.reason}');
-    //     print('After:  Start=${updatedHoliday.startDate}, End=${updatedHoliday.endDate}, Reason=${updatedHoliday.reason}');
-    //   }
-
-    //   print('=== [$cubitName] Holiday Debug End ===\n');
-    // }

@@ -34,9 +34,11 @@ trimit datele, ca el sa vada schimbarea ui ca se intampla instant
 
 
 
+rezolvat edit guard clause zile suficiente
+cand editez un concediu acesta ar trebui sa redevine din verde inapoi in albastru
+cand calculez numarul de zile disponibile, ar trebui  sa nu iau in calcul zilele din concediile rejected
 
-
-
+daca ziua de mers la office e din doua cifre sa ramana aceeasi lungime design ul
 
 
 
