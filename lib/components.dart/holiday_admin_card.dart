@@ -51,7 +51,7 @@ class HolidayAdminCard extends StatelessWidget {
       statusText = 'Rejected';
     }
 
-    // 3. Card Background (Distinct from Scaffold background)
+    // 3. Card Background
     final cardColor = isDarkMode ? const Color(0xFF38383A) : Colors.white;
 
     final startStr = DateFormat('dd MMM yyyy').format(holiday.startDate);
@@ -137,34 +137,24 @@ class HolidayAdminCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Header: User & Status Badge
+                    // Header: User Name (No Icon) & Status Badge
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
+                        // Name
                         Expanded(
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.account_circle,
-                                size: 20,
-                                color: subTextColor,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  holiday.firstName + ' ' + holiday.lastName,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: textColor,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            '${holiday.firstName} ${holiday.lastName}',
+                            style: TextStyle(
+                              fontSize: 16, // Increased slightly for prominence
+                              fontWeight: FontWeight.bold,
+                              color: textColor,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         const SizedBox(width: 8),
+                        
                         // Status Badge
                         Container(
                           padding: const EdgeInsets.symmetric(
