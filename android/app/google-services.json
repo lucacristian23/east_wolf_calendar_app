@@ -12,7 +12,20 @@
           "package_name": "com.example.east_wolf_calendar_app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "342132556844-3a3014lh8o47nsjfe07dth7ld48agus1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.east_wolf_calendar_app",
+            "certificate_hash": "aff89d6424d157a81d9d459ea08bc69f70342e7c"
+          }
+        },
+        {
+          "client_id": "342132556844-kfjn2ic56j6ecn939m7amovj5ld3jrb8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyA4VD9Z6vhBxUtfnvtEvd6s_wPyobHcTO8"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "342132556844-kfjn2ic56j6ecn939m7amovj5ld3jrb8.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "342132556844-1vmqgfperd84t2409ekven7j71jf5uoq.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.eastWolfCalendarApp"
+              }
+            }
+          ]
         }
       }
     }

@@ -1,31 +1,27 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // --- PRIVATE CONSTANTS ---
-
-  // --- Light Theme Colors ---
+  // --- COLORS ---
   static const Color _lightPrimary = Color(0xFF6C25FF);
   static const Color _lightScaffoldBackground = Colors.white;
   static const Color _lightAppBarBackground = Colors.white;
   static const Color _lightTextFieldFill = Color(0xFFF5F6FA);
   static const Color _lightPrimaryText = Colors.black;
-  static const Color _lightSecondaryText = Color(0xFF575757); // A solid grey
-  static const Color _lightIconColor = Color(0xFF8A8A8E); // For form icons
+  static const Color _lightSecondaryText = Color(0xFF575757);
+  static const Color _lightIconColor = Color(0xFF8A8A8E);
 
-  // --- Dark Theme Colors ---
-  static const Color _darkPrimary = Color(
-    0xFF8B5CFF,
-  ); // A slightly brighter purple
+  static const Color _darkPrimary = Color(0xFF8B5CFF);
   static const Color _darkScaffoldBackground = Color(0xFF121212);
   static const Color _darkAppBarBackground = Color(0xFF121212);
-  static const Color _darkTextFieldFill = Color(0xFF1E1E1E); // Dark surface
+  static const Color _darkTextFieldFill = Color(0xFF1E1E1E);
   static const Color _darkPrimaryText = Colors.white;
-  static const Color _darkSecondaryText = Color(0xFFAAAAAA); // Light grey
+  static const Color _darkSecondaryText = Color(0xFFAAAAAA);
   static const Color _darkIconColor = Color(0xFFAAAAAA);
 
-  // --- Text Styles ---
-  static const String _fontFamily = 'OpenSans';
+  // --- FONT FAMILY ---
+  static const String _fontFamily = 'SourceSansPro';
 
+  // --- TEXT THEMES ---
   static final TextTheme _lightTextTheme = TextTheme(
     headlineSmall: TextStyle(
       fontWeight: FontWeight.bold,
@@ -39,8 +35,7 @@ class AppTheme {
     ),
     bodyMedium: TextStyle(color: _lightSecondaryText, fontFamily: _fontFamily),
     labelLarge: TextStyle(
-      // For button text
-      fontSize: 16,
+      fontSize: 18, // ⭐️ INCREASED (was 16)
       fontWeight: FontWeight.bold,
       color: Colors.white,
       fontFamily: _fontFamily,
@@ -60,16 +55,14 @@ class AppTheme {
     ),
     bodyMedium: TextStyle(color: _darkSecondaryText, fontFamily: _fontFamily),
     labelLarge: TextStyle(
-      // For button text
-      fontSize: 16,
+      fontSize: 18, // ⭐️ INCREASED (was 16)
       fontWeight: FontWeight.bold,
       color: Colors.white,
       fontFamily: _fontFamily,
     ),
   );
 
-  // --- PUBLIC THEMES ---
-
+  // --- LIGHT THEME ---
   static final ThemeData lightTheme = ThemeData(
     brightness: Brightness.light,
     fontFamily: _fontFamily,
@@ -86,13 +79,11 @@ class AppTheme {
       error: Colors.red.shade700,
       onError: Colors.white,
     ),
-
-    // --- AppBar Theme ---
     appBarTheme: const AppBarTheme(
       backgroundColor: _lightAppBarBackground,
       elevation: 0,
       centerTitle: true,
-      iconTheme: IconThemeData(color: _lightPrimaryText), // For back arrows
+      iconTheme: IconThemeData(color: _lightPrimaryText),
       titleTextStyle: TextStyle(
         color: _lightPrimaryText,
         fontWeight: FontWeight.bold,
@@ -100,17 +91,19 @@ class AppTheme {
         fontFamily: _fontFamily,
       ),
     ),
-
-    // --- Icon Theme (for logo) ---
     iconTheme: const IconThemeData(color: _lightPrimary, size: 48),
-
-    // --- Input Decoration Theme (Text Fields) ---
+    
+    // --- INPUTS ---
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: _lightTextFieldFill,
       prefixIconColor: _lightIconColor,
       suffixIconColor: _lightIconColor,
-      hintStyle: TextStyle(color: Color.fromARGB(255, 37, 30, 30)),
+      hintStyle: const TextStyle(
+        color: Color.fromARGB(255, 37, 30, 30),
+        fontFamily: _fontFamily,
+        fontSize: 16, // ⭐️ INCREASED (was 15)
+      ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -124,8 +117,8 @@ class AppTheme {
         borderSide: BorderSide.none,
       ),
     ),
-
-    // --- Button Themes ---
+    
+    // --- BUTTONS ---
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: _lightPrimary,
@@ -133,10 +126,13 @@ class AppTheme {
         minimumSize: const Size(double.infinity, 56),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         elevation: 0,
-        textStyle: _lightTextTheme.labelLarge,
+        textStyle: const TextStyle(
+          fontFamily: _fontFamily,
+          fontSize: 18, // ⭐️ INCREASED (was 16)
+          fontWeight: FontWeight.bold,
+        ),
       ),
     ),
-
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: _lightPrimary,
@@ -146,8 +142,6 @@ class AppTheme {
         ),
       ),
     ),
-
-    // --- Dialog Theme ---
     dialogTheme: DialogThemeData(
       backgroundColor: _lightScaffoldBackground,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -163,23 +157,18 @@ class AppTheme {
         fontFamily: _fontFamily,
       ),
     ),
-
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: const Color(0xFF333333), // Dark, charcoal color
+      backgroundColor: const Color(0xFF333333),
       contentTextStyle: _lightTextTheme.bodyMedium?.copyWith(
-        color: Colors.white, // Light text on dark background
+        color: Colors.white,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      behavior: SnackBarBehavior.floating, // Floating, rounded
-
+      behavior: SnackBarBehavior.floating,
       elevation: 4,
     ),
   );
 
-  // --- --- --- --- ---
   // --- DARK THEME ---
-  // --- --- --- --- ---
-
   static final ThemeData darkTheme = ThemeData(
     brightness: Brightness.dark,
     fontFamily: _fontFamily,
@@ -191,18 +180,16 @@ class AppTheme {
       onPrimary: Colors.white,
       secondary: _darkPrimary,
       onSecondary: Colors.white,
-      surface: _darkTextFieldFill, // Dark surfaces for cards/dialogs
+      surface: _darkTextFieldFill,
       onSurface: _darkPrimaryText,
       error: Colors.red.shade400,
       onError: Colors.black,
     ),
-
-    // --- AppBar Theme ---
     appBarTheme: const AppBarTheme(
       backgroundColor: _darkAppBarBackground,
       elevation: 0,
       centerTitle: true,
-      iconTheme: IconThemeData(color: _darkPrimaryText), // For back arrows
+      iconTheme: IconThemeData(color: _darkPrimaryText),
       titleTextStyle: TextStyle(
         color: _darkPrimaryText,
         fontWeight: FontWeight.bold,
@@ -210,17 +197,19 @@ class AppTheme {
         fontFamily: _fontFamily,
       ),
     ),
-
-    // --- Icon Theme (for logo) ---
     iconTheme: const IconThemeData(color: _darkPrimary, size: 48),
-
-    // --- Input Decoration Theme (Text Fields) ---
+    
+    // --- INPUTS ---
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: _darkTextFieldFill,
       prefixIconColor: _darkIconColor,
       suffixIconColor: _darkIconColor,
-      hintStyle: TextStyle(color: Color.fromARGB(255, 255, 252, 252)),
+      hintStyle: const TextStyle(
+        color: Color.fromARGB(255, 255, 252, 252),
+        fontFamily: _fontFamily,
+        fontSize: 16, // ⭐️ INCREASED (was 15)
+      ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -234,8 +223,8 @@ class AppTheme {
         borderSide: BorderSide.none,
       ),
     ),
-
-    // --- Button Themes ---
+    
+    // --- BUTTONS ---
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: _darkPrimary,
@@ -243,10 +232,13 @@ class AppTheme {
         minimumSize: const Size(double.infinity, 56),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         elevation: 0,
-        textStyle: _darkTextTheme.labelLarge,
+        textStyle: const TextStyle(
+          fontFamily: _fontFamily,
+          fontSize: 18, // ⭐️ INCREASED (was 16)
+          fontWeight: FontWeight.bold,
+        ),
       ),
     ),
-
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: _darkPrimary,
@@ -256,10 +248,8 @@ class AppTheme {
         ),
       ),
     ),
-
-    // --- Dialog Theme ---
     dialogTheme: DialogThemeData(
-      backgroundColor: _darkTextFieldFill, // Use the dark surface color
+      backgroundColor: _darkTextFieldFill,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       titleTextStyle: TextStyle(
         fontWeight: FontWeight.bold,
@@ -273,15 +263,17 @@ class AppTheme {
         fontFamily: _fontFamily,
       ),
     ),
-
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: const Color(0xFFECECEC), // Light, "inverse" color
+      backgroundColor: const Color(0xFFECECEC),
       contentTextStyle: _darkTextTheme.bodyMedium?.copyWith(
-        color: Colors.black87, // Dark text on light background
+        color: Colors.black87,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      behavior: SnackBarBehavior.floating, // Floating, rounded
+      behavior: SnackBarBehavior.floating,
       elevation: 4,
     ),
   );
 }
+
+
+

@@ -24,6 +24,7 @@ dependencies:
   firebase_database: ^11.0.0 # For Realtime Database (if you use this)
   firebase_storage: ^12.4.10
   image_picker: ^1.2.1
+  flutter_svg: ^2.2.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -32,15 +33,18 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/image.png
+    - assets/
   fonts:
-    - family: OpenSans
+    - family: SourceSansPro
       fonts:
-        - asset: assets/fonts/OpenSans-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/OpenSans-Medium.ttf
-          weight: 400
-
+        - asset: assets/fonts/SourceSans3-Regular.ttf
+        - asset: assets/fonts/SourceSans3-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/SourceSans3-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/SourceSans3-Bold.ttf
+          weight: 700  
+    
 flutter_native_splash:
-  image: lib\assets\image.png
+  image: lib/assets/image.png
   color: "#FFFFFF"
