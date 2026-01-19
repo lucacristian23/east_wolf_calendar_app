@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -36,6 +37,7 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+  // --- 1. EMAIL/PASSWORD LOGIN ---
   Future<void> login(BuildContext context) async {
     setState(() {
       _errorMessage = null;
@@ -82,9 +84,71 @@ class _LoginPageState extends State<LoginPage> {
         _errorMessage = e.toString();
       });
     } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  // --- 2. GOOGLE LOGIN (NEW) ---
+  Future<void> signInWithGoogle(BuildContext context) async {
+    setState(() {
+      _errorMessage = null;
+      // We don't necessarily need a global loading spinner for the popup,
+      // but blocking interactions is good practice.
+      _isLoading = true;
+    });
+
+    try {
+      // A. Trigger the Google Authentication flow
+      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+
+      // If the user cancels the popup, googleUser is null
+      if (googleUser == null) {
+        setState(() {
+          _isLoading = false;
+        });
+        return; 
+      }
+
+      // B. Obtain the auth details from the request
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+
+      // C. Create a new credential
+      final OAuthCredential credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      // D. Sign in to Firebase with the new credential
+      final UserCredential userCredential = 
+          await FirebaseAuth.instance.signInWithCredential(credential);
+      
+      User? user = userCredential.user;
+
+      if (user != null) {
+        // E. Success! Update state
+        if (context.mounted) {
+          context.read<LoginCubit>().setUser(user);
+        }
+      }
+
+    } on FirebaseAuthException catch (e) {
       setState(() {
-        _isLoading = false;
+        _errorMessage = "Google Sign-In Error: ${e.message}";
       });
+    } catch (e) {
+      setState(() {
+        _errorMessage = "An unexpected error occurred: $e";
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -325,7 +389,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton(
-                  onPressed: () {},
+                  onPressed: _isLoading ? null : () => signInWithGoogle(context), // ⭐️ WIRED UP
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(

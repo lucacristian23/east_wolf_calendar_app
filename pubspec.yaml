@@ -23,6 +23,7 @@ dependencies:
   firebase_auth: ^5.7.0 # For Firestore
   firebase_database: ^11.0.0 # For Realtime Database (if you use this)
   firebase_storage: ^12.4.10
+  google_sign_in: ^6.2.1
   image_picker: ^1.2.1
   flutter_svg: ^2.2.3
 dev_dependencies:
