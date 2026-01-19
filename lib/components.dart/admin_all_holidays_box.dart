@@ -49,10 +49,10 @@ class _AllHolidaysAdminBoxState extends State<AllHolidaysAdminBox> {
       });
 
       // 3. Show success message
-      showInstantSnackBar(context, '✅ Holiday approved for ${holiday.email}!');
+      showInstantSnackBar(context, '✅ Holiday approved for ${holiday.email}!', backgroundColor: Colors.green);
     } catch (e) {
       if (!mounted) return;
-      showInstantSnackBar(context, '❌ Error approving holiday: $e');
+      showInstantSnackBar(context, '❌ Error approving holiday: $e', backgroundColor: Colors.red);
     }
   }
 
@@ -85,10 +85,10 @@ class _AllHolidaysAdminBoxState extends State<AllHolidaysAdminBox> {
         }
       });
 
-      showInstantSnackBar(context, '🚫 Holiday rejected for ${holiday.email}!');
+      showInstantSnackBar(context, '🚫 Holiday rejected for ${holiday.email}!', backgroundColor: Colors.red);
     } catch (e) {
       if (!mounted) return;
-      showInstantSnackBar(context, '❌ Error rejecting holiday: $e');
+      showInstantSnackBar(context, '❌ Error rejecting holiday: $e' , backgroundColor: Colors.red);
     }
   }
 

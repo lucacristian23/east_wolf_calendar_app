@@ -63,10 +63,10 @@ class _ProfilePageState extends State<ProfilePage> {
       await FirebaseAuth.instance.signOut();
       context.read<LoginCubit>().logout();
       if (mounted) context.goNamed('login');
-      if (mounted) showInstantSnackBar(context, 'Logged out successfully.');
+      if (mounted) showInstantSnackBar(context, 'Logged out successfully.', backgroundColor: Colors.purple);
     } catch (e) {
       if (mounted) {
-        showInstantSnackBar(context, 'Logout failed: $e');
+        showInstantSnackBar(context, 'Logout failed: $e', backgroundColor: Colors.red);
       }
     }
   }

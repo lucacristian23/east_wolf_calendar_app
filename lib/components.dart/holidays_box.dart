@@ -76,7 +76,7 @@ class _HolidaysBoxState extends State<HolidaysBox> {
 
       // 3. Handle Success
       if (mounted) {
-        showInstantSnackBar(context, "Holiday deleted!");
+        showInstantSnackBar(context, "Holiday deleted!" , backgroundColor: Colors.red);
       }
     } catch (e) {
       if (mounted) {

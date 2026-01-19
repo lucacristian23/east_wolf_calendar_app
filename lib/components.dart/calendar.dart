@@ -20,17 +20,6 @@ class Calendar extends StatelessWidget {
     this.secondSelectedDate,
   });
 
-  // bool _isDateInsideHoliday(DateTime date) {
-  //   for (final h in holidays) {
-  //     final start = DateTime(h.startDate.year, h.startDate.month, h.startDate.day);
-  //     final end = DateTime(h.endDate.year, h.endDate.month, h.endDate.day);
-  //     if (!date.isBefore(start) && !date.isAfter(end)) {
-  //       return true;
-  //     }
-  //   }
-  //   return false;
-  // }
-
   bool _isWithinSelectedRange(DateTime date) {
     if (firstSelectedDate == null || secondSelectedDate == null) return false;
     final start = firstSelectedDate!.isBefore(secondSelectedDate!)
@@ -153,13 +142,24 @@ class Calendar extends StatelessWidget {
       );
     }
 
-    return SizedBox(
+    // ⭐️ REPLACED CARD WITH CONTAINER FOR BETTER SHADOW CONTROL
+    return Container(
       width: double.infinity,
       height: screenHeight * 0.46,
-      child: Card(
-        elevation: 3,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: isDarkMode ? const Color(0xFF1E1E1E) : Colors.white, // Match Card theme logic
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: isDarkMode ? Colors.black.withOpacity(0.5) : Colors.grey.withOpacity(0.2), // Darker shadow for dark mode
+            blurRadius: 10,
+            spreadRadius: 2, // Spreads shadow on all sides
+            offset: const Offset(0, 0), // Centered shadow
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(8.0),
           child: ScrollableCleanCalendar(

@@ -45,8 +45,10 @@ class CalendarPageState extends State<CalendarPage> {
   @override
   void initState() {
     super.initState();
-    _initialMinDate = DateTime.now();
+    // ⭐️ FIX: Allow the calendar to start from 10 years ago, matching _years list.
+    _initialMinDate = DateTime(DateTime.now().year - 10, 1, 1);
     _initialYear = _initialMinDate.year;
+    
     _currentMonth = DateTime.now();
     _calendarController = _createControllerForMonth(_currentMonth);
 
@@ -115,13 +117,12 @@ class CalendarPageState extends State<CalendarPage> {
     return DateTime(date.year + 1, 1, 0);
   }
 
-  // RESTORED HELPER METHOD 1
+  // Helper Method 1
   bool _isDateInsideAnyHoliday(DateTime date, List<Holiday> allHolidays) {
     for (final h in allHolidays) {
-      // Normalize dates to remove time components for accurate comparison
-      final start =
-          DateTime(h.startDate.year, h.startDate.month, h.startDate.day);
+      final start = DateTime(h.startDate.year, h.startDate.month, h.startDate.day);
       final end = DateTime(h.endDate.year, h.endDate.month, h.endDate.day);
+      // Remove time info from date being checked
       final check = DateTime(date.year, date.month, date.day);
 
       if (!check.isBefore(start) && !check.isAfter(end)) return true;
@@ -129,15 +130,14 @@ class CalendarPageState extends State<CalendarPage> {
     return false;
   }
 
-  //  RESTORED HELPER METHOD 2
+  // Helper Method 2
   bool _doesRangeOverlapAnyHoliday(
       DateTime start, DateTime end, List<Holiday> allHolidays) {
     final rangeStart = DateTime(start.year, start.month, start.day);
     final rangeEnd = DateTime(end.year, end.month, end.day);
 
     for (final h in allHolidays) {
-      final hStart =
-          DateTime(h.startDate.year, h.startDate.month, h.startDate.day);
+      final hStart = DateTime(h.startDate.year, h.startDate.month, h.startDate.day);
       final hEnd = DateTime(h.endDate.year, h.endDate.month, h.endDate.day);
 
       // Check for overlap
@@ -155,13 +155,22 @@ class CalendarPageState extends State<CalendarPage> {
       minDate: effectiveMinDate,
       maxDate: getLastDayOfYear(month),
       onDayTapped: (date) {
-        // Access cubits to get current holidays for validation
+        // Access cubits inside the callback to get fresh state
         final futureHolidays = context.read<DataCubit>().state;
         final pastHolidays = context.read<PastDataCubit>().state;
         final allHolidays = [...futureHolidays, ...pastHolidays];
 
         setState(() {
-          // Case 1: Reset if both selected
+          // ⭐️ a) rgl de inlt - Prevent selecting past dates
+          final now = DateTime.now();
+          final today = DateTime(now.year, now.month, now.day);
+          if (date.isBefore(today)) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Cannot select dates in the past.')),
+            );
+            return;
+          }
+
           if (firstSelectedDate != null && secondSelectedDate != null) {
             firstSelectedDate = null;
             secondSelectedDate = null;
@@ -169,13 +178,10 @@ class CalendarPageState extends State<CalendarPage> {
             return;
           }
 
-          // Case 2: First selection
           if (firstSelectedDate == null) {
-            // Check if user tapped inside an existing holiday
             if (_isDateInsideAnyHoliday(date, allHolidays)) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text('This day already contains a holiday.')),
+                const SnackBar(content: Text('This day already contains a holiday.')),
               );
               return;
             }
@@ -185,9 +191,7 @@ class CalendarPageState extends State<CalendarPage> {
             return;
           }
 
-          // Case 3: Second selection
           if (secondSelectedDate == null) {
-            // Handle single day selection (tapping same date twice)
             if (date == firstSelectedDate) {
               secondSelectedDate = date;
               alreadySelected = true;
@@ -200,13 +204,9 @@ class CalendarPageState extends State<CalendarPage> {
             final rangeStart = start.isBefore(end) ? start : end;
             final rangeEnd = start.isAfter(end) ? start : end;
 
-            // Check if the range overlaps with any existing holiday
-            if (_doesRangeOverlapAnyHoliday(
-                rangeStart, rangeEnd, allHolidays)) {
+            if (_doesRangeOverlapAnyHoliday(rangeStart, rangeEnd, allHolidays)) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text(
-                        'The selected range overlaps an existing holiday. Selection cleared.')),
+                const SnackBar(content: Text('The selected range overlaps an existing holiday. Selection cleared.')),
               );
               firstSelectedDate = null;
               secondSelectedDate = null;
@@ -219,7 +219,6 @@ class CalendarPageState extends State<CalendarPage> {
             return;
           }
 
-          // Case 4: Deselect logic
           if (date == firstSelectedDate || date == secondSelectedDate) {
             firstSelectedDate = null;
             secondSelectedDate = null;
@@ -246,7 +245,6 @@ class CalendarPageState extends State<CalendarPage> {
     final isDarkMode = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      // 1. Clean AppBar (Only Title)
       appBar: AppBar(
         centerTitle: true,
         automaticallyImplyLeading: false,
@@ -254,46 +252,79 @@ class CalendarPageState extends State<CalendarPage> {
           "Calendar",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
+        actions: [
+          // New Theme Toggle Button (Login Style)
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: Container(
+              decoration: BoxDecoration(
+                color: isDarkMode
+                    ? Colors.white.withOpacity(0.1)
+                    : Colors.grey.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: IconButton(
+                iconSize: 28,
+                padding: const EdgeInsets.all(8),
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 400),
+                  transitionBuilder: (child, animation) {
+                    return RotationTransition(
+                      turns: animation,
+                      child: FadeTransition(opacity: animation, child: child),
+                    );
+                  },
+                  child: isDarkMode
+                      ? const Icon(
+                          Icons.light_mode_rounded,
+                          key: ValueKey('moonIcon'),
+                          color: Colors.yellow,
+                        )
+                      : const Icon(
+                          Icons.dark_mode_rounded,
+                          key: ValueKey('sun'),
+                          color: Colors.indigo,
+                        ),
+                ),
+                onPressed: () {
+                  context.read<ThemeCubit>().toggleTheme();
+                },
+              ),
+            ),
+          ),
+        ],
       ),
-      // 2. Stack Layout to overlay HUD
       body: Stack(
         children: [
-          // Content Layer
           Positioned.fill(
             child: SingleChildScrollView(
               padding: const EdgeInsets.only(
                 left: 16.0,
                 right: 16.0,
-                bottom:
-                    120.0, // Extra padding so content isn't hidden behind HUD
+                bottom: 120.0,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // const SizedBox(height: 1),
-                  DropdownButtons(
-                    currentMonth: _currentMonth,
+                  const SizedBox(height: 16),
+                  // ⭐️ Replaced DropdownButtons with modern design
+                  _YearSelector(
+                    currentYear: _currentMonth.year,
                     years: _years,
-                    onUpdateCalendar: _updateCalendar,
-                    width: 150,
+                    onYearChanged: _updateCalendar,
                   ),
                   const SizedBox(height: 16),
                   BlocBuilder<DataCubit, List<Holiday>>(
                     builder: (context, futureHolidays) {
                       return BlocBuilder<PastDataCubit, List<Holiday>>(
                         builder: (context, pastHolidays) {
-                          final allHolidays = [
-                            ...futureHolidays,
-                            ...pastHolidays
-                          ];
+                          final allHolidays = [...futureHolidays, ...pastHolidays];
 
                           return Theme(
                             data: theme.copyWith(
                               textTheme: theme.textTheme.apply(
-                                bodyColor:
-                                    isDarkMode ? Colors.white : Colors.black,
-                                displayColor:
-                                    isDarkMode ? Colors.white : Colors.black,
+                                bodyColor: isDarkMode ? Colors.white : Colors.black,
+                                displayColor: isDarkMode ? Colors.white : Colors.black,
                               ),
                             ),
                             child: Calendar(
@@ -308,8 +339,7 @@ class CalendarPageState extends State<CalendarPage> {
                     },
                   ),
                   const SizedBox(height: 16),
-                  if (firstSelectedDate != null &&
-                      secondSelectedDate != null) ...[
+                  if (firstSelectedDate != null && secondSelectedDate != null) ...[
                     ReasonInput(controller: reasonController),
                     ConfirmButton(
                       firstSelectedDate: firstSelectedDate,
@@ -322,17 +352,16 @@ class CalendarPageState extends State<CalendarPage> {
             ),
           ),
 
-          // 3. Floating HUD Layer
+          // Updated Floating HUD
           Positioned(
-            left: 24,
-            right: 24,
-            bottom: 32, // Floating above bottom edge
+            left: 80, // Tighter width since fewer items
+            right: 80,
+            bottom: 32,
             child: Container(
-              height: 70,
+              height: 60, // Decreased height
               decoration: BoxDecoration(
-                // Dark pill color matching the reference image style
                 color: const Color(0xFF1C1C1E),
-                borderRadius: BorderRadius.circular(35),
+                borderRadius: BorderRadius.circular(30), // Adjusted radius
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withOpacity(0.3),
@@ -344,23 +373,10 @@ class CalendarPageState extends State<CalendarPage> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  // Theme Button
-                  _HudButton(
-                    icon: isDarkMode
-                        ? Icons.light_mode_rounded
-                        : Icons.dark_mode_rounded,
-                    onTap: () {
-                      context.read<ThemeCubit>().toggleTheme();
-                    },
-                  ),
-
-                  // Office Presence Button
                   _HudButton(
                     icon: Icons.business_rounded,
-                    onTap: () => context.pushNamed(officePresenceName),
+                    onTap: () => context.pushNamed('officePresence'),
                   ),
-
-                  // Profile Button
                   _HudButton(
                     icon: Icons.person_rounded,
                     onTap: () => context.pushNamed(profileRouteName),
@@ -375,7 +391,6 @@ class CalendarPageState extends State<CalendarPage> {
   }
 }
 
-// Helper Widget for HUD Buttons
 class _HudButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
@@ -395,8 +410,79 @@ class _HudButton extends StatelessWidget {
           alignment: Alignment.center,
           child: Icon(
             icon,
-            color: Colors.white, 
+            color: Colors.white,
+            size: 26,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// ⭐️ NEW: Custom Profi Year Selector
+class _YearSelector extends StatelessWidget {
+  final int currentYear;
+  final List<int> years;
+  final ValueChanged<int> onYearChanged;
+
+  const _YearSelector({
+    required this.currentYear,
+    required this.years,
+    required this.onYearChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+    
+    return Container(
+      // ⭐️ Added fixed width to control width
+      width: 150, 
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      decoration: BoxDecoration(
+        color: isDarkMode ? const Color(0xFF2C2C2E) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isDarkMode ? 0.3 : 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+        border: Border.all(
+          color: isDarkMode ? Colors.white10 : Colors.grey.shade200,
+        ),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<int>(
+          value: currentYear,
+          isExpanded: true, // Allows button to take up the full container width
+          icon: Padding(
+            padding: const EdgeInsets.only(left: 8.0),
+            child: Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 24,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          isDense: true,
+          dropdownColor: isDarkMode ? const Color(0xFF2C2C2E) : Colors.white,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+            color: isDarkMode ? Colors.white : Colors.black87,
+          ),
+          borderRadius: BorderRadius.circular(12),
+          items: years.map((year) {
+            return DropdownMenuItem(
+              value: year,
+              child: Text("$year"),
+            );
+          }).toList(),
+          onChanged: (val) {
+            if (val != null) onYearChanged(val);
+          },
         ),
       ),
     );

@@ -4,11 +4,11 @@ import 'package:east_wolf_calendar_app/components.dart/day_card.dart';
 import 'package:east_wolf_calendar_app/components.dart/employee_card.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
-import '../../components.dart/presence.hud.dart';
 
 class OfficePresencePage extends StatefulWidget {
   const OfficePresencePage({super.key});
@@ -56,6 +56,85 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     return isDarkMode ? Colors.white : Colors.black87;
   }
 
+  // ⭐️ NEW: iOS-style Time Picker Helper
+  Future<TimeOfDay?> _showIOSLikeTimePicker(
+      BuildContext context, TimeOfDay initial) async {
+    TimeOfDay tempTime = initial;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    return showModalBottomSheet<TimeOfDay>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext builderContext) {
+        return Container(
+          height: 300,
+          decoration: BoxDecoration(
+            color: isDarkMode ? const Color(0xFF2C2C2E) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            children: [
+              // Toolbar
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(builderContext).pop(),
+                      child: Text("Cancel",
+                          style: TextStyle(
+                              color: isDarkMode ? Colors.white60 : Colors.grey)),
+                    ),
+                    Text(
+                      "Select Time",
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: isDarkMode ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          Navigator.of(builderContext).pop(tempTime),
+                      child: const Text("Done",
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, thickness: 0.5),
+              // Wheel Picker
+              Expanded(
+                child: CupertinoTheme(
+                  data: CupertinoThemeData(
+                    brightness: isDarkMode ? Brightness.dark : Brightness.light,
+                    textTheme: CupertinoTextThemeData(
+                      dateTimePickerTextStyle: TextStyle(
+                        color: isDarkMode ? Colors.white : Colors.black87,
+                        fontSize: 20,
+                      ),
+                    ),
+                  ),
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    initialDateTime:
+                        DateTime(2024, 1, 1, initial.hour, initial.minute),
+                    onDateTimeChanged: (DateTime newDateTime) {
+                      tempTime = TimeOfDay.fromDateTime(newDateTime);
+                    },
+                    use24hFormat: MediaQuery.of(context).alwaysUse24HourFormat,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _submitPresence({
     required BuildContext context,
     required DateTime date,
@@ -66,7 +145,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     if (user == null) return;
 
     // 1. Optimistic UI: Show success immediately
-    showInstantSnackBar(context, "You're on the list! 🏢");
+    showInstantSnackBar(context, "You're on the list! 🏢", backgroundColor: Colors.purple);
 
     // 2. Call Cubit to handle the logic (DB Write)
     final error = await context.read<DataCubit>().submitOfficePresence(
@@ -94,7 +173,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    showInstantSnackBar(context, "Time updated!");
+    showInstantSnackBar(context, "Time updated!", backgroundColor: Colors.purple);
 
     try {
       final docId = '${user.uid}_$dateString';
@@ -123,7 +202,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    showInstantSnackBar(context, "Note updated!");
+    showInstantSnackBar(context, "Note updated!", backgroundColor: Colors.purple);
 
     try {
       final docId = '${user.uid}_$dateString';
@@ -159,7 +238,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
           .delete();
 
       if (mounted) {
-        showInstantSnackBar(context, "Attendance cancelled.");
+        showInstantSnackBar(context, "Attendance cancelled.", backgroundColor: Colors.red);
       }
     } catch (e) {
       if (mounted) {
@@ -208,6 +287,43 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     }
   }
 
+  Future<void> _showNoteEditor(
+      BuildContext context, String currentNote, String dateString) async {
+    final controller = TextEditingController(text: currentNote);
+
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Update Note"),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            hintText: "e.g., bringing donuts 🍩",
+            border: OutlineInputBorder(),
+          ),
+          maxLines: 3,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              _updatePresenceNote(
+                context: context,
+                dateString: dateString,
+                newNote: controller.text,
+              );
+              Navigator.pop(context);
+            },
+            child: const Text("Save"),
+          )
+        ],
+      ),
+    );
+  }
+
   void _showDayDetails(BuildContext context, DateTime date) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
@@ -215,6 +331,10 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     final textColor = _getTextColor(isDarkMode);
 
     final dateString = DateFormat('yyyy-MM-dd').format(date);
+    final currentUser = FirebaseAuth.instance.currentUser;
+
+    TimeOfDay selectedTime = const TimeOfDay(hour: 9, minute: 0);
+    final noteController = TextEditingController();
 
     showModalBottomSheet(
       context: context,
@@ -317,37 +437,384 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                     ),
                   ),
 
-                
-                  PresenceHud(
-                    date: date,
-                    dateString: dateString,
-                    isDarkMode: isDarkMode,
-                    theme: theme,
-                    textColor: textColor,
-                    onSubmit: (time, note) {
-                      _submitPresence(
-                        context: context,
-                        date: date,
-                        time: time,
-                        note: note,
+                  // 3. User Announce HUD (Replaced StreamBuilder with Widget logic here)
+                  StreamBuilder<DocumentSnapshot>(
+                    stream: currentUser != null
+                        ? FirebaseFirestore.instance
+                            .collection('office_presence')
+                            .doc('${currentUser.uid}_$dateString')
+                            .snapshots()
+                        : null,
+                    builder: (context, userSnapshot) {
+                      final isGoing =
+                          userSnapshot.hasData && userSnapshot.data!.exists;
+
+                      // Case A: Already Going
+                      if (isGoing) {
+                        final data =
+                            userSnapshot.data!.data() as Map<String, dynamic>;
+                        final myTime = data['arrivalTime'];
+                        final myNote = data['note'] ?? '';
+
+                        return Container(
+                          padding: EdgeInsets.only(
+                            left: 20,
+                            right: 20,
+                            top: 20,
+                            bottom:
+                                MediaQuery.of(context).viewInsets.bottom + 20,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDarkMode
+                                ? const Color(0xFF2C2C2E)
+                                : Colors.grey[100],
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(24),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 10,
+                                offset: const Offset(0, -4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    "You are going!",
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+
+                              // Time Row
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isDarkMode
+                                      ? Colors.black26
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.access_time_rounded,
+                                          size: 20,
+                                          color: textColor,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          "Arriving at $myTime",
+                                          style: TextStyle(
+                                            color: textColor,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    // ⭐️ EDIT Time Button (iOS Picker)
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.edit_rounded,
+                                        size: 20,
+                                      ),
+                                      color: theme.colorScheme.primary,
+                                      tooltip: "Edit Arrival Time",
+                                      onPressed: () async {
+                                        final TimeOfDay? picked =
+                                            await _showIOSLikeTimePicker(
+                                          context,
+                                          TimeOfDay.now(),
+                                        );
+                                        if (picked != null) {
+                                          _updatePresenceTime(
+                                            context: context,
+                                            dateString: dateString,
+                                            newTime: picked,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              const SizedBox(height: 8),
+
+                              // Note Row (Added)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isDarkMode
+                                      ? Colors.black26
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.notes_rounded,
+                                            size: 20,
+                                            color: textColor,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              myNote.isEmpty
+                                                  ? "Add a note..."
+                                                  : myNote,
+                                              style: TextStyle(
+                                                color: myNote.isEmpty
+                                                    ? textColor.withOpacity(0.5)
+                                                    : textColor,
+                                                fontWeight: myNote.isEmpty
+                                                    ? FontWeight.normal
+                                                    : FontWeight.w600,
+                                                fontSize: 16,
+                                                fontStyle: myNote.isEmpty
+                                                    ? FontStyle.italic
+                                                    : FontStyle.normal,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.edit_rounded,
+                                        size: 20,
+                                      ),
+                                      color: theme.colorScheme.primary,
+                                      tooltip: "Edit Note",
+                                      onPressed: () {
+                                        _showNoteEditor(
+                                          context,
+                                          myNote,
+                                          dateString,
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              const SizedBox(height: 16),
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    _confirmCancelPresence(context, dateString);
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.red,
+                                    side: const BorderSide(color: Colors.red),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.cancel_outlined),
+                                  label: const Text("Cancel Attendance"),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+
+                      // Case B: Not Going -> Show Join UI
+                      return Container(
+                        padding: EdgeInsets.only(
+                          left: 20,
+                          right: 20,
+                          top: 20,
+                          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDarkMode
+                              ? const Color(0xFF2C2C2E)
+                              : Colors.grey[100],
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(24),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 10,
+                              offset: const Offset(0, -4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Going to the office?",
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: textColor,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                // Time Picker
+                                Expanded(
+                                  flex: 2,
+                                  child: InkWell(
+                                    onTap: () async {
+                                      // ⭐️ iOS Time Picker
+                                      final TimeOfDay? picked =
+                                          await _showIOSLikeTimePicker(
+                                        context,
+                                        selectedTime,
+                                      );
+                                      if (picked != null) {
+                                        setModalState(() {
+                                          selectedTime = picked;
+                                        });
+                                      }
+                                    },
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 12,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isDarkMode
+                                            ? Colors.black26
+                                            : Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: isDarkMode
+                                              ? Colors.white24
+                                              : Colors.grey[300]!,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.access_time_rounded,
+                                            size: 20,
+                                            color: textColor,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            selectedTime.format(context),
+                                            style: TextStyle(
+                                              color: textColor,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                // Join Button
+                                Expanded(
+                                  flex: 3,
+                                  child: ElevatedButton(
+                                    onPressed: () {
+                                      _submitPresence(
+                                        context: context,
+                                        date: date,
+                                        time: selectedTime,
+                                        note: noteController.text,
+                                      );
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: theme.primaryColor,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 14,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      elevation: 0,
+                                    ),
+                                    child: const Text(
+                                      "I'm Going!",
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: noteController,
+                              decoration: InputDecoration(
+                                hintText:
+                                    "Add a note (e.g., bringing donuts 🍩)",
+                                hintStyle: TextStyle(
+                                  color: isDarkMode
+                                      ? Colors.white38
+                                      : Colors.grey,
+                                ),
+                                filled: true,
+                                fillColor: isDarkMode
+                                    ? Colors.black26
+                                    : Colors.white,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide.none,
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                              ),
+                              style: TextStyle(color: textColor),
+                            ),
+                          ],
+                        ),
                       );
-                    },
-                    onUpdateTime: (time) {
-                      _updatePresenceTime(
-                        context: context,
-                        dateString: dateString,
-                        newTime: time,
-                      );
-                    },
-                    onUpdateNote: (note) {
-                      _updatePresenceNote(
-                        context: context,
-                        dateString: dateString,
-                        newNote: note,
-                      );
-                    },
-                    onCancel: () {
-                      _confirmCancelPresence(context, dateString);
                     },
                   ),
                 ],
@@ -372,7 +839,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new),
           onPressed: () => Navigator.of(context).pop(),
-          iconSize: 25,
         ),
         title: const Text(
           "Office Schedule",

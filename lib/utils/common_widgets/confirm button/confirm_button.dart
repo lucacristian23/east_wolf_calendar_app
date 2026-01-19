@@ -51,14 +51,15 @@ class _ConfirmButtonState extends State<ConfirmButton> {
               widget.secondSelectedDate == null) {
             showInstantSnackBar(
               context,
-              'Please select a start and end date first.',
+              'Please select a start and end date first.'
+              , backgroundColor: Colors.yellow
             );
             return;
           }
 
           // 2. Validate reason
           if (widget.reasonController.text.trim().isEmpty) {
-            showInstantSnackBar(context, 'Please enter a reason.');
+            showInstantSnackBar(context, 'Please enter a reason.', backgroundColor: Colors.yellow);
             return;
           }
 
@@ -80,7 +81,7 @@ class _ConfirmButtonState extends State<ConfirmButton> {
           if (requestedDays > remainingDays) {
             showInstantSnackBar(
               context,
-              'Cannot request $requestedDays days. You only have $remainingDays days left.',
+              'Cannot request $requestedDays days. You only have $remainingDays days left.', backgroundColor: Colors.yellow
             );
             return;
           }
@@ -95,13 +96,13 @@ class _ConfirmButtonState extends State<ConfirmButton> {
           if (!context.mounted) return;
 
           if (error != null) {
-            showInstantSnackBar(context, error);
+            showInstantSnackBar(context, error, backgroundColor: Colors.red);
             return;
           }
 
           // Success
           widget.reasonController.clear();
-          showInstantSnackBar(context, 'Holiday added!');
+          showInstantSnackBar(context, 'Holiday added!', backgroundColor: Colors.green);
         },
       ),
     );
