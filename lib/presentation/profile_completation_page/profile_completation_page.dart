@@ -10,6 +10,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart'; 
 import 'package:intl/intl.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
 
 class ProfileCompletationPage extends StatefulWidget {
   const ProfileCompletationPage({super.key});
@@ -43,6 +45,7 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
     super.dispose();
   }
 
+  // Logout Logic
   Future<void> _confirmLogout(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
@@ -165,7 +168,6 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
 
       String? avatarUrl;
 
-      // Image Upload
       if (_selectedImage != null) {
         try {
           if (!await _selectedImage!.exists()) {
@@ -201,7 +203,7 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
       await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
-          .update({
+          .set({
         'firstName': firstName,
         'lastName': lastName,
         'gender': _selectedGender,
@@ -209,8 +211,9 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
         'avatarUrl': avatarUrl,
         'profileCompleted': true,
         'updatedAt': FieldValue.serverTimestamp(),
-      });
+      }, SetOptions(merge: true));
 
+      // Check Role
       final userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
@@ -220,9 +223,9 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
 
       if (mounted) {
         if (role == 'admin') {
-          context.go('/admin'); // Send admins to dashboard
+          context.go('/admin');
         } else {
-          context.go('/calendar'); // Send regular users to calendar
+          context.go('/calendar');
         }
       }
 
@@ -241,14 +244,19 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
     }
   }
 
+  // ⭐️ Updated Input Decoration to match Login/Register style
   InputDecoration _getInputDecoration({
     required String hintText,
     required IconData prefixIcon,
+    required ThemeData theme,
     bool isError = false,
   }) {
     return InputDecoration(
       hintText: hintText,
-      prefixIcon: Icon(prefixIcon),
+      prefixIcon: Icon(prefixIcon, color: theme.primaryColor),
+      filled: true,
+      isDense: true,
+      contentPadding: const EdgeInsets.all(14),
       enabledBorder: isError
           ? OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -278,208 +286,275 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
     final bool showDateError = _errorMessage != null && _selectedDate == null;
 
     return Scaffold(
+      extendBodyBehindAppBar: false,
       appBar: AppBar(
-        title: const Text('EAST WOLF', style: TextStyle(fontSize: 39)),
-        centerTitle: true,
-        automaticallyImplyLeading: false,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        // Standard icon size
+        iconTheme: IconThemeData(
+          color: theme.appBarTheme.iconTheme?.color ?? theme.iconTheme.color,
+          size: 24, 
+        ),
         actions: [
-          IconButton(
-            icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 400),
-              transitionBuilder: (child, animation) {
-                return FadeTransition(opacity: animation, child: child);
-              },
-              child: isDarkMode
-                  ? const Icon(
-                      Icons.light_mode_outlined,
-                      key: ValueKey('moonIcon'),
-                    )
-                  : const Icon(key: ValueKey('sun'), Icons.dark_mode_outlined),
+          Padding(
+            padding: const EdgeInsets.only(right: 8.0),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 400),
+                    transitionBuilder: (child, animation) {
+                      return RotationTransition(
+                        turns: animation,
+                        child: FadeTransition(opacity: animation, child: child),
+                      );
+                    },
+                    child: isDarkMode
+                        ? const Icon(
+                            Icons.light_mode_rounded,
+                            key: ValueKey('moonIcon'),
+                            color: Colors.yellow,
+                          )
+                        : const Icon(
+                            Icons.dark_mode_rounded,
+                            key: ValueKey('sun'),
+                            color: Colors.indigo,
+                          ),
+                  ),
+                  onPressed: () {
+                    context.read<ThemeCubit>().toggleTheme();
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.logout),
+                  tooltip: 'Logout',
+                  onPressed: () => _confirmLogout(context),
+                ),
+              ],
             ),
-            onPressed: () {
-              context.read<ThemeCubit>().toggleTheme();
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-            onPressed: () => _confirmLogout(context),
           ),
         ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding:
-              const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24.0),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Profile Photo Selector
-              Align(
-                alignment: Alignment.center,
-                child: GestureDetector(
-                  onTap: _pickImage,
-                  child: Stack(
-                    children: [
-                      Container(
-                        width: 120,
-                        height: 120,
-                        decoration: BoxDecoration(
-                          color: theme.scaffoldBackgroundColor,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: theme.primaryColor.withOpacity(0.5),
-                            width: 2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
-                              blurRadius: 10,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
-                        ),
-                        child: ClipOval(
-                          child: _selectedImage != null
-                              ? Image.file(
-                                  _selectedImage!,
-                                  fit: BoxFit.cover,
-                                )
-                              : Icon(
-                                  Icons.account_circle_outlined,
-                                  size: 80,
-                                  color: theme.iconTheme.color?.withOpacity(0.5),
-                                ),
-                        ),
-                      ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: theme.primaryColor,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: theme.scaffoldBackgroundColor,
-                              width: 3,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.camera_alt_rounded,
-                            size: 20,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+              // 1. LOGO (Replaces Title Text)
+              // SvgPicture.asset(
+              //   'assets/east_wolf_logo.svg',
+              //   height: 12, 
+              //   colorFilter: ColorFilter.mode(
+              //     theme.colorScheme.onSurface,
+              //     BlendMode.srcIn,
+              //   ),
+              // ),
+
+              // const SizedBox(height: 24),
+
+              // 2. Title & Subtitle (Matched Fonts)
+              Text(
+                "Complete Profile.",
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontSize: 32,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 24),
-              Center(
+               const SizedBox(height: 2),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: Text(
-                  "Complete Your Profile.",
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Center(
-                child: Text(
-                  "Provide your details to get started!",
+                  "Tell us a bit about yourself to get started.",
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.normal,
+                    height: 1.3,
+                    fontSize: 15,
+                    color: theme.textTheme.titleMedium?.color?.withOpacity(0.8),
                   ),
                 ),
               ),
-              const SizedBox(height: 40),
-              Text("First Name", style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _firstNameController,
-                textCapitalization: TextCapitalization.words,
-                decoration: _getInputDecoration(
-                  hintText: "Enter your first name",
-                  prefixIcon: Icons.badge_outlined,
-                  isError: showFirstError,
+
+              const SizedBox(height: 28),
+
+              // 3. Avatar Picker
+              GestureDetector(
+                onTap: _pickImage,
+                child: Stack(
+                  children: [
+                    Container(
+                      width: 120,
+                      height: 120,
+                      decoration: BoxDecoration(
+                        color: theme.scaffoldBackgroundColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: theme.primaryColor.withOpacity(0.5),
+                          width: 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 10,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: ClipOval(
+                        child: _selectedImage != null
+                            ? Image.file(
+                                _selectedImage!,
+                                fit: BoxFit.cover,
+                              )
+                            : Icon(
+                                Icons.account_circle_outlined,
+                                size: 80,
+                                color: theme.iconTheme.color?.withOpacity(0.5),
+                              ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: theme.primaryColor,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: theme.scaffoldBackgroundColor,
+                            width: 3,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.camera_alt_rounded,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 20),
-              Text("Last Name", style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _lastNameController,
-                textCapitalization: TextCapitalization.words,
-                decoration: _getInputDecoration(
-                  hintText: "Enter your last name",
-                  prefixIcon: Icons.badge_outlined,
-                  isError: showLastError,
-                ),
+
+              const SizedBox(height: 32),
+
+              // 4. Inputs
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("First Name", 
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    )
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _firstNameController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: _getInputDecoration(
+                      hintText: "Enter your first name",
+                      prefixIcon: Icons.badge_outlined,
+                      theme: theme,
+                      isError: showFirstError,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  Text("Last Name", 
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    )
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _lastNameController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: _getInputDecoration(
+                      hintText: "Enter your last name",
+                      prefixIcon: Icons.badge_outlined,
+                      theme: theme,
+                      isError: showLastError,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  Text("Gender", 
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    )
+                  ),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    value: _selectedGender,
+                    items: _genders.map((String gender) {
+                      return DropdownMenuItem<String>(
+                        value: gender,
+                        child: Text(gender),
+                      );
+                    }).toList(),
+                    onChanged: (newValue) {
+                      setState(() {
+                        _selectedGender = newValue;
+                      });
+                    },
+                    decoration: _getInputDecoration(
+                      hintText: "Select your gender",
+                      prefixIcon: Icons.wc_outlined,
+                      theme: theme,
+                      isError: showGenderError,
+                    ),
+                    dropdownColor: theme.scaffoldBackgroundColor,
+                  ),
+                  const SizedBox(height: 16),
+
+                  Text("Date of Birth", 
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    )
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _birthdayController,
+                    readOnly: true,
+                    onTap: () => _selectDate(context),
+                    decoration: _getInputDecoration(
+                      hintText: "Select your birthday",
+                      prefixIcon: Icons.cake_outlined,
+                      theme: theme,
+                      isError: showDateError,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 20),
-              Text("Gender", style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                value: _selectedGender,
-                items: _genders.map((String gender) {
-                  return DropdownMenuItem<String>(
-                    value: gender,
-                    child: Text(gender),
-                  );
-                }).toList(),
-                onChanged: (newValue) {
-                  setState(() {
-                    _selectedGender = newValue;
-                  });
-                },
-                decoration: _getInputDecoration(
-                  hintText: "Select your gender",
-                  prefixIcon: Icons.wc_outlined,
-                  isError: showGenderError,
-                ),
-                dropdownColor: theme.scaffoldBackgroundColor,
-              ),
-              const SizedBox(height: 20),
-              Text("Date of Birth", style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _birthdayController,
-                readOnly: true,
-                onTap: () => _selectDate(context),
-                decoration: _getInputDecoration(
-                  hintText: "Select your birthday",
-                  prefixIcon: Icons.cake_outlined,
-                  isError: showDateError,
-                ),
-              ),
+
+              // 5. Error Message
               if (_errorMessage != null) ...[
-                const SizedBox(height: 32),
+                const SizedBox(height: 16),
                 Container(
                   width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFEBEB),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red),
+                    color: Colors.red.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.red.withOpacity(0.5)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.warning_amber_rounded,
-                          color: Colors.red),
-                      const SizedBox(width: 12),
+                      const Icon(Icons.error_outline,
+                          color: Colors.red, size: 20),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _errorMessage!,
                           style: const TextStyle(
                             color: Colors.red,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
                           ),
                         ),
                       ),
@@ -487,26 +562,40 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
                   ),
                 ),
               ] else ...[
-                const SizedBox(height: 40),
+                const SizedBox(height: 32),
               ],
               
+              // 6. Save Button
               ElevatedButton(
                 onPressed: _isLoading ? null : _onSubmit,
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 1,
+                ),
                 child: _isLoading
                     ? const SizedBox(
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(
-                          strokeWidth: 2,
                           color: Colors.white,
+                          strokeWidth: 2,
                         ),
                       )
-                    : const Row(
+                    : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text("Save & Continue"),
-                          SizedBox(width: 8),
-                          Icon(Icons.arrow_forward, size: 20),
+                          Text(
+                            "Save & Continue",
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(Icons.arrow_forward_rounded, size: 20),
                         ],
                       ),
               ),

@@ -1,4 +1,5 @@
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/app/routing/routes.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:flutter/material.dart';
@@ -21,7 +22,13 @@ class _LoginPageState extends State<LoginPage> {
 
   bool _isPasswordVisible = false;
   String? _errorMessage;
-  bool _isLoading = false;
+  
+  // Separate loading states
+  bool _isEmailLoading = false;
+  bool _isGoogleLoading = false;
+
+  // Computed property to check if ANY loading is happening (to disable inputs)
+  bool get _isLoading => _isEmailLoading || _isGoogleLoading;
 
   @override
   void initState() {
@@ -41,7 +48,7 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> login(BuildContext context) async {
     setState(() {
       _errorMessage = null;
-      _isLoading = true;
+      _isEmailLoading = true; 
     });
 
     try {
@@ -86,32 +93,32 @@ class _LoginPageState extends State<LoginPage> {
     } finally {
       if (mounted) {
         setState(() {
-          _isLoading = false;
+          _isEmailLoading = false; 
         });
       }
     }
   }
 
-  // --- 2. GOOGLE LOGIN (NEW) ---
+  // --- 2. GOOGLE LOGIN ---
   Future<void> signInWithGoogle(BuildContext context) async {
-    setState(() {
-      _errorMessage = null;
-      // We don't necessarily need a global loading spinner for the popup,
-      // but blocking interactions is good practice.
-      _isLoading = true;
-    });
+    // ⭐️ Delay showing loading until AFTER the user selects an account
+    // setState(() { _errorMessage = null; _isGoogleLoading = true; }); // REMOVED THIS
 
     try {
-      // A. Trigger the Google Authentication flow
+      // A. Trigger the Google Authentication flow (Modal opens here)
+      // This is blocking UI but handled by OS/Plugin
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
 
-      // If the user cancels the popup, googleUser is null
       if (googleUser == null) {
-        setState(() {
-          _isLoading = false;
-        });
+        // User cancelled the modal, do nothing (and no loading state needed)
         return; 
       }
+
+      // ⭐️ User selected an account, NOW we show loading while syncing with Firebase
+      setState(() {
+        _errorMessage = null;
+        _isGoogleLoading = true; 
+      });
 
       // B. Obtain the auth details from the request
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
@@ -129,7 +136,27 @@ class _LoginPageState extends State<LoginPage> {
       User? user = userCredential.user;
 
       if (user != null) {
-        // E. Success! Update state
+        // E. Check if User Document Exists
+        final userDocRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+        final docSnapshot = await userDocRef.get();
+
+        if (!docSnapshot.exists) {
+          // F. Create Document if it doesn't exist
+          await userDocRef.set({
+            'firstName': '', 
+            'lastName': '',
+            'birthday': null,
+            'gender': 'unspecified',
+            'avatarUrl': user.photoURL, 
+            'role': 'user',
+            'profileCompleted': false,
+            'email': user.email,
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+
+        // G. Update State
         if (context.mounted) {
           context.read<LoginCubit>().setUser(user);
         }
@@ -146,7 +173,7 @@ class _LoginPageState extends State<LoginPage> {
     } finally {
       if (mounted) {
         setState(() {
-          _isLoading = false;
+          _isGoogleLoading = false; // ⭐️ Reset Google loading
         });
       }
     }
@@ -253,6 +280,7 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: emailController,
+                      enabled: !_isLoading, 
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
@@ -275,6 +303,7 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: passwordController,
+                      enabled: !_isLoading, 
                       obscureText: !_isPasswordVisible,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => login(context),
@@ -340,7 +369,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     elevation: 1,
                   ),
-                  child: _isLoading
+                  child: _isEmailLoading
                       ? const SizedBox(
                           width: 20,
                           height: 20,
@@ -389,7 +418,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton(
-                  onPressed: _isLoading ? null : () => signInWithGoogle(context), // ⭐️ WIRED UP
+                  onPressed: _isLoading ? null : () => signInWithGoogle(context),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
@@ -402,25 +431,35 @@ class _LoginPageState extends State<LoginPage> {
                     backgroundColor:
                         isDarkMode ? Colors.transparent : Colors.white,
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SvgPicture.asset(
-                        'assets/google_logo.svg',
-                        height: 20,
-                        width: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        "Continue with Google",
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: isDarkMode ? Colors.white : Colors.black87,
+                  // ⭐️ FIX: Check _isGoogleLoading. If true, show spinner inside a SizedBox 
+                  // that preserves the button's height so it doesn't shrink.
+                  child: _isGoogleLoading 
+                    ? const SizedBox(
+                        height: 24, // Matches the approximate height of the row content
+                        width: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
                         ),
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SvgPicture.asset(
+                            'assets/google_logo.svg',
+                            height: 20,
+                            width: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            "Continue with Google",
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: isDarkMode ? Colors.white : Colors.black87,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
                 ),
                 const SizedBox(height: 24),
                 Row(
