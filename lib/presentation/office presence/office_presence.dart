@@ -2,8 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/components.dart/day_card.dart';
 import 'package:east_wolf_calendar_app/components.dart/employee_card.dart';
-import 'package:east_wolf_calendar_app/utils/common_widgets/bottom%20nav%20bar/bottomnavbar.dart';
-import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -145,11 +143,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    // 1. Optimistic UI: Show success immediately
-    // Note: Ensure showInstantSnackBar is defined or imported
-    // showInstantSnackBar(context, "You're on the list! 🏢", backgroundColor: Colors.purple);
-
-    // 2. Call Cubit to handle the logic (DB Write)
     final error = await context.read<DataCubit>().submitOfficePresence(
           date: date,
           time: time,
@@ -157,10 +150,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
           context: context,
         );
 
-    // 3. Handle Error
-    if (error != null && mounted) {
-      // showInstantSnackBar(context, error, backgroundColor: Colors.red);
-    }
+    // Error handling if needed...
   }
 
   Future<void> _updatePresenceTime({
@@ -171,8 +161,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    // showInstantSnackBar(context, "Time updated!", backgroundColor: Colors.purple);
-
     try {
       final docId = '${user.uid}_$dateString';
       await FirebaseFirestore.instance
@@ -182,9 +170,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
         'arrivalTime': newTime.format(context),
       });
     } catch (e) {
-      if (mounted) {
-        // showInstantSnackBar(context, "Failed to update time: $e", backgroundColor: Colors.red);
-      }
+      // Handle error
     }
   }
 
@@ -196,8 +182,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    // showInstantSnackBar(context, "Note updated!", backgroundColor: Colors.purple);
-
     try {
       final docId = '${user.uid}_$dateString';
       await FirebaseFirestore.instance
@@ -207,9 +191,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
         'note': newNote.trim(),
       });
     } catch (e) {
-      if (mounted) {
-        // showInstantSnackBar(context, "Failed to update note: $e", backgroundColor: Colors.red);
-      }
+      // Handle error
     }
   }
 
@@ -226,14 +208,8 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
           .collection('office_presence')
           .doc(docId)
           .delete();
-
-      if (mounted) {
-        // showInstantSnackBar(context, "Attendance cancelled.", backgroundColor: Colors.red);
-      }
     } catch (e) {
-      if (mounted) {
-        // showInstantSnackBar(context, "Failed to cancel: $e", backgroundColor: Colors.red);
-      }
+      // Handle error
     }
   }
 
@@ -408,7 +384,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                             final note = data['note'] ?? '';
                             final avatarUrl = data['userAvatarUrl'];
 
-                            // Note: Assuming you have an EmployeeCard widget
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: EmployeeCard(
@@ -424,7 +399,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                     ),
                   ),
 
-                  // 3. User Announce HUD
+                  // User Announce HUD
                   StreamBuilder<DocumentSnapshot>(
                     stream: currentUser != null
                         ? FirebaseFirestore.instance
@@ -436,7 +411,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                       final isGoing =
                           userSnapshot.hasData && userSnapshot.data!.exists;
 
-                      // Case A: Already Going
                       if (isGoing) {
                         final data =
                             userSnapshot.data!.data() as Map<String, dynamic>;
@@ -489,7 +463,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                                 ],
                               ),
                               const SizedBox(height: 12),
-
                               // Time Row
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -524,7 +497,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                                         ),
                                       ],
                                     ),
-                                    // ⭐️ EDIT Time Button (iOS Picker)
                                     IconButton(
                                       icon: const Icon(
                                         Icons.edit_rounded,
@@ -550,9 +522,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                                   ],
                                 ),
                               ),
-
                               const SizedBox(height: 8),
-
                               // Note Row
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -619,7 +589,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                                   ],
                                 ),
                               ),
-
                               const SizedBox(height: 16),
                               SizedBox(
                                 width: double.infinity,
@@ -684,12 +653,10 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                             const SizedBox(height: 16),
                             Row(
                               children: [
-                                // Time Picker
                                 Expanded(
                                   flex: 2,
                                   child: InkWell(
                                     onTap: () async {
-                                      // ⭐️ iOS Time Picker
                                       final TimeOfDay? picked =
                                           await _showIOSLikeTimePicker(
                                         context,
@@ -739,7 +706,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                // Join Button
                                 Expanded(
                                   flex: 3,
                                   child: ElevatedButton(
@@ -823,42 +789,62 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
+        // leading is likely unneeded for a top-level nav item
         // leading: IconButton(
         //   icon: const Icon(Icons.arrow_back_ios_new),
         //   onPressed: () => Navigator.of(context).pop(),
         // ),
         title: const Text(
-          "Office Schedule",
+          "OFFICE SCHEDULE",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         actions: [
-          IconButton(
-            icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 400),
-              child: isDarkMode
-                  ? const Icon(
-                      Icons.light_mode_outlined,
-                      key: ValueKey('moon'),
-                      size: 25,
-                    )
-                  : const Icon(
-                      Icons.dark_mode_outlined,
-                      key: ValueKey('sun'),
-                      size: 25,
-                    ),
+          // ⭐️ Exact Theme Toggle from CalendarPage
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: Container(
+              decoration: BoxDecoration(
+                color: isDarkMode
+                    ? Colors.white.withOpacity(0.1)
+                    : Colors.grey.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: IconButton(
+                iconSize: 28,
+                padding: const EdgeInsets.all(8),
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 400),
+                  transitionBuilder: (child, animation) {
+                    return RotationTransition(
+                      turns: animation,
+                      child: FadeTransition(opacity: animation, child: child),
+                    );
+                  },
+                  child: isDarkMode
+                      ? const Icon(
+                          Icons.light_mode_rounded,
+                          key: ValueKey('moonIcon'),
+                          color: Colors.yellow,
+                        )
+                      : const Icon(
+                          Icons.dark_mode_rounded,
+                          key: ValueKey('sun'),
+                          color: Colors.indigo,
+                        ),
+                ),
+                onPressed: () {
+                  context.read<ThemeCubit>().toggleTheme();
+                },
+              ),
             ),
-            onPressed: () {
-              context.read<ThemeCubit>().toggleTheme();
-            },
           ),
         ],
       ),
-      // ⭐️ CHANGED: Using Stack to overlay the floating BottomNavBar
       body: Stack(
         children: [
           SafeArea(
             child: ListView(
-              // ⭐️ ADDED: Bottom padding to accommodate the floating nav bar height
+              // Bottom padding ensures list doesn't get hidden behind Floating Nav Bar
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
               children: [
                 _buildSectionHeader("Current Week", textColor),
@@ -886,19 +872,17 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                     onTap: () => _showDayDetails(context, date),
                   ),
                 ),
-                // Extra space at bottom not strictly needed due to padding, 
-                // but good for visual balance
                 const SizedBox(height: 40),
               ],
             ),
           ),
           
-          // ⭐️ ADDED: The Floating BottomNavBar
+          // Note: BottomNavBar is now handled globally by MainAppWrapper/Router
           // const Positioned(
           //   left: 0,
           //   right: 0,
           //   bottom: 0,
-          //   // child: BottomNavBar(currentIndex: 1), // Index 1 = Office
+          //   // child: BottomNavBar(currentIndex: 1), 
           // ),
         ],
       ),

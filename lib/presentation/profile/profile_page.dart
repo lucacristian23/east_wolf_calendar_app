@@ -71,8 +71,6 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // ⭐️ Removed local getTotalDays method
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -95,32 +93,50 @@ class _ProfilePageState extends State<ProfilePage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          "Profile",
+          "PROFILE",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
         actions: [
-          IconButton(
-            icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 400),
-              transitionBuilder: (child, animation) {
-                return FadeTransition(opacity: animation, child: child);
-              },
-              child: isDarkMode
-                  ? const Icon(
-                      Icons.light_mode_outlined,
-                      key: ValueKey('moonIcon'),
-                      size: 24,
-                    )
-                  : const Icon(
-                      Icons.dark_mode_outlined,
-                      key: ValueKey('sun'),
-                      size: 24,
-                    ),
+          // ⭐️ Exact Theme Toggle from CalendarPage
+          Padding(
+            padding: const EdgeInsets.only(right: 8.0), // Reduced slightly since we have another icon next to it
+            child: Container(
+              decoration: BoxDecoration(
+                color: isDarkMode
+                    ? Colors.white.withOpacity(0.1)
+                    : Colors.grey.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: IconButton(
+                iconSize: 28,
+                padding: const EdgeInsets.all(8),
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 400),
+                  transitionBuilder: (child, animation) {
+                    return RotationTransition(
+                      turns: animation,
+                      child: FadeTransition(opacity: animation, child: child),
+                    );
+                  },
+                  child: isDarkMode
+                      ? const Icon(
+                          Icons.light_mode_rounded,
+                          key: ValueKey('moonIcon'),
+                          color: Colors.yellow,
+                        )
+                      : const Icon(
+                          Icons.dark_mode_rounded,
+                          key: ValueKey('sun'),
+                          color: Colors.indigo,
+                        ),
+                ),
+                onPressed: () {
+                  context.read<ThemeCubit>().toggleTheme();
+                },
+              ),
             ),
-            onPressed: () {
-              context.read<ThemeCubit>().toggleTheme();
-            },
           ),
+          
           IconButton(
             icon: const Icon(
               Icons.logout,
@@ -129,12 +145,14 @@ class _ProfilePageState extends State<ProfilePage> {
             tooltip: 'Logout',
             onPressed: () => _confirmLogout(context),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: currentUser == null
           ? const Center(child: Text('No user logged in.'))
           : SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              // ⭐️ Keep padding for floating Nav Bar
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 120),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -223,7 +241,6 @@ class _ProfilePageState extends State<ProfilePage> {
                         builder: (context, futureHolidays) {
                           return BlocBuilder<PastDataCubit, List<Holiday>>(
                             builder: (context, pastHolidays) {
-                              // ⭐️ Use imported helper function
                               final daysTook = getTotalDays(context);
                               final daysLeft = 21 - daysTook;
 
@@ -254,8 +271,6 @@ class _ProfilePageState extends State<ProfilePage> {
                                     data: futureHolidays,
                                     routeName: allFutureDaysRouteName,
                                     backgroundColorCard: boxBackgroundColor,
-                                    // ⭐️ Assuming you updated HolidaysBox to accept this:
-                                    // isFuture: true, 
                                   ),
 
                                   const SizedBox(height: 20),
@@ -274,7 +289,6 @@ class _ProfilePageState extends State<ProfilePage> {
                                       data: pastHolidays,
                                       routeName: allPastDaysRouteName,
                                       backgroundColorCard: boxBackgroundColor,
-                                      // isFuture: false,
                                     ),
                                 ],
                               );

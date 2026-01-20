@@ -4,6 +4,7 @@ import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/bottom%20nav%20bar/bottomnavbar.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -152,9 +153,11 @@ class CalendarPageState extends State<CalendarPage> {
           final now = DateTime.now();
           final today = DateTime(now.year, now.month, now.day);
           if (date.isBefore(today)) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Cannot select dates in the past.')),
-            );
+            showInstantSnackBar(
+    context,
+    'Cannot select dates in the past.',
+    backgroundColor: const Color.fromARGB(255, 115, 7, 216),
+  );
             return;
           }
 
@@ -232,7 +235,7 @@ class CalendarPageState extends State<CalendarPage> {
         centerTitle: true,
         automaticallyImplyLeading: false,
         title: const Text(
-          "Calendar",
+          "CALENDAR",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         actions: [

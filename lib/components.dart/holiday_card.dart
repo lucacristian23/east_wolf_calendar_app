@@ -8,7 +8,6 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 
 
 
-
 class HolidayCard extends StatelessWidget {
   final Holiday holiday;
   final void Function(Holiday) onDelete;
@@ -28,255 +27,299 @@ class HolidayCard extends StatelessWidget {
     Holiday holiday,
   ) async {
     final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
 
-    // Controllers for start date
-    final startDayController = TextEditingController(
-      text: holiday.startDate.day.toString(),
-    );
-    final startMonthController = TextEditingController(
-      text: holiday.startDate.month.toString(),
-    );
-    final startYearController = TextEditingController(
-      text: holiday.startDate.year.toString(),
-    );
+    final sheetBackgroundColor =
+        isDarkMode ? const Color(0xFF1C1C1E) : Colors.white;
+    
+    // Ensure color is non-null
+    final inputFillColor = isDarkMode 
+        ? const Color(0xFF2C2C2E) 
+        : (Colors.grey[100] ?? Colors.grey); 
+        
+    final textColor = isDarkMode ? Colors.white : Colors.black87;
+    final hintColor = isDarkMode ? Colors.white38 : Colors.grey;
 
-    // Controllers for end date
-    final endDayController = TextEditingController(
-      text: holiday.endDate.day.toString(),
-    );
-    final endMonthController = TextEditingController(
-      text: holiday.endDate.month.toString(),
-    );
-    final endYearController = TextEditingController(
-      text: holiday.endDate.year.toString(),
-    );
+    final startDayController =
+        TextEditingController(text: holiday.startDate.day.toString());
+    final startMonthController =
+        TextEditingController(text: holiday.startDate.month.toString());
+    final startYearController =
+        TextEditingController(text: holiday.startDate.year.toString());
 
-    // Reason controller
+    final endDayController =
+        TextEditingController(text: holiday.endDate.day.toString());
+    final endMonthController =
+        TextEditingController(text: holiday.endDate.month.toString());
+    final endYearController =
+        TextEditingController(text: holiday.endDate.year.toString());
+
     final reasonController = TextEditingController(text: holiday.reason);
 
-    return showDialog<void>(
+    return showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true, 
+      backgroundColor: Colors.transparent,
       builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: const Text('Edit Holiday'),
-          content: SingleChildScrollView(
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(dialogContext).viewInsets.bottom,
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: sheetBackgroundColor,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 10,
+                  offset: const Offset(0, -5),
+                ),
+              ],
+            ),
+            // ⭐️ FIX: Increased bottom padding from 20 to 120 
+            // This pushes the content UP so it clears the Floating Nav Bar
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Start Date
+                // 1. Header with Grab Handle
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[400],
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                
+                // Title
+                Text(
+                  'Edit Holiday Request',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: textColor,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // 2. Start Date Row
                 Text(
                   'Start Date',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: textColor.withOpacity(0.7),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _buildSmallDateField(startDayController, 'DD'),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Text('/'),
-                    ),
-                    _buildSmallDateField(startMonthController, 'MM'),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Text('/'),
-                    ),
-                    _buildSmallDateField(startYearController, 'YYYY', flex: 2),
+                    _buildStyledDateField(startDayController, 'DD',
+                        inputFillColor, textColor, hintColor),
+                    const SizedBox(width: 8),
+                    _buildStyledDateField(startMonthController, 'MM',
+                        inputFillColor, textColor, hintColor),
+                    const SizedBox(width: 8),
+                    _buildStyledDateField(startYearController, 'YYYY',
+                        inputFillColor, textColor, hintColor,
+                        flex: 2),
                   ],
                 ),
                 const SizedBox(height: 16),
 
-                // End Date
+                // 3. End Date Row
                 Text(
                   'End Date',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: textColor.withOpacity(0.7),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _buildSmallDateField(endDayController, 'DD'),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Text('/'),
-                    ),
-                    _buildSmallDateField(endMonthController, 'MM'),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Text('/'),
-                    ),
-                    _buildSmallDateField(endYearController, 'YYYY', flex: 2),
+                    _buildStyledDateField(endDayController, 'DD',
+                        inputFillColor, textColor, hintColor),
+                    const SizedBox(width: 8),
+                    _buildStyledDateField(endMonthController, 'MM',
+                        inputFillColor, textColor, hintColor),
+                    const SizedBox(width: 8),
+                    _buildStyledDateField(endYearController, 'YYYY',
+                        inputFillColor, textColor, hintColor,
+                        flex: 2),
                   ],
                 ),
                 const SizedBox(height: 16),
 
-                // Reason
+                // 4. Reason Input
                 Text(
                   'Reason',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: textColor.withOpacity(0.7),
                   ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: reasonController,
                   maxLines: 2,
+                  style: TextStyle(color: textColor),
                   decoration: InputDecoration(
                     hintText: 'Enter reason...',
+                    hintStyle: TextStyle(color: hintColor),
+                    filled: true,
+                    fillColor: inputFillColor,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
                     ),
                     contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // 5. Action Buttons
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.primaryColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                    onPressed: () async {
+                      try {
+                        final start = DateTime(
+                          int.parse(startYearController.text),
+                          int.parse(startMonthController.text),
+                          int.parse(startDayController.text),
+                        );
+                        final end = DateTime(
+                          int.parse(endYearController.text),
+                          int.parse(endMonthController.text),
+                          int.parse(endDayController.text),
+                        );
+
+                        if (start.isAfter(end)) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text('Start date cannot be after end date.')),
+                          );
+                          return;
+                        }
+
+                        final today = DateTime.now();
+                        if (start.isBefore(
+                            DateTime(today.year, today.month, today.day))) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text('Start date cannot be in the past.')),
+                          );
+                          return;
+                        }
+
+                        int oldDuration = 0;
+                        if (!(holiday.isReviewed && !holiday.isApproved)) {
+                          oldDuration = holiday.endDate
+                                  .difference(holiday.startDate)
+                                  .inDays +
+                              1;
+                        }
+
+                        final int totalDaysTaken = getTotalDays(context);
+                        final int daysTakenByOthers = totalDaysTaken - oldDuration;
+                        final int availableDays = 21 - daysTakenByOthers;
+                        final int newDuration = end.difference(start).inDays + 1;
+
+                        if (newDuration > availableDays) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(
+                                    'Limit exceeded. You have $availableDays days available.')),
+                          );
+                          return;
+                        }
+
+                        final pastHolidays = context.read<PastDataCubit>().state;
+                        final error = await context.read<DataCubit>().editHoliday(
+                              originalHoliday: holiday,
+                              startDayController: startDayController,
+                              startMonthController: startMonthController,
+                              startYearController: startYearController,
+                              endDayController: endDayController,
+                              endMonthController: endMonthController,
+                              endYearController: endYearController,
+                              reasonController: reasonController,
+                              pastHolidays: pastHolidays,
+                            );
+
+                        if (context.mounted) {
+                          if (error == null) {
+                            Navigator.of(dialogContext).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('Holiday updated successfully!')),
+                            );
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(error)),
+                            );
+                          }
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text('Failed to update holiday: $e')),
+                          );
+                        }
+                      }
+                    },
+                    child: const Text(
+                      'Save Changes',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Center(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: Text(
+                      'Cancel',
+                      style: TextStyle(color: textColor.withOpacity(0.6)),
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          actions: <Widget>[
-            TextButton(
-              child: const Text('Cancel'),
-              onPressed: () => Navigator.of(dialogContext).pop(),
-            ),
-            ElevatedButton(
-              child: const Text('Save'),
-              onPressed: () async {
-                try {
-                  final start = DateTime(
-                    int.parse(startYearController.text),
-                    int.parse(startMonthController.text),
-                    int.parse(startDayController.text),
-                  );
-                  final end = DateTime(
-                    int.parse(endYearController.text),
-                    int.parse(endMonthController.text),
-                    int.parse(endDayController.text),
-                  );
-
-                  // Guard clause 1: Start date after end date
-                  if (start.isAfter(end)) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content:
-                              Text('Start date cannot be after end date.')),
-                    );
-                    return;
-                  }
-
-                  // Guard clause 2: Start date in the past
-                  final today = DateTime.now();
-                  if (start.isBefore(
-                      DateTime(today.year, today.month, today.day))) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('Start date cannot be in the past.')),
-                    );
-                    return;
-                  }
-
-                  // ⭐️ Guard clause 3: Check against exact Profile availability
-                  print('\n========== DEBUG: GUARD CLAUSE 3 START ==========');
-                  
-                  // 1. Calculate old duration (the holiday we are about to modify)
-                  int oldDuration = 0;
-                  // Only count it if it wasn't rejected.
-                  if (!(holiday.isReviewed && !holiday.isApproved)) {
-                    oldDuration =
-                        holiday.endDate.difference(holiday.startDate).inDays + 1;
-                  }
-                  print('DEBUG: Holiday ID being edited: ${holiday.id}');
-                  print('DEBUG: Is Rejected? ${holiday.isReviewed && !holiday.isApproved}');
-                  print('DEBUG: Old Duration (to subtract): $oldDuration days');
-
-                  // 2. Get TOTAL days taken currently (This comes from the helper that sums everything in state)
-                  final int totalDaysTaken = getTotalDays(context);
-                  print('DEBUG: Total Days Taken (from helper): $totalDaysTaken days');
-
-                  // 3. Calculate what the total would be WITHOUT this holiday
-                  final int daysTakenByOthers = totalDaysTaken - oldDuration;
-                  print('DEBUG: Days Taken by Others (Total - Old): $daysTakenByOthers days');
-
-                  // 4. Calculate available days for this edit
-                  final int availableDays = 21 - daysTakenByOthers;
-                  print('DEBUG: Max Allowance: 21 days');
-                  print('DEBUG: Available Days for THIS edit (21 - Others): $availableDays days');
-
-                  // 5. Calculate new duration
-                  final int newDuration = end.difference(start).inDays + 1;
-                  print('DEBUG: Proposed New Start: $start');
-                  print('DEBUG: Proposed New End: $end');
-                  print('DEBUG: Proposed New Duration: $newDuration days');
-
-                  // 6. Compare
-                  print('DEBUG: CHECK -> Is $newDuration > $availableDays ?');
-                  
-                  if (newDuration > availableDays) {
-                    print('DEBUG: RESULT -> REJECTED. Limit exceeded.');
-                    print('==================================================\n');
-                    
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                          content: Text(
-                              'You have $availableDays days available. This edit requires $newDuration days.')),
-                    );
-                    return;
-                  }
-                  
-                  print('DEBUG: RESULT -> APPROVED. Proceeding to save.');
-                  print('==================================================\n');
-
-                  // ⭐️ CALL THE CUBIT FUNCTION
-                  final pastHolidays = context.read<PastDataCubit>().state;
-                  final error = await context.read<DataCubit>().editHoliday(
-                        originalHoliday: holiday,
-                        startDayController: startDayController,
-                        startMonthController: startMonthController,
-                        startYearController: startYearController,
-                        endDayController: endDayController,
-                        endMonthController: endMonthController,
-                        endYearController: endYearController,
-                        reasonController: reasonController,
-                        pastHolidays: pastHolidays,
-                      );
-
-                  if (context.mounted) {
-                    if (error == null) {
-                      Navigator.of(dialogContext).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Holiday updated successfully!')),
-                      );
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(error)),
-                      );
-                    }
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to update holiday: $e')),
-                    );
-                  }
-                }
-              },
-            ),
-          ],
         );
       },
     );
   }
 
-  /// Helper for date input fields
-  Widget _buildSmallDateField(
+  Widget _buildStyledDateField(
     TextEditingController controller,
-    String hint, {
+    String hint,
+    Color fillColor,
+    Color textColor,
+    Color hintColor, {
     int flex = 1,
   }) {
     return Expanded(
@@ -285,14 +328,18 @@ class HolidayCard extends StatelessWidget {
         controller: controller,
         keyboardType: TextInputType.number,
         textAlign: TextAlign.center,
+        style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
         decoration: InputDecoration(
           hintText: hint,
+          hintStyle: TextStyle(color: hintColor, fontWeight: FontWeight.normal),
+          filled: true,
+          fillColor: fillColor,
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            vertical: 8,
-            horizontal: 4,
+          contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
           ),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
         ),
       ),
     );
@@ -300,6 +347,10 @@ class HolidayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // ... (Your previous build code here) ...
+    // Note: The rest of the build method is unchanged from previous steps.
+    // I'm including the card layout code here for completeness if you need it:
+    
     final startStr =
         '${holiday.startDate.day}/${holiday.startDate.month}/${holiday.startDate.year}';
     final endStr =
@@ -307,7 +358,6 @@ class HolidayCard extends StatelessWidget {
 
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
-    // ⭐️ 1. Define the card content separately (The visual part)
     final cardContent = ClipRRect(
       borderRadius: const BorderRadius.only(
         topLeft: Radius.circular(8),
@@ -321,7 +371,6 @@ class HolidayCard extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Start date
             Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -346,8 +395,6 @@ class HolidayCard extends StatelessWidget {
                 ),
               ],
             ),
-
-            // End date
             Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -377,28 +424,22 @@ class HolidayCard extends StatelessWidget {
       ),
     );
 
-    // ⭐️ 2. Check if it is a future holiday
-    // If NOT future (past), return just the visual card (Unslidable)
     if (!isFuture) {
       return cardContent;
     }
 
-    // ⭐️ 3. If FUTURE, wrap in Slidable to allow actions
     return Slidable(
       key: ValueKey(holiday.id),
       endActionPane: ActionPane(
         motion: const DrawerMotion(),
         extentRatio: 0.4,
         children: [
-          // Edit button
           SlidableAction(
             onPressed: (_) => _showEditHolidayModal(context, holiday),
             backgroundColor: const Color(0xFFE9881F),
             foregroundColor: Colors.white,
             icon: Icons.edit,
           ),
-
-          // Delete button
           SlidableAction(
             onPressed: (_) async {
               final confirmed = await showDialog<bool>(
