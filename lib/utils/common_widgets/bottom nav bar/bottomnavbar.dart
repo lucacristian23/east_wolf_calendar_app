@@ -1,47 +1,53 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+
+import 'package:flutter/material.dart';
+
+import 'package:flutter/material.dart';
 
 class BottomNavBar extends StatelessWidget {
   final int currentIndex;
+  final ValueChanged<int> onTap;
 
   const BottomNavBar({
     super.key,
     required this.currentIndex,
+    required this.onTap,
   });
-
-  void _onItemTapped(BuildContext context, int index) {
-    if (index == currentIndex) return;
-
-    switch (index) {
-      case 0:
-        context.goNamed('calendar'); // Make sure route name matches routes.dart
-        break;
-      case 1:
-        context.goNamed('officePresence');
-        break;
-      case 2:
-        context.goNamed('profile');
-        break;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDarkMode = theme.brightness == Brightness.dark;
+    // 1. Check Theme Brightness
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
-    // Custom container to match your "Floating HUD" aesthetic
+    // 2. Smart Colors Configuration
+    final backgroundColor = isDarkMode 
+        ? const Color(0xFF2C2C2E) // Lighter grey (Standard iOS Dark Surface) to pop against black
+        : Colors.white;           // Keep white, but we'll add a border
+    
+    final borderColor = isDarkMode
+        ? Colors.white.withOpacity(0.12) // Subtle white outline for dark mode
+        : Colors.grey.shade300;          // Crisp grey outline for light mode
+
     return Container(
       margin: const EdgeInsets.fromLTRB(24, 0, 24, 32),
       height: 70,
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E), // Dark pill color (matching your previous HUD)
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(35),
+        
+        // 3. Border: The key to "Smart" contrast
+        border: Border.all(
+          color: borderColor,
+          width: 1.0,
+        ),
+        
+        // 4. Refined Shadow
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
+            color: Colors.black.withOpacity(isDarkMode ? 0.3 : 0.1),
             blurRadius: 20,
-            offset: const Offset(0, 10),
+            spreadRadius: 0,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -52,19 +58,19 @@ class BottomNavBar extends StatelessWidget {
             icon: Icons.calendar_today_rounded,
             label: "Calendar",
             isSelected: currentIndex == 0,
-            onTap: () => _onItemTapped(context, 0),
+            onTap: () => onTap(0),
           ),
           _NavBarItem(
-            icon: Icons.business_rounded, // Office icon
+            icon: Icons.business_rounded,
             label: "Office",
             isSelected: currentIndex == 1,
-            onTap: () => _onItemTapped(context, 1),
+            onTap: () => onTap(1),
           ),
           _NavBarItem(
             icon: Icons.person_rounded,
             label: "Profile",
             isSelected: currentIndex == 2,
-            onTap: () => _onItemTapped(context, 2),
+            onTap: () => onTap(2),
           ),
         ],
       ),
@@ -87,10 +93,16 @@ class _NavBarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Active color (e.g., your primary purple or white) vs Inactive (grey)
-    final color = isSelected ? Colors.white : Colors.grey;
     final theme = Theme.of(context);
-    
+    final isDarkMode = theme.brightness == Brightness.dark;
+
+    // Smart Icon Colors
+    // If selected: Use Primary Color
+    // If inactive: Use a color that is visible on the specific background
+    final inactiveColor = isDarkMode 
+        ? Colors.grey.shade500 
+        : Colors.grey.shade400;
+
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -99,19 +111,21 @@ class _NavBarItem extends StatelessWidget {
         children: [
           Icon(
             icon,
-            color: isSelected ? theme.colorScheme.primary : Colors.grey, // Highlight color
+            color: isSelected ? theme.colorScheme.primary : inactiveColor,
             size: 26,
           ),
           const SizedBox(height: 4),
-          if (isSelected) // Optional: Show label only when selected for cleaner look
-            Container(
-              width: 4,
-              height: 4,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary,
-                shape: BoxShape.circle,
-              ),
-            )
+          
+          // Indicator Dot
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: isSelected ? 4 : 0,
+            height: 4,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary,
+              shape: BoxShape.circle,
+            ),
+          )
         ],
       ),
     );

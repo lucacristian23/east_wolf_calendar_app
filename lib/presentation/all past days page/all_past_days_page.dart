@@ -24,23 +24,30 @@ class AllPastDaysPage extends StatelessWidget {
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: BlocBuilder<PastDataCubit, List<Holiday>>(
-          builder: (context, holidays) {
-            if (holidays.isEmpty) {
-              return const Center(
-                child: Text(
-                  "No future holidays found.",
-                  style: TextStyle(fontSize: 16),
-                ),
-              );
-            }
+    body: Padding(
+  padding: const EdgeInsets.symmetric(horizontal: 16),
+  child: Align(
+    alignment: Alignment.topCenter,
+    child: Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 52), // ← increase bottom here
+      child: BlocBuilder<DataCubit, List<Holiday>>(
+        builder: (context, holidays) {
+          if (holidays.isEmpty) {
+            return const Center(
+              child: Text(
+                "No future holidays found.",
+                style: TextStyle(fontSize: 16),
+              ),
+            );
+          }
 
-            return AllHolidaysBox(isFuture: false);
-          },
-        ),
+          return AllHolidaysBox(isFuture: false);
+        },
       ),
+    ),
+  ),
+),
+
     );
   }
 }

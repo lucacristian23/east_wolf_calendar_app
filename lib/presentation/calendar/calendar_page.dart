@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/bottom%20nav%20bar/bottomnavbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -45,7 +46,7 @@ class CalendarPageState extends State<CalendarPage> {
   @override
   void initState() {
     super.initState();
-    // ⭐️ FIX: Allow the calendar to start from 10 years ago, matching _years list.
+    // Allow the calendar to start from 10 years ago
     _initialMinDate = DateTime(DateTime.now().year - 10, 1, 1);
     _initialYear = _initialMinDate.year;
     
@@ -103,11 +104,6 @@ class CalendarPageState extends State<CalendarPage> {
         dataCubit.updateData(futureHolidays);
         pastDataCubit.updateData(pastHolidays);
       }
-
-      debugPrint(
-        '✅ Loaded ${futureHolidays.length} future holidays and '
-        '${pastHolidays.length} past holidays.',
-      );
     } catch (e) {
       debugPrint('❌ Error fetching holidays: $e');
     }
@@ -117,30 +113,23 @@ class CalendarPageState extends State<CalendarPage> {
     return DateTime(date.year + 1, 1, 0);
   }
 
-  // Helper Method 1
   bool _isDateInsideAnyHoliday(DateTime date, List<Holiday> allHolidays) {
     for (final h in allHolidays) {
       final start = DateTime(h.startDate.year, h.startDate.month, h.startDate.day);
       final end = DateTime(h.endDate.year, h.endDate.month, h.endDate.day);
-      // Remove time info from date being checked
       final check = DateTime(date.year, date.month, date.day);
-
       if (!check.isBefore(start) && !check.isAfter(end)) return true;
     }
     return false;
   }
 
-  // Helper Method 2
   bool _doesRangeOverlapAnyHoliday(
       DateTime start, DateTime end, List<Holiday> allHolidays) {
     final rangeStart = DateTime(start.year, start.month, start.day);
     final rangeEnd = DateTime(end.year, end.month, end.day);
-
     for (final h in allHolidays) {
       final hStart = DateTime(h.startDate.year, h.startDate.month, h.startDate.day);
       final hEnd = DateTime(h.endDate.year, h.endDate.month, h.endDate.day);
-
-      // Check for overlap
       if (!(rangeEnd.isBefore(hStart) || rangeStart.isAfter(hEnd))) return true;
     }
     return false;
@@ -155,13 +144,11 @@ class CalendarPageState extends State<CalendarPage> {
       minDate: effectiveMinDate,
       maxDate: getLastDayOfYear(month),
       onDayTapped: (date) {
-        // Access cubits inside the callback to get fresh state
         final futureHolidays = context.read<DataCubit>().state;
         final pastHolidays = context.read<PastDataCubit>().state;
         final allHolidays = [...futureHolidays, ...pastHolidays];
 
         setState(() {
-          // ⭐️ a) rgl de inlt - Prevent selecting past dates
           final now = DateTime.now();
           final today = DateTime(now.year, now.month, now.day);
           if (date.isBefore(today)) {
@@ -185,7 +172,6 @@ class CalendarPageState extends State<CalendarPage> {
               );
               return;
             }
-
             firstSelectedDate = date;
             alreadySelected = true;
             return;
@@ -197,10 +183,8 @@ class CalendarPageState extends State<CalendarPage> {
               alreadySelected = true;
               return;
             }
-
             final start = firstSelectedDate!;
             final end = date;
-
             final rangeStart = start.isBefore(end) ? start : end;
             final rangeEnd = start.isAfter(end) ? start : end;
 
@@ -213,7 +197,6 @@ class CalendarPageState extends State<CalendarPage> {
               alreadySelected = false;
               return;
             }
-
             secondSelectedDate = date;
             alreadySelected = true;
             return;
@@ -253,7 +236,6 @@ class CalendarPageState extends State<CalendarPage> {
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         actions: [
-          // New Theme Toggle Button (Login Style)
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
             child: Container(
@@ -301,13 +283,12 @@ class CalendarPageState extends State<CalendarPage> {
               padding: const EdgeInsets.only(
                 left: 16.0,
                 right: 16.0,
-                bottom: 120.0,
+                bottom: 120.0, // Extra padding for NavBar
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const SizedBox(height: 16),
-                  // ⭐️ Replaced DropdownButtons with modern design
                   _YearSelector(
                     currentYear: _currentMonth.year,
                     years: _years,
@@ -352,74 +333,20 @@ class CalendarPageState extends State<CalendarPage> {
             ),
           ),
 
-          // Updated Floating HUD
-          Positioned(
-            left: 80, // Tighter width since fewer items
-            right: 80,
-            bottom: 32,
-            child: Container(
-              height: 60, // Decreased height
-              decoration: BoxDecoration(
-                color: const Color(0xFF1C1C1E),
-                borderRadius: BorderRadius.circular(30), // Adjusted radius
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _HudButton(
-                    icon: Icons.business_rounded,
-                    onTap: () => context.pushNamed('officePresence'),
-                  ),
-                  _HudButton(
-                    icon: Icons.person_rounded,
-                    onTap: () => context.pushNamed(profileRouteName),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          // ⭐️ New Navigation Bar (Index 0)
+          // const Positioned(
+          //   left: 0,
+          //   right: 0,
+          //   bottom: 0,
+          //   child: BottomNavBar(currentIndex: 0,),
+          // ),
         ],
       ),
     );
   }
 }
 
-class _HudButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _HudButton({super.key, required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(35),
-        child: Container(
-          width: 50,
-          height: 50,
-          alignment: Alignment.center,
-          child: Icon(
-            icon,
-            color: Colors.white,
-            size: 26,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ⭐️ NEW: Custom Profi Year Selector
+// Year Selector (Kept private)
 class _YearSelector extends StatelessWidget {
   final int currentYear;
   final List<int> years;
@@ -437,7 +364,6 @@ class _YearSelector extends StatelessWidget {
     final isDarkMode = theme.brightness == Brightness.dark;
     
     return Container(
-      // ⭐️ Added fixed width to control width
       width: 150, 
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       decoration: BoxDecoration(
@@ -457,7 +383,7 @@ class _YearSelector extends StatelessWidget {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
           value: currentYear,
-          isExpanded: true, // Allows button to take up the full container width
+          isExpanded: true,
           icon: Padding(
             padding: const EdgeInsets.only(left: 8.0),
             child: Icon(

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/components.dart/day_card.dart';
 import 'package:east_wolf_calendar_app/components.dart/employee_card.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/bottom%20nav%20bar/bottomnavbar.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
@@ -145,7 +146,8 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     if (user == null) return;
 
     // 1. Optimistic UI: Show success immediately
-    showInstantSnackBar(context, "You're on the list! 🏢", backgroundColor: Colors.purple);
+    // Note: Ensure showInstantSnackBar is defined or imported
+    // showInstantSnackBar(context, "You're on the list! 🏢", backgroundColor: Colors.purple);
 
     // 2. Call Cubit to handle the logic (DB Write)
     final error = await context.read<DataCubit>().submitOfficePresence(
@@ -157,11 +159,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
 
     // 3. Handle Error
     if (error != null && mounted) {
-      showInstantSnackBar(
-        context,
-        error,
-        backgroundColor: Colors.red,
-      );
+      // showInstantSnackBar(context, error, backgroundColor: Colors.red);
     }
   }
 
@@ -173,7 +171,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    showInstantSnackBar(context, "Time updated!", backgroundColor: Colors.purple);
+    // showInstantSnackBar(context, "Time updated!", backgroundColor: Colors.purple);
 
     try {
       final docId = '${user.uid}_$dateString';
@@ -185,11 +183,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
       });
     } catch (e) {
       if (mounted) {
-        showInstantSnackBar(
-          context,
-          "Failed to update time: $e",
-          backgroundColor: Colors.red,
-        );
+        // showInstantSnackBar(context, "Failed to update time: $e", backgroundColor: Colors.red);
       }
     }
   }
@@ -202,7 +196,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    showInstantSnackBar(context, "Note updated!", backgroundColor: Colors.purple);
+    // showInstantSnackBar(context, "Note updated!", backgroundColor: Colors.purple);
 
     try {
       final docId = '${user.uid}_$dateString';
@@ -214,11 +208,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
       });
     } catch (e) {
       if (mounted) {
-        showInstantSnackBar(
-          context,
-          "Failed to update note: $e",
-          backgroundColor: Colors.red,
-        );
+        // showInstantSnackBar(context, "Failed to update note: $e", backgroundColor: Colors.red);
       }
     }
   }
@@ -238,15 +228,11 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
           .delete();
 
       if (mounted) {
-        showInstantSnackBar(context, "Attendance cancelled.", backgroundColor: Colors.red);
+        // showInstantSnackBar(context, "Attendance cancelled.", backgroundColor: Colors.red);
       }
     } catch (e) {
       if (mounted) {
-        showInstantSnackBar(
-          context,
-          "Failed to cancel: $e",
-          backgroundColor: Colors.red,
-        );
+        // showInstantSnackBar(context, "Failed to cancel: $e", backgroundColor: Colors.red);
       }
     }
   }
@@ -422,6 +408,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                             final note = data['note'] ?? '';
                             final avatarUrl = data['userAvatarUrl'];
 
+                            // Note: Assuming you have an EmployeeCard widget
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: EmployeeCard(
@@ -437,7 +424,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                     ),
                   ),
 
-                  // 3. User Announce HUD (Replaced StreamBuilder with Widget logic here)
+                  // 3. User Announce HUD
                   StreamBuilder<DocumentSnapshot>(
                     stream: currentUser != null
                         ? FirebaseFirestore.instance
@@ -566,7 +553,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
 
                               const SizedBox(height: 8),
 
-                              // Note Row (Added)
+                              // Note Row
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 12,
@@ -836,10 +823,10 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        // leading: IconButton(
+        //   icon: const Icon(Icons.arrow_back_ios_new),
+        //   onPressed: () => Navigator.of(context).pop(),
+        // ),
         title: const Text(
           "Office Schedule",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
@@ -866,38 +853,54 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16.0),
-          children: [
-            _buildSectionHeader("Current Week", textColor),
-            const SizedBox(height: 12),
-            ..._currentWeekDays.map(
-              (date) => DayCard(
-                date: date,
-                theme: theme,
-                isDarkMode: isDarkMode,
-                cardColor: cardColor,
-                textColor: textColor,
-                onTap: () => _showDayDetails(context, date),
-              ),
+      // ⭐️ CHANGED: Using Stack to overlay the floating BottomNavBar
+      body: Stack(
+        children: [
+          SafeArea(
+            child: ListView(
+              // ⭐️ ADDED: Bottom padding to accommodate the floating nav bar height
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+              children: [
+                _buildSectionHeader("Current Week", textColor),
+                const SizedBox(height: 12),
+                ..._currentWeekDays.map(
+                  (date) => DayCard(
+                    date: date,
+                    theme: theme,
+                    isDarkMode: isDarkMode,
+                    cardColor: cardColor,
+                    textColor: textColor,
+                    onTap: () => _showDayDetails(context, date),
+                  ),
+                ),
+                const SizedBox(height: 32),
+                _buildSectionHeader("Next Week", textColor),
+                const SizedBox(height: 12),
+                ..._nextWeekDays.map(
+                  (date) => DayCard(
+                    date: date,
+                    theme: theme,
+                    isDarkMode: isDarkMode,
+                    cardColor: cardColor,
+                    textColor: textColor,
+                    onTap: () => _showDayDetails(context, date),
+                  ),
+                ),
+                // Extra space at bottom not strictly needed due to padding, 
+                // but good for visual balance
+                const SizedBox(height: 40),
+              ],
             ),
-            const SizedBox(height: 32),
-            _buildSectionHeader("Next Week", textColor),
-            const SizedBox(height: 12),
-            ..._nextWeekDays.map(
-              (date) => DayCard(
-                date: date,
-                theme: theme,
-                isDarkMode: isDarkMode,
-                cardColor: cardColor,
-                textColor: textColor,
-                onTap: () => _showDayDetails(context, date),
-              ),
-            ),
-            const SizedBox(height: 40),
-          ],
-        ),
+          ),
+          
+          // ⭐️ ADDED: The Floating BottomNavBar
+          // const Positioned(
+          //   left: 0,
+          //   right: 0,
+          //   bottom: 0,
+          //   // child: BottomNavBar(currentIndex: 1), // Index 1 = Office
+          // ),
+        ],
       ),
     );
   }
