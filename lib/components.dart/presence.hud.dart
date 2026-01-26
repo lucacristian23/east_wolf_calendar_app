@@ -111,7 +111,7 @@ class _PresenceHudState extends State<PresenceHud> {
       builder: (context, userSnapshot) {
         final isGoing = userSnapshot.hasData && userSnapshot.data!.exists;
 
-        // ⭐️ Case A: Already Going
+        // ⭐️ Case A: Already Going (Compacted Layout)
         if (isGoing) {
           final data = userSnapshot.data!.data() as Map<String, dynamic>;
           final myTime = data['arrivalTime'];
@@ -121,7 +121,7 @@ class _PresenceHudState extends State<PresenceHud> {
             padding: EdgeInsets.only(
               left: 20,
               right: 20,
-              top: 20,
+              top: 16, // Reduced top padding
               bottom: MediaQuery.of(context).viewInsets.bottom + 20,
             ),
             decoration: BoxDecoration(
@@ -139,126 +139,120 @@ class _PresenceHudState extends State<PresenceHud> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header
+                // Header + Cancel Button in one row to save space
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      "You are going!",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: widget.theme.colorScheme.primary,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          "You're going!",
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: widget.theme.colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(Icons.check_circle_rounded, color: widget.theme.colorScheme.primary, size: 20),
+                      ],
                     ),
-                    Icon(Icons.check_circle_rounded, color: widget.theme.colorScheme.primary),
+                    // ⭐️ Compact Cancel button
+                    TextButton.icon(
+                      onPressed: widget.onCancel,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.red,
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                        minimumSize: const Size(0, 32), // Constrain height
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(Icons.cancel_outlined, size: 16),
+                      label: const Text("Cancel", style: TextStyle(fontSize: 12)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
 
-                // Time Row
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: widget.isDarkMode ? Colors.black26 : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.access_time_rounded, size: 20, color: widget.textColor),
-                          const SizedBox(width: 8),
-                          Text(
-                            "Arriving at $myTime",
-                            style: TextStyle(
-                              color: widget.textColor,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 16,
-                            ),
+                // ⭐️ Combined Time & Note Row
+                Row(
+                  children: [
+                    // Time Pill
+                    Expanded(
+                      flex: 4,
+                      child: InkWell(
+                        onTap: () => _pickTime(context, isUpdate: true),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), // Reduced from 10
+                          decoration: BoxDecoration(
+                            color: widget.isDarkMode ? Colors.black26 : Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: widget.isDarkMode ? Colors.white12 : Colors.grey[300]!),
                           ),
-                        ],
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.edit_rounded, size: 20),
-                        color: widget.theme.colorScheme.primary,
-                        tooltip: "Edit Arrival Time",
-                        onPressed: () => _pickTime(context, isUpdate: true),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                // Note Row
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: widget.isDarkMode ? Colors.black26 : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Icon(Icons.notes_rounded, size: 20, color: widget.textColor),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                myNote.isEmpty ? "Add a note..." : myNote,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.access_time_rounded, size: 18, color: widget.textColor),
+                              const SizedBox(width: 6),
+                              Text(
+                                myTime,
                                 style: TextStyle(
-                                  color: myNote.isEmpty
-                                      ? widget.textColor.withOpacity(0.5)
-                                      : widget.textColor,
-                                  fontWeight: myNote.isEmpty ? FontWeight.normal : FontWeight.w600,
-                                  fontSize: 16,
-                                  fontStyle: myNote.isEmpty ? FontStyle.italic : FontStyle.normal,
-                                  overflow: TextOverflow.ellipsis,
+                                  color: widget.textColor,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.edit_rounded, size: 20),
-                        color: widget.theme.colorScheme.primary,
-                        tooltip: "Edit Note",
-                        onPressed: () => _showNoteEditor(context, myNote),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-                
-                // Cancel Button
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: widget.onCancel,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.red,
-                      side: const BorderSide(color: Colors.red),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
+                    ),
+                    
+                    const SizedBox(width: 10),
+                    
+                    // Note Pill
+                    Expanded(
+                      flex: 6,
+                      child: InkWell(
+                        onTap: () => _showNoteEditor(context, myNote),
                         borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), // Reduced from 10
+                          decoration: BoxDecoration(
+                            color: widget.isDarkMode ? Colors.black26 : Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: widget.isDarkMode ? Colors.white12 : Colors.grey[300]!),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit_note_rounded, size: 18, color: widget.textColor),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  myNote.isEmpty ? "Add note..." : myNote,
+                                  style: TextStyle(
+                                    color: myNote.isEmpty ? widget.textColor.withOpacity(0.5) : widget.textColor,
+                                    fontSize: 14,
+                                    fontStyle: myNote.isEmpty ? FontStyle.italic : FontStyle.normal,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                    icon: const Icon(Icons.cancel_outlined),
-                    label: const Text("Cancel Attendance"),
-                  ),
+                  ],
                 ),
               ],
             ),
           );
         }
 
-        // ⭐️ Case B: Not Going -> Show Join UI
+        // ⭐️ Case B: Not Going -> Show Join UI (Unchanged mostly)
         return Container(
           padding: EdgeInsets.only(
             left: 20,
@@ -372,5 +366,4 @@ class _PresenceHudState extends State<PresenceHud> {
         );
       },
     );
-  }
-}
+      }}

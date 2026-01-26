@@ -35,7 +35,7 @@ class AppTheme {
     ),
     bodyMedium: TextStyle(color: _lightSecondaryText, fontFamily: _fontFamily),
     labelLarge: TextStyle(
-      fontSize: 18, // ⭐️ INCREASED (was 16)
+      fontSize: 18, 
       fontWeight: FontWeight.bold,
       color: Colors.white,
       fontFamily: _fontFamily,
@@ -55,7 +55,7 @@ class AppTheme {
     ),
     bodyMedium: TextStyle(color: _darkSecondaryText, fontFamily: _fontFamily),
     labelLarge: TextStyle(
-      fontSize: 18, // ⭐️ INCREASED (was 16)
+      fontSize: 18, 
       fontWeight: FontWeight.bold,
       color: Colors.white,
       fontFamily: _fontFamily,
@@ -102,7 +102,7 @@ class AppTheme {
       hintStyle: const TextStyle(
         color: Color.fromARGB(255, 37, 30, 30),
         fontFamily: _fontFamily,
-        fontSize: 16, // ⭐️ INCREASED (was 15)
+        fontSize: 16, 
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),

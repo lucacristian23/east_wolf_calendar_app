@@ -1,13 +1,10 @@
 // calendar_page.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
-import 'package:east_wolf_calendar_app/utils/common_widgets/bottom%20nav%20bar/bottomnavbar.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:scrollable_clean_calendar/controllers/clean_calendar_controller.dart';
 import 'package:east_wolf_calendar_app/components.dart/components.dart';
 

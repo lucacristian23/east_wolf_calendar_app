@@ -7,19 +7,12 @@ import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:east_wolf_calendar_app/presentation/presentation.dart';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart'; // for kDebugMode
-import 'package:go_router/go_router.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'dart:async';
 
-// Import your pages here...
-// import 'pages/login_page.dart';
-// import 'widgets/bottom_nav_bar.dart'; 
+
+
 
 GoRouter appRouter(BuildContext context) {
-  // ⭐️ HELPER: The Polished Cross-Fade Transition
+  
   Page<dynamic> buildFadeTransition(BuildContext context, GoRouterState state, Widget child) {
     return CustomTransitionPage(
       key: state.pageKey,
@@ -130,7 +123,7 @@ GoRouter appRouter(BuildContext context) {
         builder: (context, state) => const AllPastDaysPage(),
       ),
 
-      // --- ⭐️ THE SHELL ROUTE (Holds the Bottom Nav) ---
+      // ---  THE SHELL ROUTE (Holds the Bottom Nav) ---
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           // Pass the navigationShell to our wrapper widget
@@ -188,7 +181,7 @@ GoRouter appRouter(BuildContext context) {
 }
 
 // ---------------------------------------------------------
-// ⭐️ WRAPPER WIDGET
+//
 // This connects the StatefulNavigationShell to your Custom BottomNavBar
 // ---------------------------------------------------------
 class MainAppWrapper extends StatelessWidget {
@@ -199,7 +192,7 @@ class MainAppWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // ⭐️ CHANGED: We use a Stack instead of 'bottomNavigationBar'
+      
       body: Stack(
         children: [
           // LAYER 1: The Page Content

@@ -3,6 +3,7 @@ import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/components.dart/day_card.dart';
 import 'package:east_wolf_calendar_app/components.dart/employee_card.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
+import 'package:east_wolf_calendar_app/utils/info%20action%20tile/info_action_tile.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -10,18 +11,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 
-import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:intl/intl.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:provider/provider.dart';
 
-// Assuming you have these imports from your project structure
-// import 'package:east_wolf_calendar_app/cubits/data_cubit.dart';
-// import 'package:east_wolf_calendar_app/cubits/theme_cubit.dart';
-// import 'package:east_wolf_calendar_app/components/employee_card.dart';
-// import 'package:east_wolf_calendar_app/components/day_card.dart';
 
 class OfficePresencePage extends StatefulWidget {
   const OfficePresencePage({super.key});
@@ -157,19 +147,11 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    // ScaffoldMessenger.of(context).showSnackBar(
-    //   const SnackBar(
-    //     content: Text("You're on the list! 🏢"),
-    //     backgroundColor: Colors.purple,
-    //     behavior: SnackBarBehavior.floating,
-    //   ),
-    // );
-
     showInstantSnackBar(
-  context,
-  "You're on the list! 🏢",
-  backgroundColor: Colors.purple,
-);
+      context,
+      "You're on the list! 🏢",
+      backgroundColor: Colors.purple,
+    );
 
     final error = await context.read<DataCubit>().submitOfficePresence(
           date: date,
@@ -235,10 +217,10 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     if (user == null) return;
 
     showInstantSnackBar(
-  context,
-  'Note updated!',
-  backgroundColor: Colors.purple,
-);
+      context,
+      'Note updated!',
+      backgroundColor: Colors.purple,
+    );
 
     try {
       final docId = '${user.uid}_$dateString';
@@ -445,8 +427,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                             if (!snapshot.hasData ||
                                 snapshot.data!.docs.isEmpty) {
                               // ⭐️ FIX: RESPONSIVE CENTERING ⭐️
-                              // using Align(0, -0.2) centers it and moves it 
-                              // 20% up, ensuring it never hides behind the buttons.
                               return Align(
                                 alignment: const Alignment(0, -0.6),
                                 child: Text(
@@ -545,158 +525,84 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      "You are going!",
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: theme.colorScheme.primary,
+                                    Expanded(
+                                      child: Text(
+                                        "You are going!",
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          color: theme.colorScheme.primary,
+                                        ),
                                       ),
                                     ),
                                     Icon(
                                       Icons.check_circle_rounded,
+                                      size: 18,
                                       color: theme.colorScheme.primary,
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 12),
 
-                                // Time Row
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
+                                // ⭐️ REFACTORED: Time Row using InfoActionTile
+                                InfoActionTile(
+                                  leadingIcon: Icons.access_time_rounded,
+                                  leadingIconColor: textColor,
+                                  text: "Arriving at $myTime",
+                                  textStyle: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: textColor,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: isDarkMode
-                                        ? Colors.black26
-                                        : Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            Icons.access_time_rounded,
-                                            size: 20,
-                                            color: textColor,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            "Arriving at $myTime",
-                                            style: TextStyle(
-                                              color: textColor,
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 16,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      // Edit Time Button
-                                      IconButton(
-                                        icon: const Icon(
-                                          Icons.edit_rounded,
-                                          size: 20,
-                                        ),
-                                        color: theme.colorScheme.primary,
-                                        tooltip: "Edit Arrival Time",
-                                        onPressed: () async {
-                                          final TimeOfDay? picked =
-                                              await _showIOSLikeTimePicker(
-                                            context,
-                                            TimeOfDay.now(),
-                                          );
-                                          if (picked != null) {
-                                            _updatePresenceTime(
-                                              context: context,
-                                              dateString: dateString,
-                                              newTime: picked,
-                                            );
-                                          }
-                                        },
-                                      ),
-                                    ],
-                                  ),
+                                  backgroundColor: isDarkMode
+                                      ? Colors.black26
+                                      : Colors.white,
+                                  actionIconColor: theme.colorScheme.primary,
+                                  onActionTap: () async {
+                                    final picked = await _showIOSLikeTimePicker(
+                                      context,
+                                      TimeOfDay.now(),
+                                    );
+                                    if (picked != null) {
+                                      _updatePresenceTime(
+                                        context: context,
+                                        dateString: dateString,
+                                        newTime: picked,
+                                      );
+                                    }
+                                  },
                                 ),
 
                                 const SizedBox(height: 8),
 
-                                // Note Row
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
+                                // ⭐️ REFACTORED: Note Row using InfoActionTile
+                                InfoActionTile(
+                                  leadingIcon: Icons.notes_rounded,
+                                  leadingIconColor: textColor,
+                                  text: myNote.isEmpty
+                                      ? "Add a note..."
+                                      : myNote,
+                                  textStyle: TextStyle(
+                                    fontSize: 14,
+                                    color: myNote.isEmpty
+                                        ? textColor.withOpacity(0.5)
+                                        : textColor,
+                                    fontStyle: myNote.isEmpty
+                                        ? FontStyle.italic
+                                        : FontStyle.normal,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: isDarkMode
-                                        ? Colors.black26
-                                        : Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Expanded(
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              Icons.notes_rounded,
-                                              size: 20,
-                                              color: textColor,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: Text(
-                                                myNote.isEmpty
-                                                    ? "Add a note..."
-                                                    : myNote,
-                                                style: TextStyle(
-                                                  color: myNote.isEmpty
-                                                      ? textColor
-                                                          .withOpacity(0.5)
-                                                      : textColor,
-                                                  fontWeight: myNote.isEmpty
-                                                      ? FontWeight.normal
-                                                      : FontWeight.w600,
-                                                  fontSize: 16,
-                                                  fontStyle: myNote.isEmpty
-                                                      ? FontStyle.italic
-                                                      : FontStyle.normal,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(
-                                          Icons.edit_rounded,
-                                          size: 20,
-                                        ),
-                                        color: theme.colorScheme.primary,
-                                        tooltip: "Edit Note",
-                                        onPressed: () {
-                                          _showNoteEditor(
-                                            context,
-                                            myNote,
-                                            dateString,
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
+                                  backgroundColor: isDarkMode
+                                      ? Colors.black26
+                                      : Colors.white,
+                                  actionIconColor: theme.colorScheme.primary,
+                                  onActionTap: () {
+                                    _showNoteEditor(
+                                        context, myNote, dateString);
+                                  },
                                 ),
 
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 9),
                                 SizedBox(
                                   width: double.infinity,
                                   child: OutlinedButton.icon(
@@ -708,7 +614,7 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                                       foregroundColor: Colors.red,
                                       side: const BorderSide(color: Colors.red),
                                       padding: const EdgeInsets.symmetric(
-                                        vertical: 14,
+                                        vertical: 2,
                                       ),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
@@ -943,17 +849,8 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
           ),
         ],
       ),
-      // 🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨
-      // 🚨 ATTENTION: REMOVED STACK HERE      🚨
-      // 🚨 Since Nav Bar is in Router Wrapper 🚨
-      // 🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨
       body: SafeArea(
-        // 🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨
-        // 🚨 ATTENTION: BOTTOM FALSE!             🚨
-        // 🚨 Allows list to flow behind system UI 🚨
-        // 🚨 so padding/spacer actually works     🚨
-        // 🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨
-        bottom: false, 
+        bottom: false,
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           children: [
@@ -982,12 +879,6 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
                 onTap: () => _showDayDetails(context, date),
               ),
             ),
-            
-            // 🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨
-            // 🚨 ATTENTION: FORCE SPACER BOX          🚨
-            // 🚨 This 150px box GUARANTEES space      🚨
-            // 🚨 regardless of Stack/SafeArea issues  🚨
-            // 🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨
             const SizedBox(height: 250),
           ],
         ),

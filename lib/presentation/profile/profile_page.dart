@@ -85,13 +85,6 @@ class _ProfilePageState extends State<ProfilePage> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            size: 24,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: const Text(
           "PROFILE",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
