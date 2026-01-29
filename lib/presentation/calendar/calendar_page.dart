@@ -268,7 +268,7 @@ class CalendarPageState extends State<CalendarPage> {
             // I'll keep it subtle to match the prompt's "title calendar".
              Text(
                "Calendar",
-               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
              ),
           ],
         ),

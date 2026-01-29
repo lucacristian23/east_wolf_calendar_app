@@ -157,7 +157,7 @@ class _ProfilePageState extends State<ProfilePage> {
       appBar: AppBar(
         centerTitle: true,
         title: const Text(
-          "PROFILE",
+          "Profile",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
         actions: [
