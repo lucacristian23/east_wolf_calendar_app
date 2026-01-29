@@ -67,13 +67,13 @@ logged in sa se faca false
 // dropdown fix sa selectezi anul ca la iphone  ✅      
 // confirm button itnerface sa se deschisa un bottomsheet modal ✅ 
 // calendarul sa fie full page.  ✅
-// adaugat/editat poza si nume
+// adaugat/editat poza si nume ✅
 // button log off nu are contur.  ✅
 // toate butoane 16 pe 16.       ✅
 //poate mutat log off button jos de tot
-//buttom sheet modal la edit si pe unde mai apare peste navigatie
-// si la edit holidays sa modific cu scroll din ala iphone, nu sa stai tu sa scrii cu tastatura
-// office bottom sheet modal arata bine, inspirat asa si in celelalte locuri
+//buttom sheet modal la edit si pe unde mai apare peste navigatie 
+// si la edit holidays sa modific cu scroll din ala iphone, nu sa stai tu sa scrii cu tastatura ✅ 
+// office bottom sheet modal arata bine, inspirat asa si in celelalte locuri 
 // rezolvat scroll de ora ios sa nu mai aiba buton de cancel si eventual butonul de save sa fie jos si sa fie peste nav bar
 // remove back button profile ✅ 
 //refactor days off card si maybe toata pagina\
