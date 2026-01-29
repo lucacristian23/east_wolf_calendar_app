@@ -325,11 +325,32 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
                     context.read<ThemeCubit>().toggleTheme();
                   },
                 ),
-                IconButton(
-                  icon: const Icon(Icons.logout),
-                  tooltip: 'Logout',
-                  onPressed: () => _confirmLogout(context),
-                ),
+               Padding(
+  padding: const EdgeInsets.only(right: 8.0),
+  child: Container(
+    width: 32,
+    height: 32,
+    decoration: BoxDecoration(
+      color: isDarkMode
+          ? Colors.white.withOpacity(0.1)
+          : Colors.grey.withOpacity(0.1),
+      shape: BoxShape.circle,
+    ),
+    alignment: Alignment.center,
+    child: IconButton(
+      constraints: const BoxConstraints(),
+      iconSize: 16,
+      padding: EdgeInsets.zero,
+      splashRadius: 18,
+      icon: Icon(
+        Icons.logout,
+        color: isDarkMode ? Colors.redAccent : Colors.red,
+      ),
+      tooltip: 'Logout',
+      onPressed: () => _confirmLogout(context),
+    ),
+  ),
+),
               ],
             ),
           ),

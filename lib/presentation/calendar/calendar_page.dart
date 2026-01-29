@@ -3,18 +3,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
-import 'package:east_wolf_calendar_app/utils/holiday%20request%20sheet/holiday_request_sheet.dart';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:scrollable_clean_calendar/controllers/clean_calendar_controller.dart';
 import 'package:east_wolf_calendar_app/components.dart/components.dart';
-import 'package:scrollable_clean_calendar/models/day_values_model.dart';
-import 'package:scrollable_clean_calendar/scrollable_clean_calendar.dart';
-import 'package:scrollable_clean_calendar/utils/enums.dart';
-
-//CANNOT REQUEST
-//HOLIDAY ADDED
 
 
 // -----------------------------------------------------------------------------
@@ -258,66 +252,79 @@ class CalendarPageState extends State<CalendarPage> {
 
     return Scaffold(
       appBar: AppBar(
-        centerTitle: true,
+        centerTitle: false, // Align left for the Year selector
         automaticallyImplyLeading: false,
-        title: const Text(
-          "CALENDAR",
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        titleSpacing: 16,
+        // ⭐️ YEAR SELECTOR MOVED TO TITLE (iOS Style)
+        title: Row(
+          children: [
+            _YearSelector(
+              currentYear: _currentMonth.year,
+              years: _years,
+              onYearChanged: _updateCalendar,
+            ),
+            const SizedBox(width: 8),
+            // Optional: You can keep the "CALENDAR" title next to it or remove it.
+            // I'll keep it subtle to match the prompt's "title calendar".
+             Text(
+               "Calendar",
+               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+             ),
+          ],
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: Container(
-              decoration: BoxDecoration(
-                color: isDarkMode
-                    ? Colors.white.withOpacity(0.1)
-                    : Colors.grey.withOpacity(0.1),
-                shape: BoxShape.circle,
+         Padding(
+  padding: const EdgeInsets.only(right: 16.0),
+  child: Container(
+    width: 32,
+    height: 32,
+    decoration: BoxDecoration(
+      color: isDarkMode
+          ? Colors.white.withOpacity(0.1)
+          : Colors.grey.withOpacity(0.1),
+      shape: BoxShape.circle,
+    ),
+    alignment: Alignment.center,
+    child: IconButton(
+      constraints: const BoxConstraints(),
+      iconSize: 16,
+      padding: EdgeInsets.zero,
+      splashRadius: 18,
+      icon: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 400),
+        transitionBuilder: (child, animation) {
+          return RotationTransition(
+            turns: animation,
+            child: FadeTransition(opacity: animation, child: child),
+          );
+        },
+        child: isDarkMode
+            ? const Icon(
+                Icons.light_mode_rounded,
+                key: ValueKey('moonIcon'),
+                color: Colors.yellow,
+              )
+            : const Icon(
+                Icons.dark_mode_rounded,
+                key: ValueKey('sun'),
+                color: Colors.indigo,
               ),
-              child: IconButton(
-                iconSize: 28,
-                padding: const EdgeInsets.all(8),
-                icon: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 400),
-                  transitionBuilder: (child, animation) {
-                    return RotationTransition(
-                      turns: animation,
-                      child: FadeTransition(opacity: animation, child: child),
-                    );
-                  },
-                  child: isDarkMode
-                      ? const Icon(
-                          Icons.light_mode_rounded,
-                          key: ValueKey('moonIcon'),
-                          color: Colors.yellow,
-                        )
-                      : const Icon(
-                          Icons.dark_mode_rounded,
-                          key: ValueKey('sun'),
-                          color: Colors.indigo,
-                        ),
-                ),
-                onPressed: () {
-                  context.read<ThemeCubit>().toggleTheme();
-                },
-              ),
-            ),
-          ),
+      ),
+      onPressed: () {
+        context.read<ThemeCubit>().toggleTheme();
+      },
+    ),
+  ),
+),
+
         ],
       ),
-      // ⭐️ FULL SCREEN LAYOUT
       body: Column(
         children: [
-          const SizedBox(height: 16),
-          // 1. Year Selector (Fixed at top)
-          _YearSelector(
-            currentYear: _currentMonth.year,
-            years: _years,
-            onYearChanged: _updateCalendar,
-          ),
-          const SizedBox(height: 16),
+          // ⭐️ Fixed Weekday Header (Outside scroll, under AppBar)
+          const _WeekdaysHeader(),
           
-          // 2. Calendar (Expanded to take remaining space)
+          // ⭐️ Calendar takes remaining space
           Expanded(
             child: BlocBuilder<DataCubit, List<Holiday>>(
               builder: (context, futureHolidays) {
@@ -349,7 +356,6 @@ class CalendarPageState extends State<CalendarPage> {
     );
   }
 }
-
 // -----------------------------------------------------------------------------
 // WIDGET 1: YEAR SELECTOR
 // -----------------------------------------------------------------------------
@@ -669,161 +675,46 @@ class _HolidayRequestSheetState extends State<HolidayRequestSheet> {
 // -----------------------------------------------------------------------------
 // WIDGET 3: CALENDAR (Updated for Full Screen)
 // -----------------------------------------------------------------------------
-class Calendar extends StatelessWidget {
-  final CleanCalendarController calendarController;
-  final List<Holiday> holidays;
-  final DateTime? firstSelectedDate;
-  final DateTime? secondSelectedDate;
 
-  const Calendar({
-    super.key,
-    required this.calendarController,
-    this.holidays = const [],
-    this.firstSelectedDate,
-    this.secondSelectedDate,
-  });
 
-  bool _isWithinSelectedRange(DateTime date) {
-    if (firstSelectedDate == null || secondSelectedDate == null) return false;
-    final start = firstSelectedDate!.isBefore(secondSelectedDate!)
-        ? firstSelectedDate!
-        : secondSelectedDate!;
-    final end = firstSelectedDate!.isAfter(secondSelectedDate!)
-        ? firstSelectedDate!
-        : secondSelectedDate!;
-    return !date.isBefore(start) && !date.isAfter(end);
-  }
 
-  @override
-  Widget build(BuildContext context) {
-    // ⭐️ No fixed height. 
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
-    Widget buildDayWidget(BuildContext context, DayValues dayValues) {
-      final date = dayValues.day;
-      Color backgroundColor = Colors.transparent;
-      Color textColor = isDarkMode ? Colors.white : Colors.black87;
-      BorderRadius borderRadius = BorderRadius.circular(6);
 
-      final today = DateTime.now();
-      final isToday = today.year == date.year && today.month == date.month && today.day == date.day;
-      final isPast = date.isBefore(today);
 
-      for (final h in holidays) {
-        final isStart = date.isAtSameMomentAs(DateTime(h.startDate.year, h.startDate.month, h.startDate.day));
-        final isEnd = date.isAtSameMomentAs(DateTime(h.endDate.year, h.endDate.month, h.endDate.day));
-        final isBetween = date.isAfter(h.startDate) && date.isBefore(h.endDate);
 
-        if (isStart || isEnd || isBetween) {
-          if (!h.isReviewed) {
-            backgroundColor = (isStart || isEnd)
-                ? Theme.of(context).colorScheme.primary
-                : Theme.of(context).colorScheme.primary.withOpacity(0.32);
-            textColor = (isStart || isEnd) ? Colors.white : (isDarkMode ? Colors.white : Colors.black87);
-          } else if (h.isApproved) {
-            backgroundColor = (isStart || isEnd) ? Colors.green.shade600 : Colors.green.shade300;
-            textColor = (isStart || isEnd) ? Colors.white : (isDarkMode ? Colors.white : Colors.black87);
-          } else {
-            backgroundColor = (isStart || isEnd) ? Colors.red.shade600 : Colors.red.shade300;
-            textColor = (isStart || isEnd) ? Colors.white : (isDarkMode ? Colors.white : Colors.black87);
-          }
+ class _WeekdaysHeader extends StatelessWidget {
+   const _WeekdaysHeader();
 
-          borderRadius = BorderRadius.horizontal(
-            left: isStart ? const Radius.circular(12) : Radius.zero,
-            right: isEnd ? const Radius.circular(12) : Radius.zero,
-          );
-          break;
-        }
-      }
+   @override
+   Widget build(BuildContext context) {
+     final theme = Theme.of(context);
+     final isDarkMode = theme.brightness == Brightness.dark;
+     final weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-      if (firstSelectedDate != null) {
-        final primary = Theme.of(context).colorScheme.primary;
-        final primaryLight = primary.withOpacity(0.35);
-
-        if (secondSelectedDate != null && _isWithinSelectedRange(date)) {
-          if (date == firstSelectedDate || date == secondSelectedDate) {
-            backgroundColor = primary;
-            textColor = Colors.white;
-          } else {
-            backgroundColor = primaryLight;
-            textColor = isDarkMode ? Colors.white : Colors.black87;
-          }
-          borderRadius = BorderRadius.horizontal(
-            left: date == firstSelectedDate ? const Radius.circular(12) : Radius.zero,
-            right: date == secondSelectedDate ? const Radius.circular(12) : Radius.zero,
-          );
-        } else if (secondSelectedDate == null && date == firstSelectedDate) {
-          backgroundColor = Theme.of(context).colorScheme.primary;
-          textColor = Colors.white;
-          borderRadius = BorderRadius.circular(12);
-        }
-      }
-
-      return Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: backgroundColor,
-              borderRadius: borderRadius,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              '${date.day}',
-              style: TextStyle(
-                color: isPast ? textColor.withOpacity(0.5) : textColor,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          if (isToday)
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                shape: BoxShape.circle,
-              ),
-            ),
-          if (isToday)
-            Text(
-              '${date.day}',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-        ],
-      );
-    }
-
-    return Container(
-      width: double.infinity,
-      // ⭐️ EXPANDS IN PARENT
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: isDarkMode ? const Color(0xFF1E1E1E) : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        boxShadow: [
-          BoxShadow(
-            color: isDarkMode ? Colors.black.withOpacity(0.5) : Colors.grey.withOpacity(0.2),
-            blurRadius: 10,
-            spreadRadius: 2,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        child: ScrollableCleanCalendar(
-          calendarController: calendarController,
-          layout: Layout.BEAUTY,
-          calendarCrossAxisSpacing: 0,
-          calendarMainAxisSpacing: 4,
-          padding: const EdgeInsets.fromLTRB(0, 12, 0, 120), // Bottom padding
-          dayBuilder: buildDayWidget,
-        ),
-      ),
-    );
-  }
-}
+     return Padding(
+       // Match the internal padding of the calendar library if needed, 
+      //  usually it's small or zero. We keep it 0 here to match the 0 margin below.
+       padding: const EdgeInsets.symmetric(horizontal: 8), 
+       child: Row(
+         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+         children: weekdays.map((day) {
+           return Expanded(
+             child: Center(
+               child: Text(
+                 day,
+                 style: TextStyle(
+                 //   Use a distinct color for weekends if you like
+                   color: (day == 'S') 
+                       ? (isDarkMode ? Colors.grey[400] : Colors.grey[600]) 
+                       : (isDarkMode ? Colors.white : Colors.black87),
+                   fontWeight: FontWeight.bold,
+                   fontSize: 14,
+                 ),
+               ),
+             ),
+           );
+         }).toList(),
+       ),
+     );
+   }
+ }

@@ -809,44 +809,49 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: Container(
-              decoration: BoxDecoration(
-                color: isDarkMode
-                    ? Colors.white.withOpacity(0.1)
-                    : Colors.grey.withOpacity(0.1),
-                shape: BoxShape.circle,
+         Padding(
+  padding: const EdgeInsets.only(right: 16.0),
+  child: Container(
+    width: 32,
+    height: 32,
+    decoration: BoxDecoration(
+      color: isDarkMode
+          ? Colors.white.withOpacity(0.1)
+          : Colors.grey.withOpacity(0.1),
+      shape: BoxShape.circle,
+    ),
+    alignment: Alignment.center,
+    child: IconButton(
+      constraints: const BoxConstraints(),
+      iconSize: 16,
+      padding: EdgeInsets.zero,
+      splashRadius: 18,
+      icon: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 400),
+        transitionBuilder: (child, animation) {
+          return RotationTransition(
+            turns: animation,
+            child: FadeTransition(opacity: animation, child: child),
+          );
+        },
+        child: isDarkMode
+            ? const Icon(
+                Icons.light_mode_rounded,
+                key: ValueKey('moonIcon'),
+                color: Colors.yellow,
+              )
+            : const Icon(
+                Icons.dark_mode_rounded,
+                key: ValueKey('sun'),
+                color: Colors.indigo,
               ),
-              child: IconButton(
-                iconSize: 28,
-                padding: const EdgeInsets.all(8),
-                icon: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 400),
-                  transitionBuilder: (child, animation) {
-                    return RotationTransition(
-                      turns: animation,
-                      child: FadeTransition(opacity: animation, child: child),
-                    );
-                  },
-                  child: isDarkMode
-                      ? const Icon(
-                          Icons.light_mode_rounded,
-                          key: ValueKey('moonIcon'),
-                          color: Colors.yellow,
-                        )
-                      : const Icon(
-                          Icons.dark_mode_rounded,
-                          key: ValueKey('sun'),
-                          color: Colors.indigo,
-                        ),
-                ),
-                onPressed: () {
-                  context.read<ThemeCubit>().toggleTheme();
-                },
-              ),
-            ),
-          ),
+      ),
+      onPressed: () {
+        context.read<ThemeCubit>().toggleTheme();
+      },
+    ),
+  ),
+),
         ],
       ),
       body: SafeArea(

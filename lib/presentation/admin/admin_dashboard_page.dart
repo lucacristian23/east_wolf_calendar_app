@@ -584,31 +584,101 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final isDarkMode = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.logout, size: 24),
-          tooltip: 'Logout',
-          onPressed: () => _confirmLogout(context),
-        ),
-        title: const Text(
-          "Admin Dashboard",
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-        ),
-        actions: [
-          IconButton(
-            icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 400),
-              child: isDarkMode
-                  ? const Icon(Icons.light_mode_outlined, key: ValueKey('moonIcon'), size: 24)
-                  : const Icon(Icons.dark_mode_outlined, key: ValueKey('sun'), size: 24),
-            ),
-            onPressed: () {
-              context.read<ThemeCubit>().toggleTheme();
-            },
+     appBar: AppBar(
+  automaticallyImplyLeading: false,
+  titleSpacing: 0,
+
+  title: Row(
+    children: [
+      // 🔴 Logout (LEFT)
+      Padding(
+        padding: const EdgeInsets.only(left: 12),
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: isDarkMode
+                ? Colors.white.withOpacity(0.1)
+                : Colors.grey.withOpacity(0.1),
+            shape: BoxShape.circle,
           ),
-        ],
+          alignment: Alignment.center,
+          child: IconButton(
+            constraints: const BoxConstraints(),
+            iconSize: 16,
+            padding: EdgeInsets.zero,
+            splashRadius: 18,
+            icon: Icon(
+              Icons.logout,
+              color: isDarkMode
+                  ? const Color.fromARGB(255, 66, 38, 179)
+                  : Colors.red,
+            ),
+            tooltip: 'Logout',
+            onPressed: () => _confirmLogout(context),
+          ),
+        ),
       ),
+
+      // 📌 Center title
+      Expanded(
+        child: Center(
+          child: Text(
+            "Admin Dashboard",
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+    ],
+  ),
+
+  // 🌗 Theme toggle (RIGHT)
+  actions: [
+    Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: isDarkMode
+              ? Colors.white.withOpacity(0.1)
+              : Colors.grey.withOpacity(0.1),
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: IconButton(
+          constraints: const BoxConstraints(),
+          iconSize: 16,
+          padding: EdgeInsets.zero,
+          splashRadius: 18,
+          icon: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 400),
+            transitionBuilder: (child, animation) {
+              return RotationTransition(
+                turns: animation,
+                child: FadeTransition(opacity: animation, child: child),
+              );
+            },
+            child: isDarkMode
+                ? const Icon(
+                    Icons.light_mode_outlined,
+                    key: ValueKey('moonIcon'),
+                    color: Colors.yellow,
+                  )
+                : const Icon(
+                    Icons.dark_mode_outlined,
+                    key: ValueKey('sun'),
+                    color: Colors.indigo,
+                  ),
+          ),
+          onPressed: () {
+            context.read<ThemeCubit>().toggleTheme();
+          },
+        ),
+      ),
+    ),
+  ],
+),
       body: Column(
         children: [
           // 1. Admin Email Header
@@ -818,3 +888,5 @@ class _ProjectFacepile extends StatelessWidget {
     );
   }
 }
+
+

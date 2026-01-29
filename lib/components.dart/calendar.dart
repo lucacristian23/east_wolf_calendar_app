@@ -6,7 +6,9 @@ import 'package:scrollable_clean_calendar/models/day_values_model.dart';
 import 'package:scrollable_clean_calendar/scrollable_clean_calendar.dart';
 import 'package:scrollable_clean_calendar/utils/enums.dart';
 
-class Calendar extends StatelessWidget {
+
+
+ class Calendar extends StatelessWidget {
   final CleanCalendarController calendarController;
   final List<Holiday> holidays;
   final DateTime? firstSelectedDate;
@@ -33,8 +35,8 @@ class Calendar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ⭐️ Removed MediaQuery height calculation
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
 
     Widget buildDayWidget(BuildContext context, DayValues dayValues) {
       final date = dayValues.day;
@@ -54,8 +56,8 @@ class Calendar extends StatelessWidget {
         if (isStart || isEnd || isBetween) {
           if (!h.isReviewed) {
             backgroundColor = (isStart || isEnd)
-                ? Theme.of(context).colorScheme.primary
-                : Theme.of(context).colorScheme.primary.withOpacity(0.32);
+                ? theme.colorScheme.primary
+                : theme.colorScheme.primary.withOpacity(0.32);
             textColor = (isStart || isEnd) ? Colors.white : (isDarkMode ? Colors.white : Colors.black87);
           } else if (h.isApproved) {
             backgroundColor = (isStart || isEnd) ? Colors.green.shade600 : Colors.green.shade300;
@@ -74,7 +76,7 @@ class Calendar extends StatelessWidget {
       }
 
       if (firstSelectedDate != null) {
-        final primary = Theme.of(context).colorScheme.primary;
+        final primary = theme.colorScheme.primary;
         final primaryLight = primary.withOpacity(0.35);
 
         if (secondSelectedDate != null && _isWithinSelectedRange(date)) {
@@ -90,76 +92,69 @@ class Calendar extends StatelessWidget {
             right: date == secondSelectedDate ? const Radius.circular(12) : Radius.zero,
           );
         } else if (secondSelectedDate == null && date == firstSelectedDate) {
-          backgroundColor = Theme.of(context).colorScheme.primary;
+          backgroundColor = theme.colorScheme.primary;
           textColor = Colors.white;
           borderRadius = BorderRadius.circular(12);
         }
       }
 
-      return Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: backgroundColor,
-              borderRadius: borderRadius,
+      // ⭐️ iOS Style: Border on top of every cell to create horizontal lines
+      return Container(
+        decoration: BoxDecoration(
+          color: backgroundColor, // Background color for selection
+          borderRadius: borderRadius,
+          border: Border(
+            top: BorderSide(
+              color: isDarkMode ? Colors.white10 : Colors.grey.shade200, // Faint line
+              width: 1,
             ),
-            alignment: Alignment.center,
-            child: Text(
+          ),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Day Number
+            Text(
               '${date.day}',
               style: TextStyle(
                 color: isPast ? textColor.withOpacity(0.5) : textColor,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w400, // Lighter font weight like iOS
+                fontSize: 18,
               ),
             ),
-          ),
-          if (isToday)
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                shape: BoxShape.circle,
+            if (isToday)
+              Container(
+                margin: const EdgeInsets.only(top: 26), // Small dot below number
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: isPast ? theme.colorScheme.primary.withOpacity(0.5) : theme.colorScheme.primary,
+                  shape: BoxShape.circle,
+                ),
               ),
-            ),
-          if (isToday)
-            Text(
-              '${date.day}',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-        ],
+          ],
+        ),
       );
     }
 
     return Container(
       width: double.infinity,
-      // ⭐️ FIX: No fixed height. It expands in the parent.
-      margin: const EdgeInsets.symmetric(horizontal: 16), // Optional margin for card look
-      decoration: BoxDecoration(
-        color: isDarkMode ? const Color(0xFF1E1E1E) : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)), // Only round top for "sheet" look
-        boxShadow: [
-          BoxShadow(
-            color: isDarkMode ? Colors.black.withOpacity(0.5) : Colors.grey.withOpacity(0.2),
-            blurRadius: 10,
-            spreadRadius: 2,
-            offset: const Offset(0, -2), // Shadow pointing up slightly
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        child: ScrollableCleanCalendar(
-          calendarController: calendarController,
-          layout: Layout.BEAUTY,
-          calendarCrossAxisSpacing: 0,
-          calendarMainAxisSpacing: 4,
-          padding: const EdgeInsets.fromLTRB(8, 12, 8, 120), // Bottom padding for content below
-          dayBuilder: buildDayWidget,
-        ),
+      // Removed margin to let it touch edges (iOS style)
+      color: isDarkMode ? const Color(0xFF1E1E1E) : Colors.white,
+      child: ScrollableCleanCalendar(
+        calendarController: calendarController,
+        layout: Layout.DEFAULT,
+        calendarCrossAxisSpacing: 0,
+        calendarMainAxisSpacing: 0,
+        // Remove left/right padding inside the calendar
+        padding: const EdgeInsets.fromLTRB(0, 0, 0, 120),
+        showWeekdays: false,
+        
+        // ⭐️ IMPORTANT: This ensures the lines span full width
+        // Some packages might add default padding, so we might need to check that.
+        // Usually, 0 padding on parent works.
+        
+        dayBuilder: buildDayWidget,
       ),
     );
   }

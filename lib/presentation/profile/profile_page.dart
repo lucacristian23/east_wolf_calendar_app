@@ -1,4 +1,3 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
@@ -63,10 +62,19 @@ class _ProfilePageState extends State<ProfilePage> {
       await FirebaseAuth.instance.signOut();
       context.read<LoginCubit>().logout();
       if (mounted) context.goNamed('login');
-      if (mounted) showInstantSnackBar(context, 'Logged out successfully.', backgroundColor: Colors.purple);
+      if (mounted)
+        showInstantSnackBar(
+          context,
+          'Logged out successfully.',
+          backgroundColor: Colors.purple,
+        );
     } catch (e) {
       if (mounted) {
-        showInstantSnackBar(context, 'Logout failed: $e', backgroundColor: Colors.red);
+        showInstantSnackBar(
+          context,
+          'Logout failed: $e',
+          backgroundColor: Colors.red,
+        );
       }
     }
   }
@@ -91,53 +99,77 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         actions: [
           // ⭐️ Exact Theme Toggle from CalendarPage
-          Padding(
-            padding: const EdgeInsets.only(right: 8.0), // Reduced slightly since we have another icon next to it
-            child: Container(
-              decoration: BoxDecoration(
-                color: isDarkMode
-                    ? Colors.white.withOpacity(0.1)
-                    : Colors.grey.withOpacity(0.1),
-                shape: BoxShape.circle,
+         Padding(
+  padding: const EdgeInsets.only(right: 16.0),
+  child: Container(
+    width: 32,
+    height: 32,
+    decoration: BoxDecoration(
+      color: isDarkMode
+          ? Colors.white.withOpacity(0.1)
+          : Colors.grey.withOpacity(0.1),
+      shape: BoxShape.circle,
+    ),
+    alignment: Alignment.center,
+    child: IconButton(
+      constraints: const BoxConstraints(),
+      iconSize: 16,
+      padding: EdgeInsets.zero,
+      splashRadius: 18,
+      icon: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 400),
+        transitionBuilder: (child, animation) {
+          return RotationTransition(
+            turns: animation,
+            child: FadeTransition(opacity: animation, child: child),
+          );
+        },
+        child: isDarkMode
+            ? const Icon(
+                Icons.light_mode_rounded,
+                key: ValueKey('moonIcon'),
+                color: Colors.yellow,
+              )
+            : const Icon(
+                Icons.dark_mode_rounded,
+                key: ValueKey('sun'),
+                color: Colors.indigo,
               ),
-              child: IconButton(
-                iconSize: 28,
-                padding: const EdgeInsets.all(8),
-                icon: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 400),
-                  transitionBuilder: (child, animation) {
-                    return RotationTransition(
-                      turns: animation,
-                      child: FadeTransition(opacity: animation, child: child),
-                    );
-                  },
-                  child: isDarkMode
-                      ? const Icon(
-                          Icons.light_mode_rounded,
-                          key: ValueKey('moonIcon'),
-                          color: Colors.yellow,
-                        )
-                      : const Icon(
-                          Icons.dark_mode_rounded,
-                          key: ValueKey('sun'),
-                          color: Colors.indigo,
-                        ),
-                ),
-                onPressed: () {
-                  context.read<ThemeCubit>().toggleTheme();
-                },
-              ),
-            ),
-          ),
-          
-          IconButton(
-            icon: const Icon(
-              Icons.logout,
-              size: 24,
-            ),
-            tooltip: 'Logout',
-            onPressed: () => _confirmLogout(context),
-          ),
+      ),
+      onPressed: () {
+        context.read<ThemeCubit>().toggleTheme();
+      },
+    ),
+  ),
+),
+
+
+         Padding(
+  padding: const EdgeInsets.only(right: 8.0),
+  child: Container(
+    width: 32,
+    height: 32,
+    decoration: BoxDecoration(
+      color: isDarkMode
+          ? Colors.white.withOpacity(0.1)
+          : Colors.grey.withOpacity(0.1),
+      shape: BoxShape.circle,
+    ),
+    alignment: Alignment.center,
+    child: IconButton(
+      constraints: const BoxConstraints(),
+      iconSize: 16,
+      padding: EdgeInsets.zero,
+      splashRadius: 18,
+      icon: Icon(
+        Icons.logout,
+        color: isDarkMode ? Colors.redAccent : Colors.red,
+      ),
+      tooltip: 'Logout',
+      onPressed: () => _confirmLogout(context),
+    ),
+  ),
+),
           const SizedBox(width: 8),
         ],
       ),
@@ -175,14 +207,16 @@ class _ProfilePageState extends State<ProfilePage> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: theme.colorScheme.primary.withOpacity(0.5),
+                                color: theme.colorScheme.primary.withOpacity(
+                                  0.5,
+                                ),
                                 width: 2,
                               ),
                             ),
                             child: CircleAvatar(
                               radius: 50,
-                              backgroundColor:
-                                  theme.colorScheme.primary.withOpacity(0.1),
+                              backgroundColor: theme.colorScheme.primary
+                                  .withOpacity(0.1),
                               backgroundImage: avatarUrl != null
                                   ? NetworkImage(avatarUrl)
                                   : null,
