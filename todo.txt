@@ -76,7 +76,7 @@ logged in sa se faca false
 // office bottom sheet modal arata bine, inspirat asa si in celelalte locuri ✅
 // rezolvat scroll de ora ios sa nu mai aiba buton de cancel si eventual butonul de save sa fie jos si sa fie peste nav bar ✅ 
 // remove back button profile ✅ 
-//refactor days off card si maybe toata pagina\
+//refactor days off card si maybe toata pagina\ ✅
 //capitalized titlu, nu upper case ✅
 // schimbare titlu din office schedule la attendecy sau ceva de genul ✅
 // salveaza preferintele de tema in memoria telefonului

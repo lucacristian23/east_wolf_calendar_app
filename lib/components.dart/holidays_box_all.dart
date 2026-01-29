@@ -15,31 +15,8 @@ class AllHolidaysBox extends StatefulWidget {
 }
 
 class _AllHolidaysBoxState extends State<AllHolidaysBox> {
-  /// Determine the color of a holiday card based on its status
-  Color _getHolidayCardColor(Holiday holiday) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-
-    // 1. PENDING (Blue/Indigo)
-    if (!holiday.isReviewed) {
-      return isDarkMode
-          ? const Color(0xFF283593) // Deep Indigo (Dark Mode)
-          : const Color.fromARGB(255, 183, 204, 229); // Soft Crisp Blue (Light Mode)
-    }
-
-    // 2. APPROVED (Green/Teal)
-    if (holiday.isApproved) {
-      return isDarkMode
-          ? const Color(0xFF00695C) // Rich Teal (Dark Mode)
-          : const Color.fromARGB(255, 159, 229, 176); // Soft Mint Green (Light Mode)
-    }
-
-    // 3. REJECTED (Red/Ruby)
-    return isDarkMode
-        ? const Color(0xFF880E4F) // Deep Ruby/Burgundy (Dark Mode)
-        : const Color.fromARGB(255, 244, 165, 165); // Soft Rose (Light Mode)
-  }
-
-  // ✅ Corrected Function: Calls the Cubit to handle Logic + DB
+  
+  // ✅ Function to delete holiday
   Future<void> deleteHoliday(Holiday holiday) async {
     try {
       // 1. Validation: Prevent deleting approved holidays
@@ -53,8 +30,6 @@ class _AllHolidaysBoxState extends State<AllHolidaysBox> {
       }
 
       // 2. Call the correct Cubit
-      // We simply await the function. If it fails, it should throw an exception
-      // which will be caught by the catch block below.
       if (widget.isFuture) {
         await context.read<DataCubit>().removeHoliday(holiday);
       } else {
@@ -85,36 +60,34 @@ class _AllHolidaysBoxState extends State<AllHolidaysBox> {
           : context.read<PastDataCubit>(),
       builder: (context, List<Holiday> holidays) {
         if (holidays.isEmpty) {
-          return const Center(child: Text("No holidays found."));
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Center(
+              child: Text(
+                "No holidays found.",
+                style: TextStyle(
+                  color: Theme.of(context).brightness == Brightness.dark 
+                      ? Colors.white54 
+                      : Colors.grey,
+                ),
+              ),
+            ),
+          );
         }
 
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF2A1635) // Dark Mode Purple Box
-                : Colors.grey[100],       // Light Mode Grey Box
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black12,
-                blurRadius: 4,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
+          // Removed background color and decoration. 
+          // The cards now "float" on the page background.
+          padding: const EdgeInsets.symmetric(horizontal: 4), 
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: holidays.map((h) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: HolidayCard(
-                  holiday: h,
-                  onDelete: deleteHoliday, // Pass the corrected function
-                  backgroundColor: _getHolidayCardColor(h),
-                  isFuture: widget.isFuture,
-                ),
+              return HolidayCard(
+                holiday: h,
+                onDelete: deleteHoliday,
+                isFuture: widget.isFuture,
+                // backgroundColor: removed, HolidayCard handles it internally now
               );
             }).toList(),
           ),

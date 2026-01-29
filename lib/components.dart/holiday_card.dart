@@ -1,7 +1,6 @@
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/models.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
-import 'package:east_wolf_calendar_app/utils/functions/getTotalDays/get_total_days.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,165 +10,333 @@ import 'package:intl/intl.dart';
 
 
 
-class HolidayCard extends StatelessWidget {
+class HolidayCard extends StatefulWidget {
   final Holiday holiday;
   final void Function(Holiday) onDelete;
-  final Color backgroundColor;
   final bool isFuture;
 
   const HolidayCard({
     super.key,
     required this.holiday,
     required this.onDelete,
-    required this.backgroundColor,
     this.isFuture = true,
   });
 
-  void _showEditHolidayModal(BuildContext context, Holiday holiday) {
+  @override
+  State<HolidayCard> createState() => _HolidayCardState();
+}
+
+class _HolidayCardState extends State<HolidayCard> {
+  bool _isExpanded = false;
+
+  void _showEditHolidayModal(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      useRootNavigator: true, // Ensures it covers the bottom nav
-      builder: (context) => _EditHolidaySheet(holiday: holiday),
+      useRootNavigator: true,
+      builder: (context) => _EditHolidaySheet(holiday: widget.holiday),
     );
+  }
+
+  void _toggleActions() {
+    if (!widget.isFuture) return; 
+    setState(() {
+      _isExpanded = !_isExpanded;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final startStr =
-        '${holiday.startDate.day}/${holiday.startDate.month}/${holiday.startDate.year}';
-    final endStr =
-        '${holiday.endDate.day}/${holiday.endDate.month}/${holiday.endDate.year}';
-
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
-    final cardContent = ClipRRect(
-      borderRadius: const BorderRadius.only(
-        topLeft: Radius.circular(8),
-        bottomLeft: Radius.circular(8),
-      ),
-      child: Container(
-        width: double.infinity,
-        height: 60,
-        color: backgroundColor,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Start',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Color.fromARGB(137, 252, 252, 252),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  startStr,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: isDarkMode
-                        ? const Color.fromARGB(255, 238, 234, 234)
-                        : const Color.fromARGB(255, 0, 0, 0),
-                  ),
-                ),
-              ],
-            ),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                const Text(
-                  'Off',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Color.fromARGB(137, 252, 252, 252),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  endStr,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: isDarkMode
-                        ? const Color.fromARGB(255, 238, 234, 234)
-                        : const Color.fromARGB(255, 0, 0, 0),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+    // --- 1. STATUS LOGIC ---
+    String statusText;
+    Color statusColor;
+    IconData statusIcon;
+
+    if (widget.holiday.isReviewed) {
+      if (widget.holiday.isApproved) {
+        statusText = "APPROVED";
+        statusColor = const Color(0xFF00C853);
+        statusIcon = Icons.check_circle_rounded;
+      } else {
+        statusText = "REJECTED";
+        statusColor = const Color(0xFFD50000);
+        statusIcon = Icons.cancel_rounded;
+      }
+    } else {
+      statusText = "PENDING REVIEW";
+      statusColor = const Color(0xFFFFAB00);
+      statusIcon = Icons.hourglass_top_rounded;
+    }
+
+    final cardBackground = isDarkMode ? const Color(0xFF1E1E22) : Colors.white;
+
+    // Handle (The little grey bar)
+    final Widget dragHandle = Container(
+      width: 36,
+      height: 4,
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.4),
+        borderRadius: BorderRadius.circular(2),
       ),
     );
 
-    if (!isFuture) {
-      return cardContent;
-    }
-
-    return Slidable(
-      key: ValueKey(holiday.id),
-      endActionPane: ActionPane(
-        motion: const DrawerMotion(),
-        extentRatio: 0.4,
-        children: [
-          SlidableAction(
-            onPressed: (_) => _showEditHolidayModal(context, holiday),
-            backgroundColor: const Color(0xFFE9881F),
-            foregroundColor: Colors.white,
-            icon: Icons.edit,
-          ),
-          SlidableAction(
-            onPressed: (_) async {
-              final confirmed = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Delete Time'),
-                  content: const Text(
-                    'Are you sure you want to delete those days off?',
-                    textAlign: TextAlign.center,
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      child: const Text('Go Back'),
-                    ),
-                    ElevatedButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                        foregroundColor: Colors.white,
-                      ),
-                      child: const Text('Yes'),
-                    ),
-                  ],
-                ),
-              );
-
-              if (confirmed == true) {
-                onDelete(holiday);
-              }
-            },
-            backgroundColor: const Color.fromARGB(255, 189, 32, 21),
-            foregroundColor: Colors.white,
-            icon: Icons.delete,
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: cardBackground,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isDarkMode ? 0.3 : 0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: cardContent,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // --- TOP SECTION: DATES ---
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            child: Row(
+              children: [
+                // LEFT SQUARE
+                _DateSquare(
+                  date: widget.holiday.startDate,
+                  isDarkMode: isDarkMode,
+                  label: "START",
+                ),
+
+                // MIDDLE (Arrow)
+                Expanded(
+                  child: Center(
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      color: isDarkMode ? Colors.white12 : Colors.grey[300],
+                      size: 32,
+                    ),
+                  ),
+                ),
+
+                // RIGHT SQUARE
+                _DateSquare(
+                  date: widget.holiday.endDate,
+                  isDarkMode: isDarkMode,
+                  label: "END",
+                ),
+              ],
+            ),
+          ),
+
+          // --- BOTTOM SECTION: EXPANDABLE HUD ---
+          GestureDetector(
+            onTap: _toggleActions,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeInOut,
+              width: double.infinity,
+              height: _isExpanded ? 56 : 36, // Taller when expanded
+              decoration: BoxDecoration(
+                color: _isExpanded ? const Color(0xFF2C2C2E) : statusColor,
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(16),
+                  bottomRight: Radius.circular(16),
+                ),
+              ),
+              child: _isExpanded
+                  ? Row(
+                      children: [
+                        // 1. EDIT BUTTON (Left Half)
+                        Expanded(
+                          child: InkWell(
+                            onTap: () {
+                              _toggleActions();
+                              _showEditHolidayModal(context);
+                            },
+                            child: const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.edit, color: Colors.white, size: 20),
+                                SizedBox(height: 2),
+                                Text(
+                                  "EDIT",
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // 2. CENTER CLOSE HANDLE (Safe zone to close)
+                        GestureDetector(
+                          onTap: _toggleActions,
+                          behavior: HitTestBehavior.opaque,
+                          child: Container(
+                            width: 60, // Wide tap target for closing
+                            height: double.infinity,
+                            alignment: Alignment.center,
+                            child: dragHandle, // The visual handle
+                          ),
+                        ),
+
+                        // 3. DELETE BUTTON (Right Half)
+                        Expanded(
+                          child: InkWell(
+                            onTap: () async {
+                              _toggleActions();
+                              final confirmed = await showDialog<bool>(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: const Text('Delete Time'),
+                                  content: const Text(
+                                    'Are you sure you want to delete those days off?',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.of(context).pop(false),
+                                      child: const Text('Go Back'),
+                                    ),
+                                    ElevatedButton(
+                                      onPressed: () => Navigator.of(context).pop(true),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.red,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      child: const Text('Yes'),
+                                    ),
+                                  ],
+                                ),
+                              );
+
+                              if (confirmed == true) {
+                                widget.onDelete(widget.holiday);
+                              }
+                            },
+                            child: const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.delete, color: Colors.redAccent, size: 20),
+                                SizedBox(height: 2),
+                                Text(
+                                  "DELETE",
+                                  style: TextStyle(
+                                      color: Colors.redAccent,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Status Text & Icon
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(statusIcon, color: Colors.white, size: 16),
+                            const SizedBox(width: 8),
+                            Text(
+                              statusText,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 12,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                          ],
+                        ),
+                        
+                        // Handle hint at bottom (Only if future)
+                        if (widget.isFuture)
+                          Positioned(
+                            bottom: 4,
+                            child: Opacity(
+                              opacity: 0.6,
+                              child: dragHandle, // Reusing the same handle widget
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 // -----------------------------------------------------------------------------
-// INTERNAL EDIT SHEET WIDGET (Handles Logic + UI)
+// HELPER: DATE SQUARE WIDGET
+// -----------------------------------------------------------------------------
+class _DateSquare extends StatelessWidget {
+  final DateTime date;
+  final bool isDarkMode;
+  final String label;
+
+  const _DateSquare({
+    required this.date,
+    required this.isDarkMode,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final squareColor = isDarkMode ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7);
+    
+    return Container(
+      width: 72, 
+      height: 72,
+      decoration: BoxDecoration(
+        color: squareColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDarkMode ? Colors.white10 : Colors.black.withOpacity(0.05),
+          width: 1,
+        )
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            DateFormat('MMM').format(date).toUpperCase(),
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: Colors.redAccent, 
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            DateFormat('d').format(date),
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: isDarkMode ? Colors.white : Colors.black87,
+              height: 1.0,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// INTERNAL EDIT SHEET WIDGET (Unchanged)
 // -----------------------------------------------------------------------------
 class _EditHolidaySheet extends StatefulWidget {
   final Holiday holiday;
@@ -181,7 +348,6 @@ class _EditHolidaySheet extends StatefulWidget {
 }
 
 class _EditHolidaySheetState extends State<_EditHolidaySheet> {
-  // We keep controllers to maintain compatibility with your existing Cubit logic
   late TextEditingController startDayController;
   late TextEditingController startMonthController;
   late TextEditingController startYearController;
@@ -192,12 +358,10 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
   
   late TextEditingController reasonController;
 
-  // State variables for the UI
   late DateTime _startDate;
   late DateTime _endDate;
-  
-  // Helpers for display
   final DateFormat _dateFormat = DateFormat('EEE, MMM d, yyyy');
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -205,7 +369,6 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
     _startDate = widget.holiday.startDate;
     _endDate = widget.holiday.endDate;
 
-    // Initialize controllers with current values
     startDayController = TextEditingController(text: _startDate.day.toString());
     startMonthController = TextEditingController(text: _startDate.month.toString());
     startYearController = TextEditingController(text: _startDate.year.toString());
@@ -229,7 +392,6 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
     super.dispose();
   }
 
-  // ⭐️ Helper: Update Controllers when Date changes
   void _updateControllers(DateTime start, DateTime end) {
     setState(() {
       _startDate = start;
@@ -245,9 +407,7 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
     endYearController.text = end.year.toString();
   }
 
-  // ⭐️ Helper: Show Cupertino Date Picker
   void _pickDate(BuildContext context, {required bool isStart}) {
-    // Dismiss keyboard
     FocusScope.of(context).unfocus();
 
     showCupertinoModalPopup(
@@ -262,7 +422,6 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
               child: CupertinoDatePicker(
                 mode: CupertinoDatePickerMode.date,
                 initialDateTime: isStart ? _startDate : _endDate,
-                // Optional: Constrain dates if needed
                 minimumDate: DateTime(2020), 
                 maximumDate: DateTime(2030),
                 onDateTimeChanged: (val) {
@@ -284,7 +443,6 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
     );
   }
 
-  // ⭐️ Logic Helper from your original code
   int getTotalDays(BuildContext context) {
       final futureHolidays = context.read<DataCubit>().state;
       final pastHolidays = context.read<PastDataCubit>().state;
@@ -312,7 +470,6 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
         left: 20, 
         right: 20, 
         top: 12, 
-        // Dynamic bottom padding for keyboard
         bottom: bottomPadding + 40 
       ),
       decoration: BoxDecoration(
@@ -331,7 +488,6 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Handle
             Center(
               child: Container(
                 width: 40,
@@ -350,7 +506,7 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
             ),
             const SizedBox(height: 20),
 
-            // Start Date Input (Clickable)
+            // Start Date Input
             Text('Start Date', style: TextStyle(fontWeight: FontWeight.w600, color: textColor.withOpacity(0.7))),
             const SizedBox(height: 8),
             GestureDetector(
@@ -375,7 +531,7 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
             ),
             const SizedBox(height: 16),
 
-            // End Date Input (Clickable)
+            // End Date Input
             Text('End Date', style: TextStyle(fontWeight: FontWeight.w600, color: textColor.withOpacity(0.7))),
             const SizedBox(height: 8),
             GestureDetector(
@@ -429,9 +585,9 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   elevation: 0,
                 ),
-                onPressed: () async {
-                  // --- VALIDATION LOGIC ---
+                onPressed: _isLoading ? null : () async {
                   if (_startDate.isAfter(_endDate)) {
+                    Navigator.pop(context);
                     showInstantSnackBar(context, 'Start date cannot be after end date.', backgroundColor: Colors.yellow);
                     return;
                   }
@@ -440,12 +596,12 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
                   final todayZero = DateTime(today.year, today.month, today.day);
                   
                   if (_startDate.isBefore(todayZero)) {
+                    Navigator.pop(context);
                     showInstantSnackBar(context, 'Start date cannot be in the past.', backgroundColor: Colors.yellow);
                     return;
                   }
 
                   int oldDuration = 0;
-                  // If existing holiday wasn't rejected, count its old duration to subtract
                   if (!(widget.holiday.isReviewed && !widget.holiday.isApproved)) {
                     oldDuration = widget.holiday.endDate.difference(widget.holiday.startDate).inDays + 1;
                   }
@@ -456,15 +612,16 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
                   final int newDuration = _endDate.difference(_startDate).inDays + 1;
 
                   if (newDuration > availableDays) {
+                    Navigator.pop(context);
                     showInstantSnackBar(context, 'Limit exceeded. You have $availableDays days available.', backgroundColor: Colors.yellow);
                     return;
                   }
 
-                  // --- SAVE LOGIC ---
+                  setState(() => _isLoading = true);
+                  
                   try {
                     final pastHolidays = context.read<PastDataCubit>().state;
                     
-                    // Call your existing Cubit logic (it expects controllers, which we maintained)
                     final error = await context.read<DataCubit>().editHoliday(
                           originalHoliday: widget.holiday,
                           startDayController: startDayController,
@@ -478,8 +635,9 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
                         );
 
                     if (context.mounted) {
+                      Navigator.pop(context);
+                      
                       if (error == null) {
-                        Navigator.pop(context); // Close sheet
                         showInstantSnackBar(context, 'Holiday updated successfully!', backgroundColor: Colors.green);
                       } else {
                         showInstantSnackBar(context, 'Error: $error', backgroundColor: Colors.red);
@@ -487,16 +645,17 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
                     }
                   } catch (e) {
                     if (context.mounted) {
+                      Navigator.pop(context);
                       showInstantSnackBar(context, 'Failed to update holiday: $e', backgroundColor: Colors.red);
                     }
                   }
                 },
-                child: const Text('Save Changes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                child: _isLoading 
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Text('Save Changes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
             ),
             const SizedBox(height: 12),
-            
-            // Cancel Button
             Center(
               child: TextButton(
                 onPressed: () => Navigator.pop(context),

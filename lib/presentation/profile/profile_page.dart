@@ -14,6 +14,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
@@ -94,7 +95,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
 
     if (result == true && mounted) {
-      showInstantSnackBar(context, 'Profile updated successfully!', backgroundColor: Colors.green);
+        showInstantSnackBar(context, 'Profile updated successfully!', backgroundColor: Colors.green);
     }
   }
 
@@ -146,11 +147,6 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
-
-    final boxBackgroundColor = isDarkMode
-        ? const Color(0xFF2A1635)
-        : const Color(0xFFF3E5F5);
-
     final currentUser = FirebaseAuth.instance.currentUser;
 
     return Scaffold(
@@ -353,29 +349,18 @@ class _ProfilePageState extends State<ProfilePage> {
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceEvenly,
-                                    children: [
-                                      StatBubble(
-                                        color: Colors.red,
-                                        number: daysTook,
-                                        label: 'Days Took',
-                                      ),
-                                      StatBubble(
-                                        color: Colors.blue,
-                                        number: daysLeft,
-                                        label: 'Days Left',
-                                      ),
-                                    ],
+                                  // ⭐️ NEW STAT HUD BAR
+                                  StatHudBar(
+                                    daysTook: daysTook,
+                                    daysLeft: daysLeft,
                                   ),
-                                  const SizedBox(height: 20),
+                                  
+                                  const SizedBox(height: 30),
 
                                   HolidaysBox(
                                     title: 'Future Days Off',
                                     data: futureHolidays,
                                     routeName: allFutureDaysRouteName,
-                                    backgroundColorCard: boxBackgroundColor,
                                   ),
 
                                   const SizedBox(height: 20),
@@ -384,7 +369,9 @@ class _ProfilePageState extends State<ProfilePage> {
                                     Center(
                                       child: Text(
                                         'No past holidays booked.',
-                                        style: theme.textTheme.bodyMedium,
+                                        style: theme.textTheme.bodyMedium?.copyWith(
+                                          color: Colors.grey
+                                        ),
                                       ),
                                     )
                                   else
@@ -392,7 +379,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                       title: 'Past Days Off',
                                       data: pastHolidays,
                                       routeName: allPastDaysRouteName,
-                                      backgroundColorCard: boxBackgroundColor,
+                                      isFuture: false,
                                     ),
                                 ],
                               );
@@ -417,6 +404,146 @@ class _ProfilePageState extends State<ProfilePage> {
         if (h.isReviewed && !h.isApproved) return sum;
         return sum + h.endDate.difference(h.startDate).inDays + 1;
       });
+  }
+}
+
+// -----------------------------------------------------------------------------
+// NEW: STATS HUD BAR (Tekken Style)
+// -----------------------------------------------------------------------------
+class StatHudBar extends StatelessWidget {
+  final int daysTook;
+  final int daysLeft;
+  final int totalDays;
+
+  const StatHudBar({
+    super.key,
+    required this.daysTook,
+    required this.daysLeft,
+    this.totalDays = 21,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+    
+    final cardBackground = isDarkMode ? const Color(0xFF1E1E22) : Colors.white;
+    final textColor = isDarkMode ? Colors.white : Colors.black87;
+    final subTextColor = isDarkMode ? Colors.white54 : Colors.grey;
+
+    // Calculate percentage for the bar (Days Left / Total)
+    final double percent = (daysLeft / totalDays).clamp(0.0, 1.0);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: BoxDecoration(
+        color: cardBackground,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isDarkMode ? 0.3 : 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // 1. LABELS & NUMBERS
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // LEFT: TAKEN
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "USED",
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: subTextColor,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    "$daysTook",
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      color: textColor,
+                      height: 1.0,
+                    ),
+                  ),
+                ],
+              ),
+
+              // RIGHT: LEFT
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    "REMAINING",
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: subTextColor,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    "$daysLeft",
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      color: theme.primaryColor, // Purple to indicate 'Health'
+                      height: 1.0,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          
+          const SizedBox(height: 16),
+
+          // 2. THE "HEALTH BAR"
+          Container(
+            height: 12,
+            width: double.infinity,
+            clipBehavior: Clip.hardEdge,
+            decoration: BoxDecoration(
+              color: isDarkMode ? const Color(0xFF2C2C2E) : Colors.grey[200],
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Stack(
+              children: [
+                // The Fill
+                FractionallySizedBox(
+                  widthFactor: percent,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: theme.primaryColor,
+                      borderRadius: BorderRadius.circular(6),
+                      boxShadow: [
+                        BoxShadow(
+                          color: theme.primaryColor.withOpacity(0.5),
+                          blurRadius: 6,
+                          offset: const Offset(0, 0),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -474,9 +601,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     super.dispose();
   }
 
-  // ⭐️ iOS STYLE DATE PICKER
   void _showCupertinoDatePicker(BuildContext context) {
-    FocusScope.of(context).unfocus(); // Close keyboard if open
+    FocusScope.of(context).unfocus();
 
     showCupertinoModalPopup(
       context: context,
@@ -510,9 +636,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     );
   }
 
-  // ⭐️ iOS STYLE GENDER PICKER
   void _showCupertinoGenderPicker(BuildContext context) {
-    FocusScope.of(context).unfocus(); // Close keyboard if open
+    FocusScope.of(context).unfocus();
 
     final int initialIndex = _selectedGender != null 
         ? _genders.indexOf(_selectedGender!) 
@@ -585,11 +710,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
     
-    // ⭐️ Dynamic padding for keyboard
     final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
-      // ⭐️ Apply padding to the container to push content up
       padding: EdgeInsets.only(
         left: 24, 
         right: 24, 
@@ -600,12 +723,11 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
         color: isDarkMode ? const Color(0xFF1C1C1E) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      child: SingleChildScrollView( // ⭐️ Added scroll view to prevent overflow
+      child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Drag Handle
             Center(
               child: Container(
                 width: 40,
@@ -624,11 +746,11 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             ),
             const SizedBox(height: 20),
 
-            // First Name
             TextField(
               controller: _firstController,
               textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next, // Jump to next field
+              textInputAction: TextInputAction.next,
+              autofocus: true,
               decoration: InputDecoration(
                 labelText: "First Name",
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -637,7 +759,6 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Last Name
             TextField(
               controller: _lastController,
               textCapitalization: TextCapitalization.words,
@@ -650,10 +771,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Gender (Read-only -> iOS Picker)
             TextField(
               controller: _genderController,
-              readOnly: true, // ⭐️ Important: Keeps keyboard closed for this field
+              readOnly: true,
               onTap: () => _showCupertinoGenderPicker(context),
               decoration: InputDecoration(
                 labelText: "Gender",
@@ -664,10 +784,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Birthday (Read-only -> iOS Picker)
             TextField(
               controller: _birthdayController,
-              readOnly: true, // ⭐️ Important: Keeps keyboard closed for this field
+              readOnly: true,
               onTap: () => _showCupertinoDatePicker(context),
               decoration: InputDecoration(
                 labelText: "Birthday",
@@ -678,7 +797,6 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             ),
             const SizedBox(height: 24),
 
-            // Save Button
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
