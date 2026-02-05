@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:east_wolf_calendar_app/app/routing/routes.dart';
+import 'package:east_wolf_calendar_app/presentation/admin%20root%20page/admin_root_page.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/bottom%20nav%20bar/bottomnavbar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -13,11 +15,12 @@ import 'package:east_wolf_calendar_app/presentation/presentation.dart';
 
 GoRouter appRouter(BuildContext context) {
   
+  // Helper for custom fade transitions
   Page<dynamic> buildFadeTransition(BuildContext context, GoRouterState state, Widget child) {
     return CustomTransitionPage(
       key: state.pageKey,
       child: child,
-      transitionDuration: const Duration(milliseconds: 200), // Snappy fade
+      transitionDuration: const Duration(milliseconds: 200),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         return FadeTransition(
           opacity: CurveTween(curve: Curves.easeInOut).animate(animation),
@@ -38,7 +41,7 @@ GoRouter appRouter(BuildContext context) {
       final isLoggedIn = user != null;
 
       final isLoggingIn = state.matchedLocation == '/';
-      final isRegistering = state.matchedLocation == '/registration';
+      final isRegistering = state.matchedLocation == registrationRoutePath;
       final isPublicRoute = isLoggingIn || isRegistering;
 
       // 1. User is NOT Logged In
@@ -54,7 +57,8 @@ GoRouter appRouter(BuildContext context) {
         return '/';
       }
 
-      // 3. Fetch User Data (Note: In production, consider caching this in a provider/bloc)
+      // 3. Fetch User Data
+      // ⚠️ Optimization Tip: In production, consider fetching this once via a Provider/Cubit
       final userDoc = await FirebaseFirestore.instance
           .collection("users")
           .doc(user.uid)
@@ -66,25 +70,26 @@ GoRouter appRouter(BuildContext context) {
 
       // 4. Check if the User is Admin
       if (role == "admin") {
-        if (state.matchedLocation == '/admin') return null;
-        return '/admin';
+        // If already at admin root (or sub-routes if you add them later), stay there
+        if (state.matchedLocation.startsWith(adminRoutePath)) return null;
+        return adminRoutePath;
       }
 
-      // 5. Check Profile Completion
-      final isOnCompletionPage = state.matchedLocation == '/profileCompletation';
+      // 5. Check Profile Completion (For standard users)
+      final isOnCompletionPage = state.matchedLocation == profileCompletationPath;
 
       if (!profileCompleted) {
         if (isOnCompletionPage) return null;
-        return '/profileCompletation';
+        return profileCompletationPath;
       }
 
       if (isOnCompletionPage && profileCompleted) {
-        return '/calendar';
+        return calendarRoutePath;
       }
 
-      // 6. Default User Redirection
+      // 6. Default User Redirection from login
       if (isPublicRoute) {
-        return '/calendar';
+        return calendarRoutePath;
       }
 
       return null;
@@ -97,33 +102,36 @@ GoRouter appRouter(BuildContext context) {
         builder: (context, state) => const LoginPage(),
       ),
       GoRoute(
-        path: '/registration',
-        name: 'registration',
+        path: registrationRoutePath,
+        name: registrationRouteName,
         builder: (context, state) => const RegisterPage(),
       ),
       GoRoute(
-        path: '/profileCompletation',
-        name: 'profileCompletation',
+        path: profileCompletationPath,
+        name: profileCompletationName,
         builder: (context, state) => const ProfileCompletationPage(),
       ),
+
+      // --- ADMIN ROUTE (Has its own internal Bottom Nav via AdminRootPage) ---
       GoRoute(
-        path: '/admin',
-        name: 'adminDashboard',
-        builder: (context, state) => const AdminDashboardPage(),
+        path: adminRoutePath,
+        name: adminRouteName,
+        builder: (context, state) => const AdminRootPage(), 
       ),
-      // Secondary pages that should "cover" the bottom bar (Standard iOS behavior)
+
+      // --- SECONDARY PAGES (Cover Bottom Nav) ---
       GoRoute(
-        path: '/allFutureDays',
-        name: 'allFutureDays',
+        path: allFutureDaysRoutePath,
+        name: allFutureDaysRouteName,
         builder: (context, state) => const AllFutureDaysPage(),
       ),
       GoRoute(
-        path: '/allPastDays',
-        name: 'allPastDays',
+        path: allPastDaysRoutePath,
+        name: allPastDaysRouteName,
         builder: (context, state) => const AllPastDaysPage(),
       ),
 
-      // ---  THE SHELL ROUTE (Holds the Bottom Nav) ---
+      // --- USER SHELL ROUTE (Holds the User Bottom Nav) ---
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           // Pass the navigationShell to our wrapper widget
@@ -134,8 +142,8 @@ GoRouter appRouter(BuildContext context) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/calendar',
-                name: 'calendar',
+                path: calendarRoutePath,
+                name: calendarRouteName,
                 pageBuilder: (context, state) => buildFadeTransition(
                   context, 
                   state, 
@@ -149,12 +157,13 @@ GoRouter appRouter(BuildContext context) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/officePresence',
-                name: 'officePresence',
+                path: officePresencePath,
+                name: officePresenceName,
                 pageBuilder: (context, state) => buildFadeTransition(
                   context, 
                   state, 
-                  const OfficePresencePage()
+                  // ⭐️ Standard User (isAdmin = false by default)
+                  const OfficePresencePage() 
                 ),
               ),
             ],
@@ -164,8 +173,8 @@ GoRouter appRouter(BuildContext context) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/profile',
-                name: 'profile',
+                path: profileRoutePath,
+                name: profileRouteName,
                 pageBuilder: (context, state) => buildFadeTransition(
                   context, 
                   state, 
@@ -181,8 +190,7 @@ GoRouter appRouter(BuildContext context) {
 }
 
 // ---------------------------------------------------------
-//
-// This connects the StatefulNavigationShell to your Custom BottomNavBar
+// WRAPPER: Connects Shell to User BottomNavBar
 // ---------------------------------------------------------
 class MainAppWrapper extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
@@ -192,11 +200,11 @@ class MainAppWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      
+      // Use extendBody so content flows behind the floating nav bar
+      extendBody: true, 
       body: Stack(
         children: [
           // LAYER 1: The Page Content
-          // This now extends to the very bottom of the screen!
           navigationShell,
 
           // LAYER 2: The Floating HUD
@@ -212,6 +220,12 @@ class MainAppWrapper extends StatelessWidget {
                   initialLocation: index == navigationShell.currentIndex,
                 );
               },
+              // ⭐️ User-Specific Navigation Items
+              items: const [
+                NavBarItemData(icon: Icons.calendar_today_rounded, label: 'Calendar'),
+                NavBarItemData(icon: Icons.business_rounded, label: 'Office'),
+                NavBarItemData(icon: Icons.person_rounded, label: 'Profile'),
+              ],
             ),
           ),
         ],
@@ -219,6 +233,7 @@ class MainAppWrapper extends StatelessWidget {
     );
   }
 }
+
 // ---------------------------------------------------------
 // REFRESH STREAM HELPER
 // ---------------------------------------------------------
