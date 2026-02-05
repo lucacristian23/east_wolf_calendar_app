@@ -157,6 +157,7 @@ class _ProfilePageState extends State<ProfilePage> {
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
         actions: [
+          // ⭐️ Only Theme Toggle remains here
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
             child: Container(
@@ -194,33 +195,6 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: isDarkMode
-                    ? Colors.white.withOpacity(0.1)
-                    : Colors.grey.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: IconButton(
-                constraints: const BoxConstraints(),
-                iconSize: 16,
-                padding: EdgeInsets.zero,
-                splashRadius: 18,
-                icon: Icon(
-                  Icons.logout,
-                  color: isDarkMode ? Colors.redAccent : Colors.red,
-                ),
-                tooltip: 'Logout',
-                onPressed: () => _confirmLogout(context),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
         ],
       ),
       body: currentUser == null
@@ -230,7 +204,7 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // STREAM BUILDER
+                  // STREAM BUILDER (Avatar & Name)
                   StreamBuilder<DocumentSnapshot>(
                     stream: FirebaseFirestore.instance
                         .collection('users')
@@ -389,6 +363,29 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ],
                   ),
+
+                  const SizedBox(height: 40),
+
+                  // ⭐️ 3. LOGOUT BUTTON (Relocated to bottom)
+                  SizedBox(
+                    width: double.infinity,
+                    child: TextButton.icon(
+                      onPressed: () => _confirmLogout(context),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        backgroundColor: Colors.red.withOpacity(0.1),
+                        foregroundColor: Colors.redAccent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      icon: const Icon(Icons.logout),
+                      label: const Text(
+                        "Log Out",
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -408,7 +405,7 @@ class _ProfilePageState extends State<ProfilePage> {
 }
 
 // -----------------------------------------------------------------------------
-// NEW: STATS HUD BAR (Tekken Style)
+// NEW: STATS HUD BAR (With "Days" Text)
 // -----------------------------------------------------------------------------
 class StatHudBar extends StatelessWidget {
   final int daysTook;
@@ -431,7 +428,6 @@ class StatHudBar extends StatelessWidget {
     final textColor = isDarkMode ? Colors.white : Colors.black87;
     final subTextColor = isDarkMode ? Colors.white54 : Colors.grey;
 
-    // Calculate percentage for the bar (Days Left / Total)
     final double percent = (daysLeft / totalDays).clamp(0.0, 1.0);
 
     return Container(
@@ -450,16 +446,15 @@ class StatHudBar extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // 1. LABELS & NUMBERS
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // LEFT: TAKEN
+              // LEFT: DAYS USED
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "USED",
+                    "DAYS USED", // ⭐️ Updated Text
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -480,12 +475,12 @@ class StatHudBar extends StatelessWidget {
                 ],
               ),
 
-              // RIGHT: LEFT
+              // RIGHT: DAYS LEFT
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    "REMAINING",
+                    "DAYS LEFT", // ⭐️ Updated Text
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -499,7 +494,7 @@ class StatHudBar extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w900,
-                      color: theme.primaryColor, // Purple to indicate 'Health'
+                      color: theme.primaryColor,
                       height: 1.0,
                     ),
                   ),
@@ -510,7 +505,7 @@ class StatHudBar extends StatelessWidget {
           
           const SizedBox(height: 16),
 
-          // 2. THE "HEALTH BAR"
+          // THE BAR
           Container(
             height: 12,
             width: double.infinity,
@@ -521,7 +516,6 @@ class StatHudBar extends StatelessWidget {
             ),
             child: Stack(
               children: [
-                // The Fill
                 FractionallySizedBox(
                   widthFactor: percent,
                   child: Container(
@@ -602,7 +596,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   }
 
   void _showCupertinoDatePicker(BuildContext context) {
-    FocusScope.of(context).unfocus();
+    FocusScope.of(context).unfocus(); 
 
     showCupertinoModalPopup(
       context: context,
@@ -637,7 +631,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   }
 
   void _showCupertinoGenderPicker(BuildContext context) {
-    FocusScope.of(context).unfocus();
+    FocusScope.of(context).unfocus(); 
 
     final int initialIndex = _selectedGender != null 
         ? _genders.indexOf(_selectedGender!) 
@@ -709,7 +703,6 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
-    
     final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(

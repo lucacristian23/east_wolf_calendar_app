@@ -5,21 +5,23 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'firebase_options.dart';
 import 'bloc/bloc.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // 1. Initialize Firebase
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // Create LoginCubit
-  final loginCubit = LoginCubit();
+  // 2. Initialize SharedPreferences
+  final prefs = await SharedPreferences.getInstance();
 
-  // Initialize cubit synchronously with the current Firebase user
+  // 3. Create & Initialize LoginCubit
+  final loginCubit = LoginCubit();
   loginCubit.setUser(FirebaseAuth.instance.currentUser);
 
-  // Listen for Firebase auth changes
   FirebaseAuth.instance.authStateChanges().listen((firebaseUser) {
     loginCubit.setUser(firebaseUser);
   });
@@ -27,7 +29,8 @@ void main() async {
   runApp(
     MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => ThemeCubit()),
+        // ⭐️ Inject 'prefs' into ThemeCubit here
+        BlocProvider(create: (_) => ThemeCubit(prefs: prefs)),
         BlocProvider<LoginCubit>.value(value: loginCubit),
         BlocProvider<DataCubit>(create: (_) => DataCubit()),
         BlocProvider<PastDataCubit>(create: (_) => PastDataCubit()),
@@ -45,26 +48,27 @@ class MainApp extends StatefulWidget {
 }
 
 class _MainAppState extends State<MainApp> {
-  //  1. Hold the router instance so it persists across rebuilds
   late final GoRouter _router;
 
   @override
   void initState() {
     super.initState();
-    //  2. Initialize it ONLY ONCE here
+    // Initialize router once
     _router = appRouter(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ThemeCubit, bool>(
-      builder: (context, isDarkMode) {
+    // ⭐️ Updated Builder: Listens for ThemeData, not bool
+    return BlocBuilder<ThemeCubit, ThemeData>(
+      builder: (context, theme) {
         return MaterialApp.router(
           debugShowCheckedModeBanner: false,
           routerConfig: _router,
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          
+          // ⭐️ The 'theme' variable now holds the correct Light/Dark data
+          // directly from the Cubit, so we assign it here.
+          theme: theme, 
         );
       },
     );
