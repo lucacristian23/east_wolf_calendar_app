@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:east_wolf_calendar_app/bloc/theme_cubit/theme_cubit.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,8 +8,8 @@ import 'package:scrollable_clean_calendar/models/day_values_model.dart';
 import 'package:scrollable_clean_calendar/scrollable_clean_calendar.dart';
 import 'package:scrollable_clean_calendar/utils/enums.dart';
 
-// ⚠️ Update imports as needed for your project structure
-// import 'package:east_wolf_calendar_app/cubits/theme_cubit.dart'; 
+// ⭐️ Theme Cubit Import (Ensure this matches your folder structure)
+import 'package:east_wolf_calendar_app/bloc/theme_cubit/theme_cubit.dart'; 
 
 // -----------------------------------------------------------------------------
 // LOCAL MODEL
@@ -55,7 +54,6 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
   List<AdminHolidayView> _globalHolidays = [];
   
   // 🚀 OPTIMIZATION: Quick lookup map for the calendar cells
-  // Key: DateTime (normalized to midnight), Value: Priority Status (3=Green, 2=Purple, 1=Red)
   Map<DateTime, int> _statusMap = {};
 
   bool _isLoading = true;
@@ -107,16 +105,14 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
       final Map<DateTime, int> newStatusMap = {};
 
       for (var h in holidays) {
-        // Iterate through every day of the holiday range
         DateTime loopDay = h.startDate;
         while (!loopDay.isAfter(h.endDate)) {
           final normalizedDay = DateTime(loopDay.year, loopDay.month, loopDay.day);
           
-          int priority = 1; // Default Rejected/Other
-          if (h.isApproved) priority = 3; // Approved (Highest)
-          else if (!h.isReviewed) priority = 2; // Pending (Middle)
+          int priority = 1; 
+          if (h.isApproved) priority = 3; 
+          else if (!h.isReviewed) priority = 2; 
 
-          // If this day already has a status, keep the higher priority
           if (newStatusMap.containsKey(normalizedDay)) {
             final existing = newStatusMap[normalizedDay]!;
             if (priority > existing) {
@@ -164,7 +160,6 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
   }
 
   void _showWhoIsAway(DateTime date) {
-    // Pass raw data; sheet filters instantly (synchronous)
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -239,6 +234,7 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
                     : const Icon(Icons.dark_mode_rounded, key: ValueKey('sun'), color: Colors.indigo),
               ),
               onPressed: () {
+                // ⭐️ FIX: Function call is now active
                 context.read<ThemeCubit>().toggleTheme();
               },
             ),
@@ -262,7 +258,7 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
                   ),
                   child: _AdminCalendarWidget(
                     calendarController: _calendarController,
-                    statusMap: _statusMap, // 🚀 O(1) Map
+                    statusMap: _statusMap,
                   ),
                 ),
           ),
@@ -311,8 +307,9 @@ class _AdminCalendarWidget extends StatelessWidget {
       BorderRadius borderRadius = BorderRadius.circular(6);
 
       if (status > 0) {
-        textColor = Colors.white; // Default for status background
+        textColor = Colors.white;
 
+        // 🎨 COLORS: Green / Purple / Red
         Color baseColor;
         if (status == 3) baseColor = Colors.green.shade600; 
         else if (status == 2) baseColor = const Color(0xFF6C25FF); 
@@ -337,9 +334,10 @@ class _AdminCalendarWidget extends StatelessWidget {
         }
       }
 
-      // Determine colors for TODAY state
-      final todayBgColor = isDarkMode ? Colors.white : Colors.black;
-      final todayTextColor = isDarkMode ? Colors.black : Colors.white;
+      // ⭐️ STATIC PURPLE SHADES for "Today"
+      final todayDotColor = isDarkMode 
+          ? const Color(0xFF7C4DFF) // DeepPurpleAccent 200 (Bright for Dark Mode)
+          : const Color(0xFF6200EA); // DeepPurpleAccent 700 (Vibrant for Light Mode)
 
       return Container(
         decoration: BoxDecoration(
@@ -355,13 +353,13 @@ class _AdminCalendarWidget extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // ⭐️ 1. TODAY HIGHLIGHT (Solid Dot)
+             // ⭐️ 1. TODAY HIGHLIGHT (Solid Purple Circle)
             if (isToday)
               Container(
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: todayBgColor,
+                  color: todayDotColor,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -370,12 +368,9 @@ class _AdminCalendarWidget extends StatelessWidget {
             Text(
               '${date.day}',
               style: TextStyle(
-                // Logic: 
-                // - If Today: Use high contrast inverted color (Black on White / White on Black)
-                // - If Status > 0 (Holiday): White text
-                // - Else: Standard text (dimmed if past)
+                // Force White text if Today, otherwise standard logic
                 color: isToday 
-                    ? todayTextColor
+                    ? Colors.white
                     : (status > 0 ? Colors.white : (isPast ? textColor.withOpacity(0.5) : textColor)),
                 fontWeight: isToday ? FontWeight.w900 : FontWeight.w400,
                 fontSize: 18,
@@ -403,7 +398,7 @@ class _AdminCalendarWidget extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// SHEET: "WHO IS AWAY?" (Stateless)
+// SHEET: "WHO IS AWAY?" (Stateless & Synchronous)
 // -----------------------------------------------------------------------------
 class _WhoIsAwaySheet extends StatelessWidget {
   final DateTime date;

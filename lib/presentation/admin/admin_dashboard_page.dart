@@ -10,7 +10,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
 
@@ -24,7 +23,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   // Filtered list to display
   List<HolidayRecord> _filteredHolidays = [];
   
-  // Cache for User Data (Key: UserId, Value: User Data Map)
+  // Cache for User Data
   Map<String, Map<String, dynamic>> _userMap = {};
   
   // List of users filtered by search query
@@ -74,7 +73,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       final usersSnapshot = await FirebaseFirestore.instance.collection('users').get();
       final userMap = {
         for (var doc in usersSnapshot.docs) 
-          doc.id: {...doc.data(), 'uid': doc.id} // Include uid in map
+          doc.id: {...doc.data(), 'uid': doc.id} 
       };
 
       // 2. Fetch Holidays
@@ -86,7 +85,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       if (mounted) {
         setState(() {
           _userMap = userMap;
-          _filteredUsers = userMap.values.toList(); // Init user list
+          _filteredUsers = userMap.values.toList(); 
           _allHolidays = holidays;
           _applyFilters();
           _isLoading = false;
@@ -128,7 +127,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       _selectedUserId = userId;
       _searchController.text = displayName;
       _isUserSearchActive = false;
-      _searchFocusNode.unfocus(); // Close keyboard and list
+      _searchFocusNode.unfocus(); 
       _applyFilters();
     });
   }
@@ -137,13 +136,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     setState(() {
       _searchController.clear();
       _selectedUserId = null;
-      _filterUsers(''); // Reset user list
-      _applyFilters(); // Show all holidays
+      _filterUsers(''); 
+      _applyFilters(); 
       
-      // Keep focus if we just cleared text, or unFocus if done?
-      // Usually clearing means "Show me everything", so we can keep focus
-      // to let them type again, or let them see the full list.
-      // Let's keep focus so the user list shows up immediately.
       if (!_searchFocusNode.hasFocus) {
          _searchFocusNode.requestFocus();
       }
@@ -187,7 +182,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     });
   }
 
-  // Logic: Approve/Reject (Same as before)
   Future<void> _approveHoliday(HolidayRecord holiday) async {
     try {
       await FirebaseFirestore.instance
@@ -239,57 +233,148 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     });
   }
 
-  // Manage Projects Navigation
+  // ---------------------------------------------------------------------------
+  // 1. MANAGE PROJECTS SHEET (Uses internal widget for state)
+  // ---------------------------------------------------------------------------
   void _manageProjects(BuildContext context, Map<String, dynamic> userData, String userId) {
-    context.pushNamed(
-      'manageProjects',
-      extra: {
-        'userId': userId,
-        'firstName': userData['firstName'] ?? '',
-        'lastName': userData['lastName'] ?? '',
-        'avatarUrl': userData['avatarUrl'],
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true, 
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return _ProjectAssignmentSheet(
+          userId: userId,
+          userData: userData,
+        );
       },
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // 2. PROJECT PARTICIPANTS SHEET (View & Remove Members)
+  // ---------------------------------------------------------------------------
   void _showProjectParticipants(BuildContext context, Map<String, dynamic> projectData) {
-     final members = List<Map<String, dynamic>>.from(projectData['members'] ?? []);
     final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
     
+    final projectId = projectData['id']; 
+    final members = List<Map<String, dynamic>>.from(projectData['members'] ?? []);
+
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (context) {
         return Container(
-          padding: const EdgeInsets.all(16),
+          height: MediaQuery.of(context).size.height * 0.5,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: isDarkMode ? const Color(0xFF1C1C1E) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                "Members of ${projectData['name']}",
-                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              Center(
+                child: Container(
+                  width: 40, 
+                  height: 4, 
+                  decoration: BoxDecoration(
+                    color: Colors.grey[400], 
+                    borderRadius: BorderRadius.circular(2)
+                  )
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      projectData['name'] ?? 'Project Members',
+                      style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Text("${members.length} members", style: TextStyle(color: Colors.grey[600])),
+                ],
               ),
               const SizedBox(height: 16),
+              
               Expanded(
-                child: ListView.separated(
-                  itemCount: members.length,
-                  separatorBuilder: (_, __) => const Divider(),
-                  itemBuilder: (context, index) {
-                    final m = members[index];
-                    return ListTile(
-                      leading: CircleAvatar(
-                        backgroundImage: m['avatarUrl'] != null ? NetworkImage(m['avatarUrl']) : null,
-                        child: m['avatarUrl'] == null ? Text(m['name'][0] ?? '?') : null,
-                      ),
-                      title: Text(m['name']),
-                    );
-                  },
-                ),
+                child: members.isEmpty 
+                  ? const Center(child: Text("No members yet."))
+                  : ListView.separated(
+                    itemCount: members.length,
+                    separatorBuilder: (_, __) => const Divider(),
+                    itemBuilder: (context, index) {
+                      final m = members[index];
+                      final mName = m['name'] ?? 'Unknown';
+                      final mUid = m['uid'];
+
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          backgroundImage: m['avatarUrl'] != null ? NetworkImage(m['avatarUrl']) : null,
+                          child: m['avatarUrl'] == null ? Text(mName.isNotEmpty ? mName[0] : '?') : null,
+                        ),
+                        title: Text(mName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        trailing: IconButton(
+                          constraints: const BoxConstraints(),
+                          padding: EdgeInsets.zero,
+                          iconSize: 16,
+                          icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
+                          onPressed: () async {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: const Text("Remove User"),
+                                content: Text("Remove $mName from this project?"),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
+                                  TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text("Remove", style: TextStyle(color: Colors.red))),
+                                ],
+                              ),
+                            );
+
+                            if (confirm == true && projectId != null) {
+                              try {
+                                final docSnapshot = await FirebaseFirestore.instance.collection('projects').doc(projectId).get();
+                                if(docSnapshot.exists) {
+                                  final currentData = docSnapshot.data() as Map<String, dynamic>;
+                                  final currentMembers = List<Map<String, dynamic>>.from(currentData['members'] ?? []);
+                                  currentMembers.removeWhere((mem) => mem['uid'] == mUid);
+                                  
+                                  await FirebaseFirestore.instance.collection('projects').doc(projectId).update({
+                                    'memberUids': FieldValue.arrayRemove([mUid]),
+                                    'members': currentMembers 
+                                  });
+                                }
+                                if (context.mounted) Navigator.pop(context); 
+                              } catch(e) {
+                                if (context.mounted) showInstantSnackBar(context, "Error: $e", backgroundColor: Colors.red);
+                              }
+                            }
+                          },
+                        ),
+                      );
+                    },
+                  ),
               ),
             ],
           ),
         );
       },
     );
+  }
+
+  // Helper Method
+  String _generateMembersText(List<Map<String, dynamic>> members) {
+    if (members.isEmpty) return "";
+    final names = members.map((m) => m['name'].toString().split(' ')[0]).take(3).toList();
+    final text = names.join(", ");
+    if (members.length > 3) return "$text and ${members.length - 3} others";
+    return "$text in this project";
   }
 
   // User Stats & Projects HUD
@@ -414,7 +499,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     );
   }
 
-  // Build Projects Section (Display Only)
   Widget _buildUserProjectsSection(BuildContext context, Map<String, dynamic> userData) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
@@ -464,6 +548,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             
             ...projects.map((doc) {
               final data = doc.data() as Map<String, dynamic>;
+              // ⭐️ IMPORTANT: Add doc ID so we can delete members later
+              final projectDataWithId = {...data, 'id': doc.id};
+              
               final members = List<Map<String, dynamic>>.from(data['members'] ?? []);
               final otherMembers = members.where((m) => m['uid'] != _selectedUserId).toList();
               final count = otherMembers.length;
@@ -491,7 +578,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                         ),
                         if (count > 0)
                           InkWell(
-                            onTap: () => _showProjectParticipants(context, data),
+                            onTap: () => _showProjectParticipants(context, projectDataWithId),
                             child: Text(
                               "See all",
                               style: TextStyle(fontSize: 12, color: theme.colorScheme.primary),
@@ -527,14 +614,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         );
       },
     );
-  }
-
-  String _generateMembersText(List<Map<String, dynamic>> members) {
-    if (members.isEmpty) return "";
-    final names = members.map((m) => m['name'].toString().split(' ')[0]).take(3).toList();
-    final text = names.join(", ");
-    if (members.length > 3) return "$text and ${members.length - 3} others";
-    return "$text in this project";
   }
 
   Future<void> _confirmLogout(BuildContext context) async {
@@ -590,7 +669,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   title: Row(
     children: [
-      // 🔴 Logout (LEFT)
+      // 🔴 Logout
       Padding(
         padding: const EdgeInsets.only(left: 12),
         child: Container(
@@ -632,7 +711,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     ],
   ),
 
-  // 🌗 Theme toggle (RIGHT)
+  // 🌗 Theme toggle
   actions: [
     Padding(
       padding: const EdgeInsets.only(right: 12),
@@ -695,7 +774,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             },
           ),
 
-          // ⭐️ 2. Search Bar + User List (Smart Search)
+          // ⭐️ 2. Search Bar + User List
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             child: TextField(
@@ -725,7 +804,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           
           const SizedBox(height: 12),
 
-          // ⭐️ 3. CONTENT AREA (Stack of Holiday List vs User List)
+          // ⭐️ 3. CONTENT AREA
           Expanded(
             child: Stack(
               children: [
@@ -757,7 +836,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
                     const SizedBox(height: 12),
 
-                    // User Stats HUD (Visible when user selected)
+                    // User Stats HUD
                     _buildUserStatsHeader(context),
                     
                     if (_selectedUserId != null)
@@ -790,7 +869,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   Positioned.fill(
                     child: GestureDetector(
                       onTap: () {
-                         // Close list if tapping outside
                          setState(() {
                            _isUserSearchActive = false;
                            _searchFocusNode.unfocus();
@@ -855,7 +933,257 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   }
 }
 
-// (Keep _ProjectFacepile class here as is)
+// -----------------------------------------------------------------------------
+// INTERNAL WIDGET: ASSIGN PROJECTS SHEET (With Search & Delete)
+// -----------------------------------------------------------------------------
+class _ProjectAssignmentSheet extends StatefulWidget {
+  final String userId;
+  final Map<String, dynamic> userData;
+
+  const _ProjectAssignmentSheet({
+    required this.userId,
+    required this.userData,
+  });
+
+  @override
+  State<_ProjectAssignmentSheet> createState() => _ProjectAssignmentSheetState();
+}
+
+class _ProjectAssignmentSheetState extends State<_ProjectAssignmentSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = "";
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _createNewProject(BuildContext context) async {
+    final TextEditingController nameController = TextEditingController();
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Create New Project"),
+        content: TextField(
+          controller: nameController,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: "Project Name (e.g. 'Project Alpha')"),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
+          ElevatedButton(
+            onPressed: () async {
+              if (nameController.text.trim().isNotEmpty) {
+                final String projectName = nameController.text.trim();
+                Navigator.pop(context);
+                try {
+                  await FirebaseFirestore.instance.collection('projects').add({
+                    'name': projectName,
+                    'createdAt': FieldValue.serverTimestamp(),
+                    'memberUids': [],
+                    'members': [],
+                  });
+                  if (context.mounted) showInstantSnackBar(context, "Project created!", backgroundColor: Colors.green);
+                } catch (e) {
+                  if (context.mounted) showInstantSnackBar(context, "Error: $e", backgroundColor: Colors.red);
+                }
+              }
+            },
+            child: const Text("Create"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ⭐️ DELETE PROJECT LOGIC
+  Future<void> _deleteProject(BuildContext context, String projectId, String projectName) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Delete Project"),
+        content: Text("Are you sure you want to delete '$projectName'? This cannot be undone."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text("Delete", style: TextStyle(color: Colors.red))),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      try {
+        await FirebaseFirestore.instance.collection('projects').doc(projectId).delete();
+        if (context.mounted) showInstantSnackBar(context, "Project deleted.", backgroundColor: Colors.grey);
+      } catch (e) {
+        if (context.mounted) showInstantSnackBar(context, "Error: $e", backgroundColor: Colors.red);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+    
+    final userObject = {
+      'uid': widget.userId,
+      'name': '${widget.userData['firstName']} ${widget.userData['lastName']}',
+      'avatarUrl': widget.userData['avatarUrl'],
+      'email': widget.userData['email'],
+    };
+
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.7, 
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+      decoration: BoxDecoration(
+        color: isDarkMode ? const Color(0xFF1C1C1E) : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Drag Handle
+          Center(
+            child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[400], borderRadius: BorderRadius.circular(2))),
+          ),
+          const SizedBox(height: 20),
+          
+          // Header Row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Assign Projects",
+                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    "for ${widget.userData['firstName']} ${widget.userData['lastName']}",
+                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                  ),
+                ],
+              ),
+              IconButton(
+                onPressed: () => _createNewProject(context),
+                icon: const Icon(Icons.add_circle, size: 32),
+                color: theme.colorScheme.primary,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Search Bar
+          TextField(
+            controller: _searchController,
+            decoration: InputDecoration(
+              hintText: "Search projects...",
+              prefixIcon: const Icon(Icons.search),
+              filled: true,
+              fillColor: isDarkMode ? Colors.white10 : Colors.grey[100],
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
+            ),
+            onChanged: (val) {
+              setState(() {
+                _searchQuery = val.toLowerCase();
+              });
+            },
+          ),
+          const SizedBox(height: 12),
+
+          // Project List Stream
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance.collection('projects').orderBy('createdAt', descending: true).snapshots(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                
+                final allDocs = snapshot.data!.docs;
+                
+                // Client-side filtering
+                final projects = allDocs.where((doc) {
+                  final data = doc.data() as Map<String, dynamic>;
+                  final name = (data['name'] ?? '').toString().toLowerCase();
+                  return name.contains(_searchQuery);
+                }).toList();
+
+                if (projects.isEmpty) {
+                  return Center(
+                    child: Text(_searchQuery.isEmpty ? "No projects created yet." : "No projects match your search."),
+                  );
+                }
+
+                return ListView.separated(
+                  itemCount: projects.length,
+                  separatorBuilder: (_, __) => const Divider(),
+                  itemBuilder: (context, index) {
+                    final projectDoc = projects[index];
+                    final projectData = projectDoc.data() as Map<String, dynamic>;
+                    final projectId = projectDoc.id;
+                    final projectName = projectData['name'] ?? 'Unnamed';
+                    
+                    final List memberUids = projectData['memberUids'] ?? [];
+                    final bool isAssigned = memberUids.contains(widget.userId);
+
+                    // ⭐️ USING LIST TILE TO ACCOMMODATE DELETE BUTTON + SWITCH
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(projectName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text(isAssigned ? "Assigned" : "Not assigned", style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                      
+                      // ⭐️ CUSTOM TRAILING ROW: SWITCH + TRASH ICON
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Switch(
+                            value: isAssigned,
+                            activeColor: theme.colorScheme.primary,
+                            onChanged: (bool value) async {
+                              if (value) {
+                                await FirebaseFirestore.instance.collection('projects').doc(projectId).update({
+                                  'memberUids': FieldValue.arrayUnion([widget.userId]),
+                                  'members': FieldValue.arrayUnion([userObject])
+                                });
+                              } else {
+                                final currentMembers = List<Map<String, dynamic>>.from(projectData['members'] ?? []);
+                                currentMembers.removeWhere((m) => m['uid'] == widget.userId);
+                                
+                                await FirebaseFirestore.instance.collection('projects').doc(projectId).update({
+                                  'memberUids': FieldValue.arrayRemove([widget.userId]),
+                                  'members': currentMembers 
+                                });
+                              }
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          // ⭐️ DELETE BUTTON 16x16
+                          IconButton(
+                            constraints: const BoxConstraints(),
+                            padding: EdgeInsets.zero,
+                            iconSize: 16,
+                            icon: const Icon(Icons.delete_outline, color: Colors.red),
+                            onPressed: () => _deleteProject(context, projectId, projectName),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProjectFacepile extends StatelessWidget {
   final List<Map<String, dynamic>> members;
   final int max;
@@ -888,5 +1216,3 @@ class _ProjectFacepile extends StatelessWidget {
     );
   }
 }
-
-

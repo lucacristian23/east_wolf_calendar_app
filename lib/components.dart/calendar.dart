@@ -1,14 +1,11 @@
-// calendar.dart
-import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
+import 'package:east_wolf_calendar_app/domain/models/holiday.dart' show Holiday;
 import 'package:flutter/material.dart';
 import 'package:scrollable_clean_calendar/controllers/clean_calendar_controller.dart';
 import 'package:scrollable_clean_calendar/models/day_values_model.dart';
 import 'package:scrollable_clean_calendar/scrollable_clean_calendar.dart';
 import 'package:scrollable_clean_calendar/utils/enums.dart';
 
-
-
- class Calendar extends StatelessWidget {
+class Calendar extends StatelessWidget {
   final CleanCalendarController calendarController;
   final List<Holiday> holidays;
   final DateTime? firstSelectedDate;
@@ -48,6 +45,7 @@ import 'package:scrollable_clean_calendar/utils/enums.dart';
       final isToday = today.year == date.year && today.month == date.month && today.day == date.day;
       final isPast = date.isBefore(today);
 
+      // --- 1. HOLIDAY LOGIC ---
       for (final h in holidays) {
         final isStart = date.isAtSameMomentAs(DateTime(h.startDate.year, h.startDate.month, h.startDate.day));
         final isEnd = date.isAtSameMomentAs(DateTime(h.endDate.year, h.endDate.month, h.endDate.day));
@@ -75,6 +73,7 @@ import 'package:scrollable_clean_calendar/utils/enums.dart';
         }
       }
 
+      // --- 2. SELECTION LOGIC ---
       if (firstSelectedDate != null) {
         final primary = theme.colorScheme.primary;
         final primaryLight = primary.withOpacity(0.35);
@@ -98,14 +97,18 @@ import 'package:scrollable_clean_calendar/utils/enums.dart';
         }
       }
 
-      // ⭐️ iOS Style: Border on top of every cell to create horizontal lines
+      // --- 3. TODAY DOT COLORS ---
+      final todayDotColor = isDarkMode 
+          ? const Color(0xFF7C4DFF) // DeepPurpleAccent 200 (Bright for Dark Mode)
+          : const Color(0xFF6200EA); // DeepPurpleAccent 700 (Vibrant for Light Mode)
+
       return Container(
         decoration: BoxDecoration(
-          color: backgroundColor, // Background color for selection
+          color: backgroundColor, // Background color for selection/holiday
           borderRadius: borderRadius,
           border: Border(
             top: BorderSide(
-              color: isDarkMode ? Colors.white10 : Colors.grey.shade200, // Faint line
+              color: isDarkMode ? Colors.white10 : Colors.grey.shade200, 
               width: 1,
             ),
           ),
@@ -113,25 +116,34 @@ import 'package:scrollable_clean_calendar/utils/enums.dart';
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // Day Number
-            Text(
-              '${date.day}',
-              style: TextStyle(
-                color: isPast ? textColor.withOpacity(0.5) : textColor,
-                fontWeight: FontWeight.w400, // Lighter font weight like iOS
-                fontSize: 18,
-              ),
-            ),
+            // ⭐️ A. TODAY HIGHLIGHT (Solid Purple Circle)
             if (isToday)
               Container(
-                margin: const EdgeInsets.only(top: 26), // Small dot below number
-                width: 6,
-                height: 6,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
-                  color: isPast ? theme.colorScheme.primary.withOpacity(0.5) : theme.colorScheme.primary,
+                  color: todayDotColor,
                   shape: BoxShape.circle,
                 ),
               ),
+
+            // ⭐️ B. DAY NUMBER
+            Text(
+              '${date.day}',
+              style: TextStyle(
+                // Logic: 
+                // 1. If Today -> White (to contrast with Purple Circle)
+                // 2. If Background is set (Holiday/Selected) -> White 
+                // 3. Else -> Standard (dimmed if past)
+                color: isToday 
+                    ? Colors.white
+                    : (backgroundColor != Colors.transparent 
+                        ? (textColor == Colors.black87 && isDarkMode ? Colors.white : textColor) // Safety check for contrast
+                        : (isPast ? textColor.withOpacity(0.5) : textColor)),
+                fontWeight: isToday ? FontWeight.w900 : FontWeight.w400, 
+                fontSize: 18,
+              ),
+            ),
           ],
         ),
       );
@@ -139,21 +151,14 @@ import 'package:scrollable_clean_calendar/utils/enums.dart';
 
     return Container(
       width: double.infinity,
-      // Removed margin to let it touch edges (iOS style)
       color: isDarkMode ? const Color(0xFF1E1E1E) : Colors.white,
       child: ScrollableCleanCalendar(
         calendarController: calendarController,
         layout: Layout.DEFAULT,
         calendarCrossAxisSpacing: 0,
         calendarMainAxisSpacing: 0,
-        // Remove left/right padding inside the calendar
         padding: const EdgeInsets.fromLTRB(0, 0, 0, 120),
         showWeekdays: false,
-        
-        // ⭐️ IMPORTANT: This ensures the lines span full width
-        // Some packages might add default padding, so we might need to check that.
-        // Usually, 0 padding on parent works.
-        
         dayBuilder: buildDayWidget,
       ),
     );
