@@ -1,3 +1,4 @@
+import 'package:east_wolf_calendar_app/presentation/admin/admin%20calendar%20page/admin_calendar_page.dart';
 import 'package:east_wolf_calendar_app/presentation/admin/admin_dashboard_page.dart';
 import 'package:east_wolf_calendar_app/presentation/office%20presence/office_presence.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/bottom%20nav%20bar/bottomnavbar.dart';
@@ -18,7 +19,7 @@ class _AdminRootPageState extends State<AdminRootPage> {
   final List<Widget> _pages = [
     const AdminDashboardPage(),              // Index 0: Dashboard
     const OfficePresencePage(isAdmin: true), // Index 1: Office (Admin View)
-    const _AdminCalendarPlaceholder(),       // Index 2: Calendar
+    const AdminCalendarPage(),       // Index 2: Calendar
   ];
 
   // 2. Define the Nav Items for Admin
@@ -56,23 +57,3 @@ class _AdminRootPageState extends State<AdminRootPage> {
 }
 
 // Temporary Placeholder for Calendar
-class _AdminCalendarPlaceholder extends StatelessWidget {
-  const _AdminCalendarPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Calendar View")),
-      body: const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.construction, size: 64, color: Colors.grey),
-            SizedBox(height: 16),
-            Text("Global Holiday Calendar Coming Soon"),
-          ],
-        ),
-      ),
-    );
-  }
-}

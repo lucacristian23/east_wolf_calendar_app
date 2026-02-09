@@ -29,7 +29,7 @@ class AllPastDaysPage extends StatelessWidget {
   child: Align(
     alignment: Alignment.topCenter,
     child: Padding(
-      padding: const EdgeInsets.only(top: 16, bottom: 52), // ← increase bottom here
+      padding: const EdgeInsets.only(top: 16, bottom: 52  ), // ← increase bottom here
       child: BlocBuilder<DataCubit, List<Holiday>>(
         builder: (context, holidays) {
           if (holidays.isEmpty) {
