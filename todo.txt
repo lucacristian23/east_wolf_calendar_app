@@ -83,5 +83,5 @@ logged in sa se faca false
 // adminul sa vad si cine ce vine cand ✅
 //adminul sa vada si el un calendar cu highlighturi pt concediile fiecarui user ✅
 // manage project reparat ✅
-//hudul acela mic sa devina o pagina separata indetaliata si sa se poata deschide si daca apas pe numele userului de pe un holiday card
-cand dau click pe un holidai si vad al cui e, sa apara si in ce proiecte este persoana respetiva (posibil va fi nevoie de restructura la baza de date)
+//hudul acela mic sa devina o pagina separata indetaliata si sa se poata deschide si daca apas pe numele userului de pe un holiday card 
+cand dau click pe un holidai si vad al cui e, sa apara si in ce proiecte este persoana respetiva (posibil va fi nevoie de restructura la baza de date) ✅

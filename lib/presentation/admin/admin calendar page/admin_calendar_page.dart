@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:east_wolf_calendar_app/bloc/theme_cubit/theme_cubit.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,8 +9,8 @@ import 'package:scrollable_clean_calendar/models/day_values_model.dart';
 import 'package:scrollable_clean_calendar/scrollable_clean_calendar.dart';
 import 'package:scrollable_clean_calendar/utils/enums.dart';
 
-// ⭐️ Theme Cubit Import (Ensure this matches your folder structure)
-import 'package:east_wolf_calendar_app/bloc/theme_cubit/theme_cubit.dart'; 
+// ⚠️ Update imports as needed for your project structure
+// import 'package:east_wolf_calendar_app/cubits/theme_cubit.dart'; 
 
 // -----------------------------------------------------------------------------
 // LOCAL MODEL
@@ -50,8 +51,9 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
   late DateTime _currentMonth;
   late CleanCalendarController _calendarController;
   
-  // Master list of data
+  // 💾 DATA CACHE
   List<AdminHolidayView> _globalHolidays = [];
+  List<Map<String, dynamic>> _allProjects = []; 
   
   // 🚀 OPTIMIZATION: Quick lookup map for the calendar cells
   Map<DateTime, int> _statusMap = {};
@@ -70,16 +72,22 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
     _initialMinDate = DateTime(DateTime.now().year - 2, 1, 1);
     _currentMonth = DateTime.now();
     _calendarController = _createControllerForMonth(_currentMonth);
-    _fetchAllHolidays();
+    _fetchAllData();
   }
 
-  Future<void> _fetchAllHolidays() async {
+  // ⭐️ OPTIMIZED FETCH: Loads everything in 1 go
+  Future<void> _fetchAllData() async {
     try {
-      final querySnapshot = await FirebaseFirestore.instance
-          .collection('holidays')
-          .get();
+      final results = await Future.wait([
+        FirebaseFirestore.instance.collection('holidays').get(),
+        FirebaseFirestore.instance.collection('projects').get(),
+      ]);
 
-      final holidays = querySnapshot.docs.map((doc) {
+      final holidayDocs = results[0].docs;
+      final projectDocs = results[1].docs;
+
+      // 1. Parse Holidays
+      final holidays = holidayDocs.map((doc) {
         final data = doc.data();
         
         String name = "Unknown";
@@ -101,9 +109,16 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
         );
       }).toList();
 
-      // 🚀 PROCESS DATA ONCE (Generate the Heat Map)
-      final Map<DateTime, int> newStatusMap = {};
+      // 2. Parse Projects
+      final projects = projectDocs.map((doc) {
+        return {
+          ...doc.data(),
+          'id': doc.id,
+        };
+      }).toList();
 
+      // 3. Generate Heat Map
+      final Map<DateTime, int> newStatusMap = {};
       for (var h in holidays) {
         DateTime loopDay = h.startDate;
         while (!loopDay.isAfter(h.endDate)) {
@@ -121,7 +136,6 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
           } else {
             newStatusMap[normalizedDay] = priority;
           }
-
           loopDay = loopDay.add(const Duration(days: 1));
         }
       }
@@ -129,12 +143,13 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
       if (mounted) {
         setState(() {
           _globalHolidays = holidays;
+          _allProjects = projects; 
           _statusMap = newStatusMap;
           _isLoading = false;
         });
       }
     } catch (e) {
-      debugPrint('❌ Error fetching global holidays: $e');
+      debugPrint('❌ Error fetching global data: $e');
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -167,6 +182,7 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
       builder: (context) => _WhoIsAwaySheet(
         date: date,
         allHolidays: _globalHolidays,
+        allProjects: _allProjects, 
       ),
     );
   }
@@ -234,7 +250,6 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
                     : const Icon(Icons.dark_mode_rounded, key: ValueKey('sun'), color: Colors.indigo),
               ),
               onPressed: () {
-                // ⭐️ FIX: Function call is now active
                 context.read<ThemeCubit>().toggleTheme();
               },
             ),
@@ -269,7 +284,7 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
 }
 
 // -----------------------------------------------------------------------------
-// INTERNAL CALENDAR WIDGET (Optimized)
+// INTERNAL CALENDAR WIDGET
 // -----------------------------------------------------------------------------
 class _AdminCalendarWidget extends StatelessWidget {
   final CleanCalendarController calendarController;
@@ -291,7 +306,6 @@ class _AdminCalendarWidget extends StatelessWidget {
       final isToday = today.year == date.year && today.month == date.month && today.day == date.day;
       final isPast = date.isBefore(today);
 
-      // --- 🚀 FAST LOOKUP LOGIC ---
       final normalize = (DateTime d) => DateTime(d.year, d.month, d.day);
       
       final currentKey = normalize(date);
@@ -309,13 +323,11 @@ class _AdminCalendarWidget extends StatelessWidget {
       if (status > 0) {
         textColor = Colors.white;
 
-        // 🎨 COLORS: Green / Purple / Red
         Color baseColor;
         if (status == 3) baseColor = Colors.green.shade600; 
         else if (status == 2) baseColor = const Color(0xFF6C25FF); 
         else baseColor = Colors.red.shade400; 
 
-        // Connection Logic
         final isStart = status != prevStatus;
         final isEnd = status != nextStatus;
 
@@ -334,10 +346,9 @@ class _AdminCalendarWidget extends StatelessWidget {
         }
       }
 
-      // ⭐️ STATIC PURPLE SHADES for "Today"
       final todayDotColor = isDarkMode 
-          ? const Color(0xFF7C4DFF) // DeepPurpleAccent 200 (Bright for Dark Mode)
-          : const Color(0xFF6200EA); // DeepPurpleAccent 700 (Vibrant for Light Mode)
+          ? const Color(0xFF7C4DFF) 
+          : const Color(0xFF6200EA);
 
       return Container(
         decoration: BoxDecoration(
@@ -353,7 +364,6 @@ class _AdminCalendarWidget extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-             // ⭐️ 1. TODAY HIGHLIGHT (Solid Purple Circle)
             if (isToday)
               Container(
                 width: 32,
@@ -364,11 +374,9 @@ class _AdminCalendarWidget extends StatelessWidget {
                 ),
               ),
 
-            // ⭐️ 2. DAY NUMBER
             Text(
               '${date.day}',
               style: TextStyle(
-                // Force White text if Today, otherwise standard logic
                 color: isToday 
                     ? Colors.white
                     : (status > 0 ? Colors.white : (isPast ? textColor.withOpacity(0.5) : textColor)),
@@ -398,16 +406,102 @@ class _AdminCalendarWidget extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// SHEET: "WHO IS AWAY?" (Stateless & Synchronous)
+// SHEET: "WHO IS AWAY?" (With Pixel-Perfect Consistency)
 // -----------------------------------------------------------------------------
 class _WhoIsAwaySheet extends StatelessWidget {
   final DateTime date;
   final List<AdminHolidayView> allHolidays;
+  final List<Map<String, dynamic>> allProjects;
 
   const _WhoIsAwaySheet({
     required this.date,
     required this.allHolidays,
+    required this.allProjects,
   });
+
+  List<String> _getProjectConflicts(List<AdminHolidayView> activeHolidays) {
+    if (activeHolidays.isEmpty) return [];
+
+    final awayUserIds = activeHolidays.map((h) => h.userId).toSet();
+    final List<String> warnings = [];
+
+    for (var project in allProjects) {
+      final members = project['memberUids'] as List?;
+      if (members == null) continue;
+
+      int count = 0;
+      for (var uid in members) {
+        if (awayUserIds.contains(uid)) {
+          count++;
+        }
+      }
+
+      if (count >= 2) {
+        final projectName = project['name'] ?? 'Unknown Project';
+        warnings.add("$count members of '$projectName'");
+      }
+    }
+    return warnings;
+  }
+
+  void _showAllUserProjects(BuildContext context, String userName, List<Map<String, dynamic>> projects) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: isDarkMode ? const Color(0xFF1C1C1E) : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[400], borderRadius: BorderRadius.circular(2))),
+            ),
+            const SizedBox(height: 20),
+            Text("Projects for $userName", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            const SizedBox(height: 16),
+            
+            // ⭐️ FULL GRID (3 ITEMS PER ROW - FIXED WIDTH & HEIGHT)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final double spacing = 8.0;
+                final double itemWidth = (constraints.maxWidth - (spacing * 2)) / 3;
+
+                return Wrap(
+                  spacing: spacing,
+                  runSpacing: spacing,
+                  children: projects.map((p) => Container(
+                    width: itemWidth,
+                    height: 32, // ⭐️ FIXED HEIGHT for all chips
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: isDarkMode ? Colors.white10 : Colors.grey[200],
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      p['name'] ?? 'Project',
+                      style: TextStyle(fontSize: 12, color: isDarkMode ? Colors.white70 : Colors.black87),
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  )).toList(),
+                );
+              }
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -415,13 +509,15 @@ class _WhoIsAwaySheet extends StatelessWidget {
     final isDarkMode = theme.brightness == Brightness.dark;
     final DateFormat rangeFormat = DateFormat('MMM d'); 
 
-    // Instant Filter
     final check = DateTime(date.year, date.month, date.day);
+    
     final activeHolidays = allHolidays.where((h) {
       final start = DateTime(h.startDate.year, h.startDate.month, h.startDate.day);
       final end = DateTime(h.endDate.year, h.endDate.month, h.endDate.day);
       return !check.isBefore(start) && !check.isAfter(end);
     }).toList();
+
+    final conflictWarnings = _getProjectConflicts(activeHolidays);
     
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
@@ -431,7 +527,7 @@ class _WhoIsAwaySheet extends StatelessWidget {
       ),
       constraints: BoxConstraints(
         minHeight: 200, 
-        maxHeight: MediaQuery.of(context).size.height * 0.6,
+        maxHeight: MediaQuery.of(context).size.height * 0.75,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -454,6 +550,37 @@ class _WhoIsAwaySheet extends StatelessWidget {
             style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
           ),
           
+          if (conflictWarnings.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.orange.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.orange.withOpacity(0.5)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: conflictWarnings.map((w) => Padding(
+                        padding: const EdgeInsets.only(bottom: 2.0),
+                        child: Text(
+                          "$w are away.", 
+                          style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                      )).toList(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
           const SizedBox(height: 16),
 
           if (activeHolidays.isEmpty)
@@ -502,6 +629,15 @@ class _WhoIsAwaySheet extends StatelessWidget {
 
                           final String rangeText = "${rangeFormat.format(h.startDate)} - ${rangeFormat.format(h.endDate)}";
 
+                          final userProjects = allProjects.where((project) {
+                            final List uids = project['memberUids'] ?? [];
+                            return uids.contains(h.userId);
+                          }).toList();
+
+                          const int maxVisible = 3; 
+                          final int remainingCount = userProjects.length - maxVisible;
+                          final visibleProjects = userProjects.take(maxVisible).toList();
+
                           return Container(
                             margin: const EdgeInsets.only(bottom: 12),
                             padding: const EdgeInsets.all(12),
@@ -509,66 +645,112 @@ class _WhoIsAwaySheet extends StatelessWidget {
                               color: isDarkMode ? Colors.white10 : Colors.grey[100],
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Row(
+                            // ⭐️ 1. ENFORCE MIN HEIGHT
+                            constraints: const BoxConstraints(minHeight: 90),
+                            child: Row( 
+                              crossAxisAlignment: CrossAxisAlignment.center, 
                               children: [
-                                 CircleAvatar(
-                                   backgroundColor: theme.colorScheme.primary.withOpacity(0.2),
-                                   child: Text(
-                                     h.userName.isNotEmpty ? h.userName[0].toUpperCase() : '?', 
-                                     style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)
-                                   ),
-                                 ),
-                                 const SizedBox(width: 12),
-                                 Expanded(
-                                   child: Column(
-                                     crossAxisAlignment: CrossAxisAlignment.start,
-                                     children: [
-                                       Row(
-                                         children: [
-                                           Flexible(
-                                             child: Text(
-                                               h.userName, 
-                                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                               overflow: TextOverflow.ellipsis,
-                                             ),
-                                           ),
-                                         ],
-                                       ),
-                                       const SizedBox(height: 4),
-                                       Row(
-                                         children: [
-                                           Icon(Icons.calendar_today, size: 12, color: isDarkMode ? Colors.white54 : Colors.grey[600]),
-                                           const SizedBox(width: 4),
-                                           Text(
-                                             rangeText,
-                                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: isDarkMode ? Colors.white70 : Colors.grey[800]),
-                                           ),
-                                         ],
-                                       ),
-                                       if(h.reason.isNotEmpty) ...[
-                                         const SizedBox(height: 2),
-                                         Text(
-                                           h.reason, 
-                                           style: TextStyle(fontSize: 12, color: isDarkMode ? Colors.white38 : Colors.grey[600]),
-                                           maxLines: 1, 
-                                           overflow: TextOverflow.ellipsis
-                                         ),
-                                       ]
-                                     ],
-                                   ),
-                                 ),
-                                 Container(
-                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                   decoration: BoxDecoration(
-                                     color: statusColor.withOpacity(0.15),
-                                     borderRadius: BorderRadius.circular(8),
-                                     border: Border.all(color: statusColor.withOpacity(0.5))
-                                   ),
-                                   child: Text(
-                                     statusText, 
-                                     style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 11)
-                                   ),
-                                 ),
+                                CircleAvatar(
+                                  backgroundColor: theme.colorScheme.primary.withOpacity(0.2),
+                                  child: Text(
+                                    h.userName.isNotEmpty ? h.userName[0].toUpperCase() : '?', 
+                                    style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              h.userName, 
+                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: statusColor.withOpacity(0.15),
+                                              borderRadius: BorderRadius.circular(8),
+                                              border: Border.all(color: statusColor.withOpacity(0.5))
+                                            ),
+                                            child: Text(
+                                              statusText, 
+                                              style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 11)
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      
+                                      Row(
+                                        children: [
+                                          Icon(Icons.calendar_today, size: 12, color: isDarkMode ? Colors.white54 : Colors.grey[600]),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            rangeText,
+                                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: isDarkMode ? Colors.white70 : Colors.grey[800]),
+                                          ),
+                                        ],
+                                      ),
+                                      
+                                      // ⭐️ 2. CONSISTENT SPACE RESERVATION (Always renders space)
+                                      const SizedBox(height: 8),
+                                      if (userProjects.isNotEmpty)
+                                        Row(
+                                          children: [
+                                            ...visibleProjects.map((p) {
+                                              return Padding(
+                                                padding: const EdgeInsets.only(right: 6.0),
+                                                child: Container(
+                                                  constraints: const BoxConstraints(maxWidth: 80),
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: isDarkMode ? Colors.white10 : Colors.grey[200],
+                                                    borderRadius: BorderRadius.circular(6),
+                                                    border: Border.all(color: isDarkMode ? Colors.white12 : Colors.grey[300]!)
+                                                  ),
+                                                  child: Text(
+                                                    p['name'] ?? 'Project',
+                                                    style: TextStyle(fontSize: 10, color: isDarkMode ? Colors.white70 : Colors.black87),
+                                                    overflow: TextOverflow.ellipsis,
+                                                    maxLines: 1,
+                                                  ),
+                                                ),
+                                              );
+                                            }),
+
+                                            if (remainingCount > 0)
+                                              InkWell(
+                                                onTap: () => _showAllUserProjects(context, h.userName, userProjects),
+                                                child: Padding(
+                                                  padding: const EdgeInsets.only(left: 2.0),
+                                                  child: Text(
+                                                    "+ $remainingCount more...",
+                                                    style: TextStyle(
+                                                      fontSize: 10, 
+                                                      fontWeight: FontWeight.bold,
+                                                      color: theme.colorScheme.primary
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        )
+                                      else 
+                                        // ⭐️ 3. DUMMY PLACEHOLDER FOR EMPTY STATE
+                                        // This SizedBox height must match the chip height (~24px) to ensure Nigel Smith's card is same size
+                                        const SizedBox(height: 24),
+                                    ],
+                                  ),
+                                ),
                               ],
                             ),
                           );
@@ -586,7 +768,7 @@ class _WhoIsAwaySheet extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// HELPER: YEAR SELECTOR (Standard)
+// HELPER: YEAR SELECTOR
 // -----------------------------------------------------------------------------
 class _YearSelector extends StatelessWidget {
   final int currentYear;
