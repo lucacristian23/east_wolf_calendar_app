@@ -1,3 +1,4 @@
+import 'package:east_wolf_calendar_app/utils/common_widgets/confirmation%20dialog/confirmation_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
@@ -274,23 +275,20 @@ Future<void> _updateStatus(bool approved) async {
     );
   }
 
-  Future<bool?> _showDeleteDialog(BuildContext context) {
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Time'),
-        content: const Text('Are you sure you want to delete those days off?', textAlign: TextAlign.center),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Go Back')),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-            child: const Text('Yes'),
-          ),
-        ],
-      ),
-    );
-  }
+ Future<bool?> _showDeleteDialog(BuildContext context) {
+  return showDialog<bool>(
+    context: context,
+    builder: (context) => ConfirmationDialog(
+      title: 'Delete Time',
+      message: 'Are you sure you want to delete those days off?',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Go Back',
+      icon: Icons.delete_forever_rounded,
+      confirmColor: Colors.redAccent, // Red for destructive actions
+      onConfirm: () => Navigator.of(context).pop(true),
+    ),
+  );
+}
 }
 
 class _DateSquare extends StatelessWidget {

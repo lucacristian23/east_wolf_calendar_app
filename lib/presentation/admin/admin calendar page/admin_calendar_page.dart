@@ -1,3 +1,4 @@
+import 'dart:async'; // ⭐️ Required for StreamSubscription
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/bloc/theme_cubit/theme_cubit.dart';
 import 'package:flutter/cupertino.dart';
@@ -35,7 +36,7 @@ class AdminHolidayView {
 }
 
 // -----------------------------------------------------------------------------
-// MAIN PAGE: ADMIN CALENDAR
+// MAIN PAGE: ADMIN CALENDAR (With Real-Time Sync)
 // -----------------------------------------------------------------------------
 class AdminCalendarPage extends StatefulWidget {
   const AdminCalendarPage({super.key});
@@ -53,6 +54,9 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
   Map<DateTime, int> _statusMap = {};
   bool _isLoading = true;
 
+  // 💾 Real-time listener reference
+  StreamSubscription? _holidaySubscription;
+
   late DateTime _initialMinDate;
   final List<int> _years = List.generate(
     20,
@@ -65,61 +69,74 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
     _initialMinDate = DateTime(DateTime.now().year - 2, 1, 1);
     _currentMonth = DateTime.now();
     _calendarController = _createControllerForMonth(_currentMonth);
-    _fetchAllData();
+    _initRealTimeData(); // ⭐️ Initialize stream listener
   }
 
-  Future<void> _fetchAllData() async {
+  @override
+  void dispose() {
+    _holidaySubscription?.cancel(); // ⭐️ Clean up listener to avoid memory leaks
+    super.dispose();
+  }
+
+  // ⭐️ NEW: Setup Real-Time Listeners
+  Future<void> _initRealTimeData() async {
+    setState(() => _isLoading = true);
     try {
-      final results = await Future.wait([
-        FirebaseFirestore.instance.collection('holidays').get(),
-        FirebaseFirestore.instance.collection('projects').get(),
-      ]);
+      // 1. Fetch Projects (Initial one-time fetch)
+      final projectDocs = await FirebaseFirestore.instance.collection('projects').get();
+      _allProjects = projectDocs.docs.map((doc) => {...doc.data(), 'id': doc.id}).toList();
 
-      final holidays = results[0].docs.map((doc) {
-        final data = doc.data();
-        String name = "Unknown";
-        if (data.containsKey('firstName') && data.containsKey('lastName')) {
-          name = "${data['firstName']} ${data['lastName']}";
-        } else if (data.containsKey('email')) {
-          name = data['email'].toString().split('@')[0];
-        }
-
-        return AdminHolidayView(
-          id: doc.id,
-          userId: data['userId'] ?? '',
-          userName: name,
-          startDate: DateTime.parse(data['startDate']),
-          endDate: DateTime.parse(data['endDate']),
-          reason: data['reason'] ?? '',
-          isReviewed: data['isReviewed'] ?? false,
-          isApproved: data['isApproved'] ?? false,
-        );
-      }).toList();
-
-      final projects = results[1].docs.map((doc) => {...doc.data(), 'id': doc.id}).toList();
-
-      final Map<DateTime, int> newStatusMap = {};
-      for (var h in holidays) {
-        DateTime loopDay = h.startDate;
-        while (!loopDay.isAfter(h.endDate)) {
-          final normalizedDay = DateTime(loopDay.year, loopDay.month, loopDay.day);
-          int priority = h.isApproved ? 3 : (!h.isReviewed ? 2 : 1); 
-
-          if (!newStatusMap.containsKey(normalizedDay) || priority > newStatusMap[normalizedDay]!) {
-            newStatusMap[normalizedDay] = priority;
+      // 2. Subscribe to Holidays (Real-time snapshots)
+      _holidaySubscription = FirebaseFirestore.instance
+          .collection('holidays')
+          .snapshots()
+          .listen((snapshot) {
+            
+        final holidays = snapshot.docs.map((doc) {
+          final data = doc.data();
+          String name = "Unknown";
+          if (data.containsKey('firstName') && data.containsKey('lastName')) {
+            name = "${data['firstName']} ${data['lastName']}";
+          } else if (data.containsKey('email')) {
+            name = data['email'].toString().split('@')[0];
           }
-          loopDay = loopDay.add(const Duration(days: 1));
-        }
-      }
 
-      if (mounted) {
-        setState(() {
-          _globalHolidays = holidays;
-          _allProjects = projects; 
-          _statusMap = newStatusMap;
-          _isLoading = false;
-        });
-      }
+          return AdminHolidayView(
+            id: doc.id,
+            userId: data['userId'] ?? '',
+            userName: name,
+            startDate: DateTime.parse(data['startDate']),
+            endDate: DateTime.parse(data['endDate']),
+            reason: data['reason'] ?? '',
+            isReviewed: data['isReviewed'] ?? false,
+            isApproved: data['isApproved'] ?? false,
+          );
+        }).toList();
+
+        // 3. Re-generate Status Heat Map for rendering
+        final Map<DateTime, int> newStatusMap = {};
+        for (var h in holidays) {
+          DateTime loopDay = h.startDate;
+          while (!loopDay.isAfter(h.endDate)) {
+            final normalizedDay = DateTime(loopDay.year, loopDay.month, loopDay.day);
+            // Priority: Approved (3) > Pending (2) > Rejected (1)
+            int priority = h.isApproved ? 3 : (!h.isReviewed ? 2 : 1); 
+
+            if (!newStatusMap.containsKey(normalizedDay) || priority > newStatusMap[normalizedDay]!) {
+              newStatusMap[normalizedDay] = priority;
+            }
+            loopDay = loopDay.add(const Duration(days: 1));
+          }
+        }
+
+        if (mounted) {
+          setState(() {
+            _globalHolidays = holidays;
+            _statusMap = newStatusMap;
+            _isLoading = false;
+          });
+        }
+      });
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -161,77 +178,72 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
   }
 
   @override
-Widget build(BuildContext context) {
-  final theme = Theme.of(context);
-  final isDarkMode = theme.brightness == Brightness.dark;
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
 
-  return Scaffold(
-    appBar: AppBar(
-      centerTitle: true,
-      automaticallyImplyLeading: false,
-      titleSpacing: 0,
-      // ⭐️ INCREASED LEADING WIDTH TO FIX OVERFLOW
-      leadingWidth: 100, 
-      leading: Padding(
-        padding: const EdgeInsets.only(left: 16.0),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: _YearSelector(
-            currentYear: _currentMonth.year,
-            years: _years,
-            onYearChanged: _updateCalendar,
+    return Scaffold(
+      appBar: AppBar(
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+        titleSpacing: 0,
+        leadingWidth: 100, 
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16.0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: _YearSelector(
+              currentYear: _currentMonth.year,
+              years: _years,
+              onYearChanged: _updateCalendar,
+            ),
           ),
         ),
-      ),
-      title: const Text(
-        "Overview",
-        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-      ),
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 16.0),
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: isDarkMode
-                  ? Colors.white.withOpacity(0.1)
-                  : Colors.grey.withOpacity(0.1),
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: IconButton(
-              constraints: const BoxConstraints(),
-              iconSize: 16,
-              padding: EdgeInsets.zero,
-              splashRadius: 18,
-              icon: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 400),
-                transitionBuilder: (child, animation) {
-                  return RotationTransition(
-                    turns: animation,
-                    child: FadeTransition(opacity: animation, child: child),
-                  );
-                },
-                child: isDarkMode
-                    ? const Icon(Icons.light_mode_rounded,
-                        key: ValueKey('moonIcon'), color: Colors.yellow)
-                    : const Icon(Icons.dark_mode_rounded,
-                        key: ValueKey('sun'), color: Colors.indigo),
+        title: const Text(
+          "Overview",
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: isDarkMode
+                    ? Colors.white.withOpacity(0.1)
+                    : Colors.grey.withOpacity(0.1),
+                shape: BoxShape.circle,
               ),
-              onPressed: () {
-                context.read<ThemeCubit>().toggleTheme();
-              },
+              alignment: Alignment.center,
+              child: IconButton(
+                constraints: const BoxConstraints(),
+                iconSize: 16,
+                padding: EdgeInsets.zero,
+                splashRadius: 18,
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 400),
+                  transitionBuilder: (child, animation) {
+                    return RotationTransition(
+                      turns: animation,
+                      child: FadeTransition(opacity: animation, child: child),
+                    );
+                  },
+                  child: isDarkMode
+                      ? const Icon(Icons.light_mode_rounded, key: ValueKey('moonIcon'), color: Colors.yellow)
+                      : const Icon(Icons.dark_mode_rounded, key: ValueKey('sun'), color: Colors.indigo),
+                ),
+                onPressed: () => context.read<ThemeCubit>().toggleTheme(),
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-    body: Column(
-      children: [
-        const _WeekdaysHeader(),
-        Expanded(
-          child: _isLoading
+        ],
+      ),
+      body: Column(
+        children: [
+          const _WeekdaysHeader(),
+          Expanded(
+            child: _isLoading 
               ? const Center(child: CircularProgressIndicator())
               : Theme(
                   data: theme.copyWith(
@@ -245,11 +257,11 @@ Widget build(BuildContext context) {
                     statusMap: _statusMap,
                   ),
                 ),
-        ),
-      ],
-    ),
-  );
-}
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -515,6 +527,9 @@ class _WhoIsAwaySheet extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
+// FIXED WEEKDAYS HEADER
+// -----------------------------------------------------------------------------
 class _WeekdaysHeader extends StatelessWidget {
   const _WeekdaysHeader();
 

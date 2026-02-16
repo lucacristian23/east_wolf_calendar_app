@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/app/app.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/confirmation%20dialog/confirmation_dialog.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/cupertino.dart';
@@ -102,33 +103,23 @@ class _ProfilePageState extends State<ProfilePage> {
   // ---------------------------------------------------------------------------
   // LOGOUT LOGIC
   // ---------------------------------------------------------------------------
-  Future<void> _confirmLogout(BuildContext context) async {
-    final shouldLogout = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirm Logout'),
-        content: const Text('Are you sure you want to log out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Yes, log out'),
-          ),
-        ],
-      ),
-    );
+ Future<void> _confirmLogout(BuildContext context) async {
+  final shouldLogout = await showDialog<bool>(
+    context: context,
+    builder: (context) => ConfirmationDialog(
+      title: 'Confirm Logout',
+      message: 'Are you sure you want to log out of your account?',
+      confirmLabel: 'Yes, log out',
+      confirmColor: Colors.redAccent,
+      // Instead of calling _logout directly here, we return true to the awaiter
+      onConfirm: () => Navigator.pop(context, true),
+    ),
+  );
 
-    if (shouldLogout == true) {
-      await _logout(context);
-    }
+  if (shouldLogout == true) {
+    await _logout(context);
   }
+}
 
   Future<void> _logout(BuildContext context) async {
     try {

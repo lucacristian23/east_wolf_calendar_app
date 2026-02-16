@@ -85,3 +85,6 @@ logged in sa se faca false
 // manage project reparat ✅
 //hudul acela mic sa devina o pagina separata indetaliata si sa se poata deschide si daca apas pe numele userului de pe un holiday card 
 cand dau click pe un holidai si vad al cui e, sa apara si in ce proiecte este persoana respetiva (posibil va fi nevoie de restructura la baza de date) ✅
+
+
+rezolvat componentele holidays admindashboard

@@ -3,23 +3,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:scrollable_clean_calendar/controllers/clean_calendar_controller.dart';
+import 'package:scrollable_clean_calendar/models/day_values_model.dart';
+import 'package:scrollable_clean_calendar/scrollable_clean_calendar.dart';
 import 'package:east_wolf_calendar_app/components.dart/components.dart';
-
-
-// -----------------------------------------------------------------------------
-// HELPER
-// -----------------------------------------------------------------------------
-DateTime getLastDayOfMonth(DateTime date) {
-  DateTime firstDayNextMonth = (date.month < 12)
-      ? DateTime(date.year, date.month + 1, 1)
-      : DateTime(date.year + 1, 1, 1);
-  return firstDayNextMonth.subtract(const Duration(days: 1));
-}
 
 // -----------------------------------------------------------------------------
 // MAIN PAGE: CALENDAR PAGE
@@ -252,79 +242,68 @@ class CalendarPageState extends State<CalendarPage> {
 
     return Scaffold(
       appBar: AppBar(
-        centerTitle: false, // Align left for the Year selector
+        centerTitle: true,
         automaticallyImplyLeading: false,
-        titleSpacing: 16,
-        // ⭐️ YEAR SELECTOR MOVED TO TITLE (iOS Style)
-        title: Row(
-          children: [
-            _YearSelector(
+        titleSpacing: 0,
+        // ⭐️ Symmetrical Leading: Year Selector
+        leadingWidth: 100, 
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16.0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: _YearSelector(
               currentYear: _currentMonth.year,
               years: _years,
               onYearChanged: _updateCalendar,
             ),
-            const SizedBox(width: 8),
-            // Optional: You can keep the "CALENDAR" title next to it or remove it.
-            // I'll keep it subtle to match the prompt's "title calendar".
-             Text(
-               "Calendar",
-               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-             ),
-          ],
+          ),
         ),
+        title: const Text(
+          "Calendar",
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
+        // ⭐️ Symmetrical Action: Theme Toggle
         actions: [
-         Padding(
-  padding: const EdgeInsets.only(right: 16.0),
-  child: Container(
-    width: 32,
-    height: 32,
-    decoration: BoxDecoration(
-      color: isDarkMode
-          ? Colors.white.withOpacity(0.1)
-          : Colors.grey.withOpacity(0.1),
-      shape: BoxShape.circle,
-    ),
-    alignment: Alignment.center,
-    child: IconButton(
-      constraints: const BoxConstraints(),
-      iconSize: 16,
-      padding: EdgeInsets.zero,
-      splashRadius: 18,
-      icon: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 400),
-        transitionBuilder: (child, animation) {
-          return RotationTransition(
-            turns: animation,
-            child: FadeTransition(opacity: animation, child: child),
-          );
-        },
-        child: isDarkMode
-            ? const Icon(
-                Icons.light_mode_rounded,
-                key: ValueKey('moonIcon'),
-                color: Colors.yellow,
-              )
-            : const Icon(
-                Icons.dark_mode_rounded,
-                key: ValueKey('sun'),
-                color: Colors.indigo,
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: isDarkMode
+                    ? Colors.white.withOpacity(0.1)
+                    : Colors.grey.withOpacity(0.1),
+                shape: BoxShape.circle,
               ),
-      ),
-      onPressed: () {
-        context.read<ThemeCubit>().toggleTheme();
-      },
-    ),
-  ),
-),
-
+              alignment: Alignment.center,
+              child: IconButton(
+                constraints: const BoxConstraints(),
+                iconSize: 16,
+                padding: EdgeInsets.zero,
+                splashRadius: 18,
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 400),
+                  transitionBuilder: (child, animation) {
+                    return RotationTransition(
+                      turns: animation,
+                      child: FadeTransition(opacity: animation, child: child),
+                    );
+                  },
+                  child: isDarkMode
+                      ? const Icon(Icons.light_mode_rounded, key: ValueKey('moonIcon'), color: Colors.yellow)
+                      : const Icon(Icons.dark_mode_rounded, key: ValueKey('sun'), color: Colors.indigo),
+                ),
+                onPressed: () {
+                  context.read<ThemeCubit>().toggleTheme();
+                },
+              ),
+            ),
+          ),
         ],
       ),
       body: Column(
         children: [
-          // ⭐️ Fixed Weekday Header (Outside scroll, under AppBar)
           const _WeekdaysHeader(),
-          
-          // ⭐️ Calendar takes remaining space
           Expanded(
             child: BlocBuilder<DataCubit, List<Holiday>>(
               builder: (context, futureHolidays) {
@@ -356,8 +335,9 @@ class CalendarPageState extends State<CalendarPage> {
     );
   }
 }
+
 // -----------------------------------------------------------------------------
-// WIDGET 1: YEAR SELECTOR
+// REFINED YEAR SELECTOR: Clean & Transparent
 // -----------------------------------------------------------------------------
 class _YearSelector extends StatelessWidget {
   final int currentYear;
@@ -375,47 +355,27 @@ class _YearSelector extends StatelessWidget {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
 
-    return Center(
-      child: SizedBox(
-        width: 150,
-        child: GestureDetector(
-          onTap: () => _showYearPicker(context, isDarkMode),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-            decoration: BoxDecoration(
-              color: isDarkMode ? const Color(0xFF2C2C2E) : Colors.white,
-              border: Border.all(
-                color: isDarkMode ? Colors.white10 : Colors.grey.shade300,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(isDarkMode ? 0.3 : 0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  currentYear.toString(),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: isDarkMode ? Colors.white : Colors.black87,
-                  ),
-                ),
-                Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 24,
-                  color: theme.colorScheme.primary,
-                ),
-              ],
+    return InkWell(
+      onTap: () => _showYearPicker(context, isDarkMode),
+      borderRadius: BorderRadius.circular(8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            currentYear.toString(),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+              color: isDarkMode ? Colors.white : Colors.black87,
             ),
           ),
-        ),
+          const SizedBox(width: 4), 
+          Icon(
+            Icons.keyboard_arrow_down_rounded,
+            size: 20,
+            color: theme.colorScheme.primary,
+          ),
+        ],
       ),
     );
   }
@@ -530,7 +490,6 @@ class _HolidayRequestSheetState extends State<HolidayRequestSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
-    
     final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
@@ -548,7 +507,6 @@ class _HolidayRequestSheetState extends State<HolidayRequestSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Drag Handle
           Center(
             child: Container(
               width: 40,
@@ -560,7 +518,6 @@ class _HolidayRequestSheetState extends State<HolidayRequestSheet> {
             ),
           ),
           const SizedBox(height: 24),
-          
           Text(
             'Request Time Off',
             style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
@@ -571,7 +528,6 @@ class _HolidayRequestSheetState extends State<HolidayRequestSheet> {
             style: theme.textTheme.titleMedium?.copyWith(color: Colors.grey),
           ),
           const SizedBox(height: 20),
-          
           const Text(
             'Reason',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -587,7 +543,6 @@ class _HolidayRequestSheetState extends State<HolidayRequestSheet> {
               hintStyle: TextStyle(color: Colors.grey[500]),
               filled: true,
               fillColor: isDarkMode ? Colors.grey[800] : Colors.grey[200],
-              alignLabelWithHint: true,
               contentPadding: const EdgeInsets.all(16),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -599,9 +554,7 @@ class _HolidayRequestSheetState extends State<HolidayRequestSheet> {
               ),
             ),
           ),
-
           const SizedBox(height: 16),
-
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
@@ -611,48 +564,28 @@ class _HolidayRequestSheetState extends State<HolidayRequestSheet> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () async {
-                // 1. Validate Reason
                 if (_reasonController.text.trim().isEmpty) {
                   Navigator.pop(context); 
-                  showInstantSnackBar(
-                    context, 
-                    'Please enter a reason.', 
-                    backgroundColor: Colors.orange
-                  );
+                  showInstantSnackBar(context, 'Please enter a reason.', backgroundColor: Colors.orange);
                   return;
                 }
-
                 final dataCubit = context.read<DataCubit>();
-                final futureHolidays = dataCubit.state;
-                final pastHolidays = context.read<PastDataCubit>().state;
+                final totalTakenDays = _getTotalDays(dataCubit.state) + _getTotalDays(context.read<PastDataCubit>().state);
+                final requestedDays = widget.secondDate.difference(widget.firstDate).inDays + 1;
+                final remainingDays = 21 - totalTakenDays;
 
-                final int totalTakenDays = _getTotalDays(futureHolidays) + _getTotalDays(pastHolidays);
-                final int requestedDays = widget.secondDate.difference(widget.firstDate).inDays + 1;
-                final int remainingDays = 21 - totalTakenDays;
-
-                // 2. Validate Days Limit
                 if (requestedDays > remainingDays) {
                   Navigator.pop(context); 
-                  showInstantSnackBar(
-                    context, 
-                    "Cannot request $requestedDays days. Only $remainingDays left.", 
-                    backgroundColor: Colors.red
-                  );
+                  showInstantSnackBar(context, "Cannot request $requestedDays days. Only $remainingDays left.", backgroundColor: Colors.red);
                   return;
                 }
-
-                // 3. Submit
                 final error = await dataCubit.addHoliday(
                   startDate: widget.firstDate,
                   endDate: widget.secondDate,
                   reason: _reasonController.text.trim(),
                 );
-
                 if (!context.mounted) return;
-                
-                // ⭐️ CLOSE MODAL
                 Navigator.pop(context); 
-
                 if (error != null) {
                    showInstantSnackBar(context, error, backgroundColor: Colors.red);
                 } else {
@@ -660,10 +593,7 @@ class _HolidayRequestSheetState extends State<HolidayRequestSheet> {
                   showInstantSnackBar(context, "Holiday added!", backgroundColor: Colors.green);
                 }
               },
-              child: const Text(
-                'Confirm Request',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-              ),
+              child: const Text('Confirm Request', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
             ),
           ),
         ],
@@ -672,49 +602,29 @@ class _HolidayRequestSheetState extends State<HolidayRequestSheet> {
   }
 }
 
-// -----------------------------------------------------------------------------
-// WIDGET 3: CALENDAR (Updated for Full Screen)
-// -----------------------------------------------------------------------------
-
-
-
-
-
-
-
- class _WeekdaysHeader extends StatelessWidget {
-   const _WeekdaysHeader();
-
-   @override
-   Widget build(BuildContext context) {
-     final theme = Theme.of(context);
-     final isDarkMode = theme.brightness == Brightness.dark;
-     final weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-     return Padding(
-       // Match the internal padding of the calendar library if needed, 
-      //  usually it's small or zero. We keep it 0 here to match the 0 margin below.
-       padding: const EdgeInsets.symmetric(horizontal: 8), 
-       child: Row(
-         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-         children: weekdays.map((day) {
-           return Expanded(
-             child: Center(
-               child: Text(
-                 day,
-                 style: TextStyle(
-                 //   Use a distinct color for weekends if you like
-                   color: (day == 'S') 
-                       ? (isDarkMode ? Colors.grey[400] : Colors.grey[600]) 
-                       : (isDarkMode ? Colors.white : Colors.black87),
-                   fontWeight: FontWeight.bold,
-                   fontSize: 14,
-                 ),
-               ),
-             ),
-           );
-         }).toList(),
-       ),
-     );
-   }
- }
+class _WeekdaysHeader extends StatelessWidget {
+  const _WeekdaysHeader();
+  @override
+  Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8), 
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: weekdays.map((day) => Expanded(
+          child: Center(
+            child: Text(
+              day,
+              style: TextStyle(
+                color: (day == 'S') ? (isDarkMode ? Colors.grey[400] : Colors.grey[600]) : (isDarkMode ? Colors.white : Colors.black87),
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ),
+        )).toList(),
+      ),
+    );
+  }
+}

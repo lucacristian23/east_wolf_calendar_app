@@ -218,7 +218,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             ),
           ),
           
-          // --- SEARCH & FILTER ROW ---
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             child: Row(
@@ -241,24 +240,23 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 ),
                 const SizedBox(width: 10),
                 SizedBox(
-  height: 48,
-  width: 48,
-  child: GestureDetector(
-    onTap: () => setState(() => _showFilters = !_showFilters),
-    child: Container(
-      decoration: BoxDecoration(
-        color: _showFilters ? const Color.fromARGB(255, 115, 7, 216) : (isDarkMode ? Colors.grey[800] : Colors.grey[200]),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Icon(Icons.filter_list, size: 20),
-    ),
-  ),
-),
+                  height: 48,
+                  width: 48,
+                  child: GestureDetector(
+                    onTap: () => setState(() => _showFilters = !_showFilters),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: _showFilters ? const Color.fromARGB(255, 115, 7, 216) : (isDarkMode ? Colors.grey[800] : Colors.grey[200]),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.filter_list, size: 20),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
 
-          // --- COLLAPSIBLE FILTERS ---
           AnimatedCrossFade(
             firstChild: const SizedBox(width: double.infinity),
             secondChild: Container(
@@ -318,6 +316,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                                 final userData = _userMap[hr.userId] ?? {};
 
                                 return AdminHolidayCard(
+                                  key: ValueKey(hr.id),
                                   holiday: h,
                                   userData: userData,
                                   isPast: isPast,
@@ -449,7 +448,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 }
 
 // -----------------------------------------------------------------------------
-// NEW: ADMIN HOLIDAY CARD COMPONENT
+// ADMIN HOLIDAY CARD COMPONENT
 // -----------------------------------------------------------------------------
 class AdminHolidayCard extends StatefulWidget {
   final Holiday holiday;
@@ -504,6 +503,16 @@ class _AdminHolidayCardState extends State<AdminHolidayCard> {
         ? (widget.holiday.isApproved ? const Color(0xFF00C853) : const Color(0xFFD50000)) 
         : const Color(0xFFFFAB00);
 
+    // The "Little Line" (Drag Handle)
+    final Widget dragHandle = Container(
+      width: 36,
+      height: 4,
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.4),
+        borderRadius: BorderRadius.circular(2),
+      ),
+    );
+
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
       decoration: BoxDecoration(
@@ -543,22 +552,23 @@ class _AdminHolidayCardState extends State<AdminHolidayCard> {
                     context, 
                     MaterialPageRoute(builder: (ctx) => AdminUserDetailsPage(userId: widget.userId, userData: widget.userData))
                   ),
-                  icon: const Icon(Icons.person_search_rounded, size: 14),
-                  label: const Text("Profile", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  icon: const Icon(Icons.person_search_rounded, size: 18),
+                  label: const Text("Profile", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color.fromARGB(255, 115, 7, 216), // Purple color
+                    foregroundColor: const Color.fromARGB(255, 115, 7, 216),
                     visualDensity: VisualDensity.compact,
                   ),
                 ),
               ],
             ),
           ),
+          
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _DateSquare(date: widget.holiday.startDate, isDarkMode: isDarkMode),
+                _DateSquare(date: widget.holiday.startDate, isDarkMode: isDarkMode, label: "START"),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -576,15 +586,17 @@ class _AdminHolidayCardState extends State<AdminHolidayCard> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                _DateSquare(date: widget.holiday.endDate, isDarkMode: isDarkMode),
+                _DateSquare(date: widget.holiday.endDate, isDarkMode: isDarkMode, label: "END"),
               ],
             ),
           ),
+
           GestureDetector(
-            onTap: () => widget.isPast ? null : setState(() => _isExpanded = !_isExpanded),
+            // ⭐️ Removed the widget.isPast check so you can open past cards
+            onTap: () => setState(() => _isExpanded = !_isExpanded),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
-              height: _isExpanded ? 50 : 32,
+              height: _isExpanded ? 56 : 40, // Slightly taller when closed to fit handle
               decoration: BoxDecoration(
                 color: _isExpanded ? const Color(0xFF2C2C2E) : statusColor,
                 borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(20), bottomRight: Radius.circular(20)),
@@ -598,7 +610,16 @@ class _AdminHolidayCardState extends State<AdminHolidayCard> {
                             child: const Center(child: Text("APPROVE", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11))),
                           ),
                         ),
-                        Container(width: 1, height: 20, color: Colors.white24),
+                        // Neutral Zone with handle
+                        GestureDetector(
+                          onTap: () => setState(() => _isExpanded = false),
+                          behavior: HitTestBehavior.opaque,
+                          child: Container(
+                            width: 60,
+                            alignment: Alignment.center,
+                            child: dragHandle,
+                          ),
+                        ),
                         Expanded(
                           child: InkWell(
                             onTap: () => _updateStatus(false),
@@ -607,11 +628,24 @@ class _AdminHolidayCardState extends State<AdminHolidayCard> {
                         ),
                       ],
                     )
-                  : Center(
-                      child: Text(
-                        statusText, 
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 1.2)
-                      ),
+                  : Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Center(
+                          child: Text(
+                            statusText, 
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 1.2)
+                          ),
+                        ),
+                        // ⭐️ The little line visible when closed
+                        Positioned(
+                          bottom: 4,
+                          child: Opacity(
+                            opacity: 0.6,
+                            child: dragHandle,
+                          ),
+                        ),
+                      ],
                     ),
             ),
           ),
@@ -620,15 +654,19 @@ class _AdminHolidayCardState extends State<AdminHolidayCard> {
     );
   }
 }
-
 // -----------------------------------------------------------------------------
 // HELPER: DATE SQUARE WIDGET
 // -----------------------------------------------------------------------------
 class _DateSquare extends StatelessWidget {
   final DateTime date;
   final bool isDarkMode;
+  final String label;
 
-  const _DateSquare({required this.date, required this.isDarkMode});
+  const _DateSquare({
+    required this.date,
+    required this.isDarkMode,
+    required this.label,
+  });
 
   @override
   Widget build(BuildContext context) {
