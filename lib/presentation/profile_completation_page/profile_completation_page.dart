@@ -11,7 +11,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart'; 
 import 'package:intl/intl.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 
 class ProfileCompletationPage extends StatefulWidget {
@@ -506,7 +505,7 @@ class _ProfileCompletationPageState extends State<ProfileCompletationPage> {
                   ),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
-                    value: _selectedGender,
+                    initialValue: _selectedGender,
                     items: _genders.map((String gender) {
                       return DropdownMenuItem<String>(
                         value: gender,

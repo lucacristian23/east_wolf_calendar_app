@@ -2,9 +2,7 @@ import 'package:east_wolf_calendar_app/utils/common_widgets/confirmation%20dialo
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart'; 
-import 'package:east_wolf_calendar_app/bloc/bloc.dart'; 
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:flutter/cupertino.dart';
 
@@ -358,7 +356,7 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
   late TextEditingController reasonController;
   late DateTime _startDate, _endDate;
   final DateFormat _dateFormat = DateFormat('EEE, MMM d, yyyy');
-  bool _isLoading = false;
+  final bool _isLoading = false;
 
   @override
   void initState() {

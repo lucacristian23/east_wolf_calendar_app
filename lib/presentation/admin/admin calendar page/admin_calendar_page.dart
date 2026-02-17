@@ -386,7 +386,7 @@ class _AdminCalendarWidget extends StatelessWidget {
       final isToday = today.year == date.year && today.month == date.month && today.day == date.day;
       final isPast = date.isBefore(today);
 
-      final normalize = (DateTime d) => DateTime(d.year, d.month, d.day);
+      DateTime normalize(DateTime d) => DateTime(d.year, d.month, d.day);
       final currentKey = normalize(date);
       final prevKey = normalize(date.subtract(const Duration(days: 1)));
       final nextKey = normalize(date.add(const Duration(days: 1)));
