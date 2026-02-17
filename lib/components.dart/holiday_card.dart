@@ -1,3 +1,4 @@
+import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/confirmation%20dialog/confirmation_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -5,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart'; 
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class HolidayCard extends StatefulWidget {
   final Holiday holiday;
@@ -29,12 +31,8 @@ class HolidayCard extends StatefulWidget {
 class _HolidayCardState extends State<HolidayCard> {
   bool _isExpanded = false;
 
-   
-
-
-Future<void> _updateStatus(bool approved) async {
+  Future<void> _updateStatus(bool approved) async {
     try {
-      // ⭐️ Send to Firebase exactly like the Dashboard
       await FirebaseFirestore.instance
           .collection('holidays')
           .doc(widget.holiday.id)
@@ -57,18 +55,6 @@ Future<void> _updateStatus(bool approved) async {
       }
     }
   }
-
-
-
-
-
-
-
-
-
-
-
-
 
   void _showEditHolidayModal(BuildContext context) {
     showModalBottomSheet(
@@ -282,11 +268,11 @@ Future<void> _updateStatus(bool approved) async {
       confirmLabel: 'Delete',
       cancelLabel: 'Go Back',
       icon: Icons.delete_forever_rounded,
-      confirmColor: Colors.redAccent, // Red for destructive actions
+      confirmColor: Colors.redAccent,
       onConfirm: () => Navigator.of(context).pop(true),
     ),
   );
-}
+ }
 }
 
 class _DateSquare extends StatelessWidget {
@@ -356,19 +342,22 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
   late TextEditingController reasonController;
   late DateTime _startDate, _endDate;
   final DateFormat _dateFormat = DateFormat('EEE, MMM d, yyyy');
-  final bool _isLoading = false;
+  bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
     _startDate = widget.holiday.startDate;
     _endDate = widget.holiday.endDate;
+    
     startDayController = TextEditingController(text: _startDate.day.toString());
     startMonthController = TextEditingController(text: _startDate.month.toString());
     startYearController = TextEditingController(text: _startDate.year.toString());
+    
     endDayController = TextEditingController(text: _endDate.day.toString());
     endMonthController = TextEditingController(text: _endDate.month.toString());
     endYearController = TextEditingController(text: _endDate.year.toString());
+    
     reasonController = TextEditingController(text: widget.holiday.reason);
   }
 
@@ -390,6 +379,44 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
     endYearController.text = end.year.toString();
   }
 
+  Future<void> _onSave() async {
+    // 1. Check basic local validation first before closing
+    if (reasonController.text.trim().isEmpty) {
+      Navigator.pop(context); // Close first!
+      showInstantSnackBar(context, 'Please enter a reason.', backgroundColor: Colors.yellow);
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    
+    final dataCubit = context.read<DataCubit>();
+    final pastHolidays = context.read<PastDataCubit>().state;
+
+    final error = await dataCubit.editHoliday(
+      originalHoliday: widget.holiday,
+      startDayController: startDayController,
+      startMonthController: startMonthController,
+      startYearController: startYearController,
+      endDayController: endDayController,
+      endMonthController: endMonthController,
+      endYearController: endYearController,
+      reasonController: reasonController,
+      pastHolidays: pastHolidays,
+    );
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    // 2. ALWAYS close the modal here before showing the result snackbar
+    Navigator.pop(context);
+
+    if (error != null) {
+      showInstantSnackBar(context, error, backgroundColor: Colors.red);
+    } else {
+      showInstantSnackBar(context, 'Holiday updated!', backgroundColor: Colors.green);
+    }
+  }
+
   void _pickDate(BuildContext context, {required bool isStart}) {
     showCupertinoModalPopup(
       context: context,
@@ -403,7 +430,9 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
               child: CupertinoDatePicker(
                 mode: CupertinoDatePickerMode.date,
                 initialDateTime: isStart ? _startDate : _endDate,
-                onDateTimeChanged: (val) => isStart ? _updateControllers(val, _endDate) : _updateControllers(_startDate, val),
+                onDateTimeChanged: (val) => isStart 
+                  ? _updateControllers(val, _endDate) 
+                  : _updateControllers(_startDate, val),
               ),
             ),
             CupertinoButton(child: const Text('Done'), onPressed: () => Navigator.pop(context))
@@ -420,8 +449,16 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
     final inputFillColor = isDarkMode ? const Color(0xFF2C2C2E) : Colors.grey[100];
 
     return Container(
-      padding: EdgeInsets.only(left: 20, right: 20, top: 12, bottom: MediaQuery.of(context).viewInsets.bottom + 40),
-      decoration: BoxDecoration(color: isDarkMode ? const Color(0xFF1C1C1E) : Colors.white, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
+      padding: EdgeInsets.only(
+        left: 20, 
+        right: 20, 
+        top: 12, 
+        bottom: MediaQuery.of(context).viewInsets.bottom + 40
+      ),
+      decoration: BoxDecoration(
+        color: isDarkMode ? const Color(0xFF1C1C1E) : Colors.white, 
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24))
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -434,14 +471,26 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
           const SizedBox(height: 16),
           TextField(
             controller: reasonController,
-            decoration: InputDecoration(hintText: 'Reason', filled: true, fillColor: inputFillColor, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none)),
+            decoration: InputDecoration(
+              hintText: 'Reason', 
+              filled: true, 
+              fillColor: inputFillColor, 
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none)
+            ),
           ),
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
+            height: 50,
             child: ElevatedButton(
-              onPressed: () => Navigator.pop(context), // Simplified for brevity
-              child: const Text('Save Changes'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.primaryColor,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: _isLoading ? null : _onSave,
+              child: _isLoading 
+                ? const CupertinoActivityIndicator(color: Colors.white)
+                : const Text('Save Changes', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
             ),
           ),
         ],
@@ -457,7 +506,10 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
         decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(12)),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [Text(_dateFormat.format(date), style: const TextStyle(fontWeight: FontWeight.bold)), Icon(Icons.calendar_today, color: primary, size: 20)],
+          children: [
+            Text(_dateFormat.format(date), style: const TextStyle(fontWeight: FontWeight.bold)), 
+            Icon(Icons.calendar_today, color: primary, size: 20)
+          ],
         ),
       ),
     );
