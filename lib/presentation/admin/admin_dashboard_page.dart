@@ -5,6 +5,7 @@ import 'package:east_wolf_calendar_app/components.dart/admin_filter_chip.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:east_wolf_calendar_app/domain/models/holiday_record.dart';
 import 'package:east_wolf_calendar_app/presentation/admin/admin%20user%20details%20page/admin_user_details_page.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/confirmation%20dialog/confirmation_dialog.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -38,6 +39,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   bool _isUserSearchActive = false;
+
+  static const Color brandIndigo = Color(0xFF6366F1);
 
   @override
   void initState() {
@@ -184,7 +187,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 child: IconButton(
                   iconSize: 16,
                   padding: EdgeInsets.zero,
-                  icon: Icon(Icons.logout, color: isDarkMode ? const Color.fromARGB(255, 66, 38, 179) : Colors.red),
+                  icon: Icon(Icons.logout, color: isDarkMode ? Colors.white70 : brandIndigo),
                   onPressed: () => _confirmLogout(context),
                 ),
               ),
@@ -245,10 +248,14 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                     onTap: () => setState(() => _showFilters = !_showFilters),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: _showFilters ? const Color.fromARGB(255, 115, 7, 216) : (isDarkMode ? Colors.grey[800] : Colors.grey[200]),
+                        color: _showFilters ? brandIndigo : (isDarkMode ? Colors.grey[800] : Colors.grey[200]),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.filter_list, size: 20),
+                      child: Icon(
+                        Icons.filter_list, 
+                        size: 20, 
+                        color: _showFilters ? Colors.white : (isDarkMode ? Colors.white70 : Colors.black87)
+                      ),
                     ),
                   ),
                 ),
@@ -265,17 +272,17 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    _filterChip('All', theme),
+                    _filterChip('All', brandIndigo),
                     const SizedBox(width: 8),
-                    _filterChip('Pending', theme),
+                    _filterChip('Pending', brandIndigo),
                     const SizedBox(width: 8),
-                    _filterChip('Approved', theme),
+                    _filterChip('Approved', brandIndigo),
                     const SizedBox(width: 8),
-                    _filterChip('Rejected', theme),
+                    _filterChip('Rejected', brandIndigo),
                     const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text("|", style: TextStyle(color: Colors.grey))),
-                    _sortChip('Latest', theme),
+                    _sortChip('Latest', theme.colorScheme.secondary),
                     const SizedBox(width: 8),
-                    _sortChip('Earliest', theme),
+                    _sortChip('Earliest', theme.colorScheme.secondary),
                   ],
                 ),
               ),
@@ -335,35 +342,80 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     );
   }
 
-  Widget _filterChip(String label, ThemeData theme) => AdminFilterChip(label: label, selectedItem: _selectedFilter, onSelected: (val) { setState(() { _selectedFilter = val; _applyFilters(); }); }, lightModeColor: theme.colorScheme.primary, darkModeColor: theme.colorScheme.primary);
-  Widget _sortChip(String label, ThemeData theme) => AdminFilterChip(label: label, selectedItem: _selectedSort, onSelected: (val) { setState(() { _selectedSort = val; _applyFilters(); }); }, lightModeColor: theme.colorScheme.secondary, darkModeColor: theme.colorScheme.secondary);
+  Widget _filterChip(String label, Color selectedColor) {
+    final bool isSelected = _selectedFilter == label;
+    return AdminFilterChip(
+      label: label, 
+      selectedItem: _selectedFilter, 
+      onSelected: (val) { 
+        setState(() { _selectedFilter = val; _applyFilters(); }); 
+      }, 
+      lightModeColor: isSelected ? selectedColor : const Color(0xFFEEEEEE), 
+      darkModeColor: isSelected ? selectedColor : const Color(0xFF2C2C2E),
+    );
+  }
+
+  Widget _sortChip(String label, Color selectedColor) {
+    final bool isSelected = _selectedSort == label;
+    return AdminFilterChip(
+      label: label, 
+      selectedItem: _selectedSort, 
+      onSelected: (val) { 
+        setState(() { _selectedSort = val; _applyFilters(); }); 
+      }, 
+      lightModeColor: isSelected ? selectedColor : const Color(0xFFEEEEEE), 
+      darkModeColor: isSelected ? selectedColor : const Color(0xFF2C2C2E),
+    );
+  }
 
   Widget _buildUserSearchOverlay(bool isDarkMode) {
+    if (_filteredUsers.isEmpty) {
+      return const SizedBox.shrink(); 
+    }
+
     return Positioned.fill(
       child: GestureDetector(
-        onTap: () => setState(() { _isUserSearchActive = false; _searchFocusNode.unfocus(); }),
+        onTap: () => setState(() { 
+          _isUserSearchActive = false; 
+          _searchFocusNode.unfocus(); 
+        }),
         child: Container(
           color: Colors.black54,
           child: Column(
             children: [
               Container(
-                constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.4),
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.4
+                ),
                 margin: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(color: isDarkMode ? const Color(0xFF2C2C2E) : Colors.white, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16))),
+                decoration: BoxDecoration(
+                  color: isDarkMode ? const Color(0xFF2C2C2E) : Colors.white, 
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16))
+                ),
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: _filteredUsers.length,
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (context, index) {
+                    if (index >= _filteredUsers.length) return const SizedBox.shrink();
+                    
                     final user = _filteredUsers[index];
+                    final String firstName = user['firstName'] ?? '';
+                    final String initials = firstName.isNotEmpty ? firstName[0] : '?';
+
                     return ListTile(
                       leading: CircleAvatar(
-                        backgroundImage: user['avatarUrl'] != null ? NetworkImage(user['avatarUrl']) : null,
-                        child: user['avatarUrl'] == null ? Text(user['firstName']?[0] ?? '?') : null,
+                        backgroundImage: user['avatarUrl'] != null 
+                            ? NetworkImage(user['avatarUrl']) 
+                            : null,
+                        child: user['avatarUrl'] == null ? Text(initials) : null,
                       ),
-                      title: Text("${user['firstName']} ${user['lastName']}"),
+                      title: Text("${user['firstName'] ?? ''} ${user['lastName'] ?? ''}"),
                       subtitle: Text(user['email'] ?? ""),
-                      onTap: () => _selectUser(user['uid'], "${user['firstName']} ${user['lastName']}"),
+                      onTap: () => _selectUser(
+                        user['uid'], 
+                        "${user['firstName'] ?? ''} ${user['lastName'] ?? ''}"
+                      ),
                     );
                   },
                 ),
@@ -374,28 +426,62 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       ),
     );
   }
+
   Widget _buildUserStatsHeader(BuildContext context) {
-    if (_selectedUserId == null) return const SizedBox.shrink();
+    if (_selectedUserId == null || !_userMap.containsKey(_selectedUserId)) {
+      return const SizedBox.shrink();
+    }
+    
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final userData = _userMap[_selectedUserId!] ?? {};
-    final userHolidays = _allHolidays.where((h) => h.userId == _selectedUserId && h.isApproved).toList();
-    final int daysTaken = userHolidays.fold(0, (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1);
+    final userData = _userMap[_selectedUserId!]!;
+    
+    final userHolidays = _allHolidays
+        .where((h) => h.userId == _selectedUserId && h.isApproved)
+        .toList();
+    
+    final int daysTaken = userHolidays.fold(
+      0, (sum, h) => sum + h.endDate.difference(h.startDate).inDays + 1
+    );
+
+    final String firstName = userData['firstName'] ?? '';
+    final String initials = firstName.isNotEmpty ? firstName[0] : '?';
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: isDarkMode ? const Color(0xFF2C2C2E) : Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)]),
+      decoration: BoxDecoration(
+        color: isDarkMode ? const Color(0xFF2C2C2E) : Colors.white, 
+        borderRadius: BorderRadius.circular(16), 
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)
+        ]
+      ),
       child: Column(
         children: [
           Row(
             children: [
-              CircleAvatar(radius: 30, backgroundImage: userData['avatarUrl'] != null ? NetworkImage(userData['avatarUrl']) : null, child: userData['avatarUrl'] == null ? Text(userData['firstName']?[0] ?? '?') : null),
+              CircleAvatar(
+                radius: 30, 
+                backgroundImage: userData['avatarUrl'] != null 
+                    ? NetworkImage(userData['avatarUrl']) 
+                    : null, 
+                child: userData['avatarUrl'] == null ? Text(initials) : null
+              ),
               const SizedBox(width: 16),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text("${userData['firstName']} ${userData['lastName']}", style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  Text(userData['email'] ?? "", style: const TextStyle(fontSize: 13, color: Colors.grey)),
-                ]),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start, 
+                  children: [
+                    Text(
+                      "${userData['firstName'] ?? 'User'} ${userData['lastName'] ?? ''}", 
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)
+                    ),
+                    Text(
+                      userData['email'] ?? "", 
+                      style: const TextStyle(fontSize: 13, color: Colors.grey)
+                    ),
+                  ]
+                ),
               ),
               Column(children: [
                 _buildStatBadge("Taken", daysTaken.toString(), Colors.red),
@@ -408,10 +494,23 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (ctx) => AdminUserDetailsPage(userId: _selectedUserId!, userData: userData))),
+              onPressed: () => Navigator.push(
+                context, 
+                MaterialPageRoute(
+                  builder: (ctx) => AdminUserDetailsPage(
+                    userId: _selectedUserId!, 
+                    userData: userData
+                  )
+                )
+              ),
               icon: const Icon(Icons.person_search_rounded, size: 18),
               label: const Text("See All Info"),
-              style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).primaryColor.withOpacity(0.1), foregroundColor: Theme.of(context).primaryColor, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).primaryColor.withOpacity(0.1), 
+                foregroundColor: Theme.of(context).primaryColor, 
+                elevation: 0, 
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
+              ),
             ),
           )
         ],
@@ -430,25 +529,27 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Future<void> _confirmLogout(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirm Logout'),
-        content: const Text('Are you sure you want to log out?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          ElevatedButton(onPressed: () => Navigator.pop(context, true), style: ElevatedButton.styleFrom(backgroundColor: Colors.red), child: const Text('Yes')),
-        ],
+      builder: (context) => ConfirmationDialog(
+        title: 'Confirm Logout',
+        message: 'Are you sure you want to log out of your account?',
+        confirmLabel: 'Yes, log out',
+        cancelLabel: 'Stay logged in',
+        icon: Icons.logout_rounded,
+        confirmColor: Colors.redAccent,
+        onConfirm: () => Navigator.pop(context, true),
       ),
     );
+
     if (shouldLogout == true) {
       await FirebaseAuth.instance.signOut();
-      if (mounted) { context.read<LoginCubit>().logout(); context.goNamed('login'); }
+      if (mounted) {
+        context.read<LoginCubit>().logout();
+        context.goNamed('login');
+      }
     }
   }
 }
 
-// -----------------------------------------------------------------------------
-// ADMIN HOLIDAY CARD COMPONENT
-// -----------------------------------------------------------------------------
 class AdminHolidayCard extends StatefulWidget {
   final Holiday holiday;
   final Map<String, dynamic> userData;
@@ -502,7 +603,6 @@ class _AdminHolidayCardState extends State<AdminHolidayCard> {
         ? (widget.holiday.isApproved ? const Color(0xFF00C853) : const Color(0xFFD50000)) 
         : const Color(0xFFFFAB00);
 
-    // The "Little Line" (Drag Handle)
     final Widget dragHandle = Container(
       width: 36,
       height: 4,
@@ -554,7 +654,7 @@ class _AdminHolidayCardState extends State<AdminHolidayCard> {
                   icon: const Icon(Icons.person_search_rounded, size: 18),
                   label: const Text("Profile", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color.fromARGB(255, 115, 7, 216),
+                    foregroundColor: const Color(0xFF6366F1),
                     visualDensity: VisualDensity.compact,
                   ),
                 ),
@@ -591,11 +691,10 @@ class _AdminHolidayCardState extends State<AdminHolidayCard> {
           ),
 
           GestureDetector(
-            // ⭐️ Removed the widget.isPast check so you can open past cards
             onTap: () => setState(() => _isExpanded = !_isExpanded),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
-              height: _isExpanded ? 56 : 40, // Slightly taller when closed to fit handle
+              height: _isExpanded ? 56 : 40, 
               decoration: BoxDecoration(
                 color: _isExpanded ? const Color(0xFF2C2C2E) : statusColor,
                 borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(20), bottomRight: Radius.circular(20)),
@@ -609,7 +708,6 @@ class _AdminHolidayCardState extends State<AdminHolidayCard> {
                             child: const Center(child: Text("APPROVE", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11))),
                           ),
                         ),
-                        // Neutral Zone with handle
                         GestureDetector(
                           onTap: () => setState(() => _isExpanded = false),
                           behavior: HitTestBehavior.opaque,
@@ -636,7 +734,6 @@ class _AdminHolidayCardState extends State<AdminHolidayCard> {
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 1.2)
                           ),
                         ),
-                        // ⭐️ The little line visible when closed
                         Positioned(
                           bottom: 4,
                           child: Opacity(
@@ -653,9 +750,7 @@ class _AdminHolidayCardState extends State<AdminHolidayCard> {
     );
   }
 }
-// -----------------------------------------------------------------------------
-// HELPER: DATE SQUARE WIDGET
-// -----------------------------------------------------------------------------
+
 class _DateSquare extends StatelessWidget {
   final DateTime date;
   final bool isDarkMode;
@@ -688,9 +783,6 @@ class _DateSquare extends StatelessWidget {
   }
 }
 
-// -----------------------------------------------------------------------------
-// PROJECT ASSIGNMENT SHEET
-// -----------------------------------------------------------------------------
 class ProjectAssignmentSheet extends StatefulWidget {
   final String userId;
   final Map<String, dynamic> userData;

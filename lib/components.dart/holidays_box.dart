@@ -1,4 +1,3 @@
-
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +10,6 @@ class HolidaysBox extends StatefulWidget {
   final String title; // 'Future Days Off' or 'Past Days Off'
   final List<Holiday> data;
   final String routeName;
-  // final Color backgroundColorCard; // ❌ Removed
   final Future<void> Function()? onHolidayDeleted;
   final bool isFuture; 
 
@@ -20,7 +18,6 @@ class HolidaysBox extends StatefulWidget {
     required this.title,
     required this.data,
     required this.routeName,
-    // required this.backgroundColorCard, // ❌ Removed
     this.onHolidayDeleted,
     this.isFuture = true,
   });
@@ -33,10 +30,15 @@ class _HolidaysBoxState extends State<HolidaysBox> {
   
   Future<void> deleteHoliday(Holiday holiday) async {
     try {
-      if (holiday.isApproved) {
+      // ⭐️ Validation: Ensure users can't delete approved history by mistake
+      // Only allow deleting if it's in the future OR if it was rejected in the past
+      final bool isActuallyPast = holiday.endDate.isBefore(DateTime.now());
+      final bool isRejected = holiday.isReviewed && !holiday.isApproved;
+
+      if (isActuallyPast && !isRejected) {
         showInstantSnackBar(
           context, 
-          "Approved holidays cannot be deleted.",
+          "Only rejected past holidays can be deleted.",
           backgroundColor: Colors.orange,
         );
         return;
@@ -64,23 +66,43 @@ class _HolidaysBoxState extends State<HolidaysBox> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDarkMode
         ? const Color.fromARGB(255, 238, 234, 234)
         : const Color.fromARGB(255, 0, 0, 0);
 
-    if (widget.data.isEmpty) {
-      // Simple text if empty, no box
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Center(
-          child: Text(
-            'No holidays booked.',
-            style: TextStyle(color: textColor.withOpacity(0.6)),
+  if (widget.data.isEmpty) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 16),
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: isDarkMode 
+            ? Colors.white.withOpacity(0.05) 
+            : Colors.grey.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDarkMode 
+              ? Colors.white.withOpacity(0.1) 
+              : Colors.grey.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      child: Center(
+        child: Text(
+          'No holidays booked in the future.',
+          // ⭐️ Uses the exact same style as the past holidays section
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+            fontWeight: FontWeight.w500,
           ),
         ),
-      );
-    }
+      ),
+    ),
+  );
+}
 
     // Show only last 2 holidays
     final displayedHolidays = widget.data.length > 2
@@ -90,7 +112,6 @@ class _HolidaysBoxState extends State<HolidaysBox> {
             .toList() 
         : widget.data.reversed.toList();
 
-    // ⭐️ Clean container (No background color, no shadow)
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
@@ -120,14 +141,16 @@ class _HolidaysBoxState extends State<HolidaysBox> {
           ),
           const SizedBox(height: 8),
           
-          // Holiday cards (They now have their own styling)
+          // Holiday cards
           ...displayedHolidays.map(
             (h) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: HolidayCard(
                 holiday: h,
                 onDelete: deleteHoliday,
+                // ⭐️ THE FIX: Pass isPast explicitly based on the box type
                 isFuture: widget.isFuture,
+                isPast: !widget.isFuture, 
               ),
             ),
           ),

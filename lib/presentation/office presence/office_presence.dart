@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/components.dart/day_card.dart';
 import 'package:east_wolf_calendar_app/components.dart/employee_card.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/confirmation%20dialog/confirmation_dialog.dart';
+import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:east_wolf_calendar_app/utils/info%20action%20tile/info_action_tile.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
@@ -146,9 +148,11 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("You're on the list! 🏢"), backgroundColor: Colors.purple),
-    );
+    // ScaffoldMessenger.of(context).showSnackBar(
+    //   const SnackBar(content: Text("You're on the list! 🏢"), backgroundColor: Colors.purple),
+    // );
+  showInstantSnackBar(context,"You're on the list! 🏢" , backgroundColor: Colors.red);
+
 
     final error = await context.read<DataCubit>().submitOfficePresence(
           date: date,
@@ -172,9 +176,10 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Time updated!"), backgroundColor: Colors.purple),
-    );
+    // ScaffoldMessenger.of(context).showSnackBar(
+    //   const SnackBar(content: Text("Time updated!"), backgroundColor: Colors.purple),
+    // );
+    showInstantSnackBar(context,"Time updated" , backgroundColor: Colors.red);
 
     try {
       final docId = '${user.uid}_$dateString';
@@ -201,9 +206,12 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Note updated!"), backgroundColor: Colors.purple),
-    );
+    // ScaffoldMessenger.of(context).showSnackBar(
+    //   const SnackBar(content: Text("Note updated!"), backgroundColor: Colors.purple),
+    // );
+showInstantSnackBar(context,"Note updated" , backgroundColor: Colors.red);
+
+
 
     try {
       final docId = '${user.uid}_$dateString';
@@ -237,9 +245,10 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
           .delete();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Attendance cancelled."), backgroundColor: Colors.red),
-        );
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   const SnackBar(content: Text("Attendance cancelled."), backgroundColor: Colors.red),
+        // );
+         showInstantSnackBar(context, 'Attendance cancelled.', backgroundColor: Colors.red);
       }
     } catch (e) {
       if (mounted) {
@@ -251,40 +260,28 @@ class _OfficePresencePageState extends State<OfficePresencePage> {
   }
 
   Future<void> _confirmCancelPresence(
-    BuildContext context,
-    String dateString,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancel Attendance'),
-        content: const Text(
-          'Are you sure you want to cancel your attendance for this day?',
-          textAlign: TextAlign.center,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Go Back'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Yes'),
-          ),
-        ],
-      ),
-    );
+  BuildContext context,
+  String dateString,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => ConfirmationDialog(
+      title: 'Cancel Attendance',
+      message: 'Are you sure you want to cancel your attendance for this day?',
+      confirmLabel: 'Yes, Cancel',
+      cancelLabel: 'Go Back',
+      icon: Icons.person_remove_rounded, // Specific icon for removing attendance
+      confirmColor: Colors.redAccent,
+      onConfirm: () => Navigator.of(context).pop(true),
+    ),
+  );
 
-    if (confirmed == true) {
-      if (context.mounted) {
-        await _cancelPresence(context: context, dateString: dateString);
-      }
+  if (confirmed == true) {
+    if (context.mounted) {
+      await _cancelPresence(context: context, dateString: dateString);
     }
   }
+}
 
   Future<void> _showNoteEditor(
       BuildContext context, String currentNote, String dateString) async {

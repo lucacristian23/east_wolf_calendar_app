@@ -328,17 +328,38 @@ class _ProfilePageState extends State<ProfilePage> {
                                     routeName: allFutureDaysRouteName,
                                   ),
 
-                                  const SizedBox(height: 20),
+                                  // const SizedBox(height: 5),
 
                                   if (pastHolidays.isEmpty)
-                                    Center(
-                                      child: Text(
-                                        'No past holidays booked.',
-                                        style: theme.textTheme.bodyMedium?.copyWith(
-                                          color: Colors.grey
-                                        ),
-                                      ),
-                                    )
+  Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 16),
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        // Adapts to light/dark mode for the correct subtle grey effect
+        color: isDarkMode 
+            ? Colors.white.withOpacity(0.05) 
+            : Colors.grey.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDarkMode 
+              ? Colors.white.withOpacity(0.1) 
+              : Colors.grey.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      child: Center(
+        child: Text(
+          'No past holidays booked.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    ),
+  )
                                   else
                                     HolidaysBox(
                                       title: 'Past Days Off',

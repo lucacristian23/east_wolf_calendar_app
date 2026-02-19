@@ -1,9 +1,11 @@
+// ENTIRE FILE — REPLACE YOURS WITH THIS
+
 import 'package:east_wolf_calendar_app/bloc/bloc.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/confirmation%20dialog/confirmation_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
-import 'package:east_wolf_calendar_app/domain/models/holiday.dart'; 
+import 'package:east_wolf_calendar_app/domain/models/holiday.dart';
 import 'package:east_wolf_calendar_app/utils/common_widgets/snackbar_utils/snackbar_utils.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -31,6 +33,42 @@ class HolidayCard extends StatefulWidget {
 class _HolidayCardState extends State<HolidayCard> {
   bool _isExpanded = false;
 
+  // =========================
+  // STATUS HELPERS
+  // =========================
+
+  bool get _isApproved =>
+      widget.holiday.isReviewed && widget.holiday.isApproved;
+
+  bool get _isRejected =>
+      widget.holiday.isReviewed && !widget.holiday.isApproved;
+
+  bool get _isPending =>
+      !widget.holiday.isReviewed;
+
+  // =========================
+  // PERMISSIONS
+  // =========================
+
+  bool get _canExpand {
+    if (widget.isPast && _isApproved) return false;
+    if (widget.isPast && _isPending) return false;
+    if (widget.isPast && _isRejected) return true;
+    return true;
+  }
+
+  bool get _canEdit {
+    if (widget.isPast) return false;
+    return true;
+  }
+
+  bool get _canDelete {
+    if (widget.isPast) return _isRejected;
+    return true;
+  }
+
+  // =========================
+
   Future<void> _updateStatus(bool approved) async {
     try {
       await FirebaseFirestore.instance
@@ -44,14 +82,15 @@ class _HolidayCardState extends State<HolidayCard> {
       if (mounted) {
         setState(() => _isExpanded = false);
         showInstantSnackBar(
-          context, 
+          context,
           approved ? '✅ Holiday approved!' : '🚫 Holiday rejected!',
-          backgroundColor: approved ? Colors.green : Colors.red
+          backgroundColor: approved ? Colors.green : Colors.red,
         );
       }
     } catch (e) {
       if (mounted) {
-        showInstantSnackBar(context, '❌ Error: $e', backgroundColor: Colors.red);
+        showInstantSnackBar(context, '❌ Error: $e',
+            backgroundColor: Colors.red);
       }
     }
   }
@@ -67,7 +106,8 @@ class _HolidayCardState extends State<HolidayCard> {
   }
 
   void _toggleActions() {
-    if (widget.isPast) return; 
+    if (!_canExpand) return;
+
     setState(() {
       _isExpanded = !_isExpanded;
     });
@@ -76,6 +116,10 @@ class _HolidayCardState extends State<HolidayCard> {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+print("Holiday: ${widget.holiday.id}");
+print("isPast: ${widget.isPast}");
+print("isApproved: $_isApproved");
+print("canExpand: $_canExpand");
 
     String statusText;
     Color statusColor;
@@ -97,7 +141,8 @@ class _HolidayCardState extends State<HolidayCard> {
       statusIcon = Icons.hourglass_top_rounded;
     }
 
-    final cardBackground = isDarkMode ? const Color(0xFF1E1E22) : Colors.white;
+    final cardBackground =
+        isDarkMode ? const Color(0xFF1E1E22) : Colors.white;
 
     final Widget dragHandle = Container(
       width: 36,
@@ -115,7 +160,8 @@ class _HolidayCardState extends State<HolidayCard> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDarkMode ? 0.3 : 0.1),
+            color:
+                Colors.black.withOpacity(isDarkMode ? 0.3 : 0.1),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -125,33 +171,43 @@ class _HolidayCardState extends State<HolidayCard> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             child: Row(
               children: [
-                _DateSquare(date: widget.holiday.startDate, isDarkMode: isDarkMode, label: "START"),
+                _DateSquare(
+                    date: widget.holiday.startDate,
+                    isDarkMode: isDarkMode,
+                    label: "START"),
                 Expanded(
                   child: Center(
                     child: Icon(
                       Icons.arrow_forward_rounded,
-                      color: isDarkMode ? Colors.white12 : Colors.grey[300],
+                      color: isDarkMode
+                          ? Colors.white12
+                          : Colors.grey[300],
                       size: 32,
                     ),
                   ),
                 ),
-                _DateSquare(date: widget.holiday.endDate, isDarkMode: isDarkMode, label: "END"),
+                _DateSquare(
+                    date: widget.holiday.endDate,
+                    isDarkMode: isDarkMode,
+                    label: "END"),
               ],
             ),
           ),
-
           GestureDetector(
             onTap: _toggleActions,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               curve: Curves.easeInOut,
               width: double.infinity,
-              height: _isExpanded ? 56 : 36, 
+              height: _isExpanded ? 56 : 36,
               decoration: BoxDecoration(
-                color: _isExpanded ? const Color(0xFF2C2C2E) : statusColor,
+                color: _isExpanded
+                    ? const Color(0xFF2C2C2E)
+                    : statusColor,
                 borderRadius: const BorderRadius.only(
                   bottomLeft: Radius.circular(16),
                   bottomRight: Radius.circular(16),
@@ -162,62 +218,101 @@ class _HolidayCardState extends State<HolidayCard> {
                       children: [
                         Expanded(
                           child: InkWell(
-                            onTap: () {
-                              if (widget.isAdmin) {
-                                _updateStatus(true);
-                              } else {
-                                _toggleActions();
-                                _showEditHolidayModal(context);
-                              }
-                            },
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(widget.isAdmin ? Icons.check_circle : Icons.edit, color: Colors.white, size: 20),
-                                const SizedBox(height: 2),
-                                Text(
-                                  widget.isAdmin ? "APPROVE" : "EDIT",
-                                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                                ),
-                              ],
+                            onTap: _canEdit
+                                ? () {
+                                    if (widget.isAdmin) {
+                                      _updateStatus(true);
+                                    } else {
+                                      _toggleActions();
+                                      _showEditHolidayModal(context);
+                                    }
+                                  }
+                                : null,
+                            child: Opacity(
+                              opacity: _canEdit ? 1.0 : 0.35,
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    widget.isAdmin
+                                        ? Icons.check_circle
+                                        : Icons.edit,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    widget.isAdmin
+                                        ? "APPROVE"
+                                        : "EDIT",
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight:
+                                          FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-
                         GestureDetector(
                           onTap: _toggleActions,
                           behavior: HitTestBehavior.opaque,
                           child: Container(
-                            width: 60, 
+                            width: 60,
                             height: double.infinity,
                             alignment: Alignment.center,
                             child: dragHandle,
                           ),
                         ),
-
                         Expanded(
                           child: InkWell(
-                            onTap: () async {
-                              if (widget.isAdmin) {
-                                _updateStatus(false);
-                              } else {
-                                _toggleActions();
-                                final confirmed = await _showDeleteDialog(context);
-                                if (confirmed == true) {
-                                  widget.onDelete(widget.holiday);
-                                }
-                              }
-                            },
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(widget.isAdmin ? Icons.highlight_off : Icons.delete, color: Colors.redAccent, size: 20),
-                                const SizedBox(height: 2),
-                                Text(
-                                  widget.isAdmin ? "REJECT" : "DELETE",
-                                  style: const TextStyle(color: Colors.redAccent, fontSize: 10, fontWeight: FontWeight.bold),
-                                ),
-                              ],
+                            onTap: _canDelete
+                                ? () async {
+                                    if (widget.isAdmin) {
+                                      _updateStatus(false);
+                                    } else {
+                                      _toggleActions();
+                                      final confirmed =
+                                          await _showDeleteDialog(
+                                              context);
+                                      if (confirmed == true) {
+                                        widget.onDelete(
+                                            widget.holiday);
+                                      }
+                                    }
+                                  }
+                                : null,
+                            child: Opacity(
+                              opacity: _canDelete ? 1.0 : 0.35,
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    widget.isAdmin
+                                        ? Icons.highlight_off
+                                        : Icons.delete,
+                                    color: Colors.redAccent,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    widget.isAdmin
+                                        ? "REJECT"
+                                        : "DELETE",
+                                    style: const TextStyle(
+                                      color: Colors.redAccent,
+                                      fontSize: 10,
+                                      fontWeight:
+                                          FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -227,9 +322,11 @@ class _HolidayCardState extends State<HolidayCard> {
                       alignment: Alignment.center,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisAlignment:
+                              MainAxisAlignment.center,
                           children: [
-                            Icon(statusIcon, color: Colors.white, size: 16),
+                            Icon(statusIcon,
+                                color: Colors.white, size: 16),
                             const SizedBox(width: 8),
                             Text(
                               statusText,
@@ -242,12 +339,12 @@ class _HolidayCardState extends State<HolidayCard> {
                             ),
                           ],
                         ),
-                        if (!widget.isPast && widget.isFuture)
+                        if (_canExpand && widget.isFuture)
                           Positioned(
                             bottom: 4,
                             child: Opacity(
                               opacity: 0.6,
-                              child: dragHandle, 
+                              child: dragHandle,
                             ),
                           ),
                       ],
@@ -259,21 +356,25 @@ class _HolidayCardState extends State<HolidayCard> {
     );
   }
 
- Future<bool?> _showDeleteDialog(BuildContext context) {
-  return showDialog<bool>(
-    context: context,
-    builder: (context) => ConfirmationDialog(
-      title: 'Delete Time',
-      message: 'Are you sure you want to delete those days off?',
-      confirmLabel: 'Delete',
-      cancelLabel: 'Go Back',
-      icon: Icons.delete_forever_rounded,
-      confirmColor: Colors.redAccent,
-      onConfirm: () => Navigator.of(context).pop(true),
-    ),
-  );
- }
+  Future<bool?> _showDeleteDialog(BuildContext context) {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => ConfirmationDialog(
+        title: 'Delete Time',
+        message:
+            'Are you sure you want to delete those days off?',
+        confirmLabel: 'Delete',
+        cancelLabel: 'Go Back',
+        icon: Icons.delete_forever_rounded,
+        confirmColor: Colors.redAccent,
+        onConfirm: () =>
+            Navigator.of(context).pop(true),
+      ),
+    );
+  }
 }
+
+
 
 class _DateSquare extends StatelessWidget {
   final DateTime date;
@@ -350,6 +451,7 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
     _startDate = widget.holiday.startDate;
     _endDate = widget.holiday.endDate;
     
+    // Initialize controllers with holiday data for the Cubit logic
     startDayController = TextEditingController(text: _startDate.day.toString());
     startMonthController = TextEditingController(text: _startDate.month.toString());
     startYearController = TextEditingController(text: _startDate.year.toString());
@@ -380,16 +482,11 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
   }
 
   Future<void> _onSave() async {
-    // 1. Check basic local validation first before closing
-    if (reasonController.text.trim().isEmpty) {
-      Navigator.pop(context); // Close first!
-      showInstantSnackBar(context, 'Please enter a reason.', backgroundColor: Colors.yellow);
-      return;
-    }
-
     setState(() => _isLoading = true);
     
+    // Using the logic from your DataCubit
     final dataCubit = context.read<DataCubit>();
+    // Note: PastDataCubit is required for the day calculation check in editHoliday
     final pastHolidays = context.read<PastDataCubit>().state;
 
     final error = await dataCubit.editHoliday(
@@ -407,13 +504,11 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
     if (!mounted) return;
     setState(() => _isLoading = false);
 
-    // 2. ALWAYS close the modal here before showing the result snackbar
-    Navigator.pop(context);
-
     if (error != null) {
       showInstantSnackBar(context, error, backgroundColor: Colors.red);
     } else {
       showInstantSnackBar(context, 'Holiday updated!', backgroundColor: Colors.green);
+      Navigator.pop(context);
     }
   }
 
@@ -515,3 +610,6 @@ class _EditHolidaySheetState extends State<_EditHolidaySheet> {
     );
   }
 }
+
+
+
